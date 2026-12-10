@@ -140,6 +140,8 @@ export const zhCN: TranslationSchema = {
     toggleTexture: '贴图',
     toggleCreases: '折痕',
     toggleTabs: '粘合翼',
+    toggleSeamLabels: '编号',
+    toggleSeamLabelsTitle: '在图纸的零件表面显示配对编号',
     zoomIn: '放大',
     zoomOut: '缩小',
     fitScreen: '适中铺满',
@@ -181,7 +183,8 @@ export const zhCN: TranslationSchema = {
     step2: '第 2 步（压）',
     step2Desc: '沿虚线和点线划痕并预折一遍。',
     step3: '第 3 步（粘）',
-    step3Desc: '按配对标号（如 A1-A1）涂胶粘合封闭！'
+    step3Desc: '在图纸上打开「编号」，或下载装配编号参考。对齐两处相同编号的边，再将胶舌粘入内侧。',
+    exportSeamReference: '下载装配编号参考'
   },
   exportPdf: {
     legendCut: '剪切',

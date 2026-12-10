@@ -174,13 +174,10 @@ const paintHandheld: Painter = (slot, ctx, c) => {
       rect(ctx, c.primary)
       rect(ctx, c.frame, 0, .738, 1, .262)
       return
-    case 'handheld-stick-pedestal':
-      rect(ctx, c.frame)
-      rect(ctx, c.accent, 0, .2, 1, .27)
-      return
     case 'handheld-stick-grip':
       rect(ctx, c.frame)
-      for (let i = 0; i < 7; i++) rect(ctx, c.primary, i / 7, .078, .06, .821)
+      for (let i = 0; i < 7; i++) rect(ctx, c.primary, (i + .3) / 7, .064, .06, .42)
+      rect(ctx, c.accent, 0, .773, 1, .115)
       return
     case 'handheld-stick-cap':
       rect(ctx, c.frame)

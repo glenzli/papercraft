@@ -41,7 +41,9 @@ const subHull: SchemaPart = {
     mappedPanel('bow', 'subsea_sub_bow', subHullRings[subHullRings.length - 1])
   ],
   unfoldRegions: [
-    { id: 'stern', name: '收窄船尾 / Tapered stern', faces: [{ faceId: 'stern' }, ...subHullBands.slice(0, 16).map(f => ({ faceId: f.id }))] },
+    { id: 'stern-cap', name: '尾端盖 / Stern cap', faces: [{ faceId: 'stern' }] },
+    { id: 'stern-wrap', name: '尾围带 / Stern wrap', faces: subHullBands.slice(0, 8).map(f => ({ faceId: f.id })) },
+    { id: 'stern-shoulder', name: '船尾过渡围带 / Stern shoulder', faces: subHullBands.slice(8, 16).map(f => ({ faceId: f.id })) },
     { id: 'barrel', name: '中央舱段 / Midships barrel', faces: subHullBands.slice(16, 24).map(f => ({ faceId: f.id })) },
     { id: 'bow', name: '圆钝船首 / Rounded bow', faces: [{ faceId: 'bow' }, ...subHullBands.slice(24).map(f => ({ faceId: f.id }))] }
   ]
@@ -117,7 +119,7 @@ const researchSubmarine = model({
     subTailplane(-1), subTailplane(1), dorsalFin
   ],
   assemblySteps: [
-    { text: '沿编号先合拢中央舱段，再接上收窄船尾和圆钝船首。折舌留在壳内。让中央平腹面朝下。', textEn: 'Close the midships barrel, then match the seams of the tapered stern and rounded bow. Keep the tabs inside. The flat central keel faces down.' },
+    { text: '先合拢中央舱段。将两道船尾围带分别围合，按编号连接并封上尾端盖，再把船尾和船首接到中央舱段。折舌留在壳内，中央平腹面朝下。', textEn: 'Close the midships barrel. Close and join the two stern wraps by seam number and fit the end cap. Attach the stern and bow to the barrel. Keep the tabs inside and set the hull down on its flat keel.' },
     { text: '先围合围壳，再封底与顶。把平底贴到中央船壳顶的围壳定位框，窄且斜的一端朝船首。观测桅粘在围壳顶面的小框内。', textEn: 'Wrap the sail wall and close it with its floor and roof. Glue the floor at the crown outline with the sloped end forward. Fit the observation mast at the small roof mark.' },
     { text: '把左右水平舵的贴翼折向艇尾两侧，较宽的舵面向外伸，左右保持齐平。竖尾舵的贴翼贴斜尾顶中心。所有舵片均固定。', textEn: 'Fold the tailplane flanges against the tapered stern walls. Keep the two planes level and outward. Glue the rudder flange along the centre of the sloped tail crown.' }
   ]

@@ -14,9 +14,9 @@ Each model retains its consist count, livery, colors, text and applied artwork w
 
 ## 模型清单 / Model inventory
 
-原有 24 款的默认编组、A4 图纸和修正记录见[裁切核验表](existing-model-audit.md)。下表只计 A4 裁切页。PDF 另附一页装配说明，语言随界面切换。
+原有 24 款的默认编组、A4 图纸和修正记录见[裁切核验表](existing-model-audit.md)。下表只计 A4 裁切页。有专属说明的模型会在常规 PDF 末尾附装配页，语言随界面切换。
 
-The [existing-model audit](existing-model-audit.md) covers the first 24 models. The counts below cover A4 cut sheets. Each PDF includes a separate assembly page in the selected interface language.
+The [existing-model audit](existing-model-audit.md) covers the first 24 models. The counts below cover A4 cut sheets. Models with dedicated instructions include an assembly page in the standard PDF, in the selected interface language.
 
 | 分类 / Category | 模型 / Model | 纸片 / Pieces | A4 裁切页 / Cut sheets |
 | --- | --- | ---: | ---: |
@@ -24,24 +24,24 @@ The [existing-model audit](existing-model-audit.md) covers the first 24 models. 
 | 公路 | 农场拖拉机 / Farm tractor | 19 | 2 |
 | 公路 | 升顶露营车 / Pop-top camper | 18 | 2 |
 | 飞机 | 鹭翼高速试验机 / Swiftwing fictional test aircraft | 43 | 3 |
-| 飞机 | 夜鳐飞翼展示机 / Night Manta flying-wing display | 39 | 3 |
+| 飞机 | 夜鳐飞翼展示机 / Night Manta flying-wing display | 41 | 3 |
 | 航天 | 月面勘察车 / Lunar survey rover | 44 | 2 |
 | 航天 | 轨道运载火箭展示模型 / Orbital launch vehicle display | 54 | 2 |
 | 航天 | 双助推器运载火箭 / Twin-booster orbital rocket | 31 | 2 |
 | 航天 | 模块化轨道空间站 / Modular orbital station | 51 | 3 |
 | 航天 | 曙光轨道穿梭机 / Dawn orbital shuttle display | 44 | 3 |
 | 航天 | 极光环舱飞船 / Aurora deep-space ring craft | 45 | 5 |
-| 航天 | 地球观测卫星 / Earth observation satellite | 25 | 2 |
+| 航天 | 地球观测卫星 / Earth observation satellite | 25 | 1 |
 | 航天 | 轨道空间望远镜 / Orbital space telescope | 13 | 2 |
-| 航天 | 月面着陆器 / Lunar lander | 101 | 2 |
+| 航天 | 月面着陆器 / Lunar lander | 88 | 2 |
 | 航天 | 火星旋翼探测器 / Mars rotor scout | 45–47 | 1–2 |
 | 航天 | 双舱深空货船 / Twin-pod deep-space freighter | 48 | 3 |
-| 船舶 | 科考潜艇 / Research submarine | 31 | 2 |
-| 船舶 | 深海遥控探测器 / Deep-sea observation ROV | 48 | 2 |
+| 船舶 | 科考潜艇 / Research submarine | 24 | 2 |
+| 船舶 | 深海遥控探测器 / Deep-sea observation ROV | 48 | 1 |
 | 船舶 | 远洋科考船 / Ocean research vessel | 18 | 4 |
 | 船舶 | 多层远洋邮轮 / Multi-deck ocean cruise liner | 32 | 5 |
 | 船舶 | 港口拖轮 / Harbor tug | 6 | 2 |
-| 船舶 | 双帆小艇 / Day sailer | 8 | 2 |
+| 船舶 | 双帆小艇 / Day sailer | 8 | 1 |
 | 船舶 | 海岸救援艇 / Coast rescue launch | 6 | 2 |
 | 船舶 | 双层港湾渡轮 / Double-deck harbor ferry | 6 | 3 |
 | 船舶 | 支线集装箱船 / Feeder container ship | 10 | 2 |
@@ -53,13 +53,13 @@ The [existing-model audit](existing-model-audit.md) covers the first 24 models. 
 | 建筑 | 山顶圆顶天文台 / Hilltop observatory | 9 | 3 |
 | 建筑 | 转角咖啡亭 / Corner coffee kiosk | 12 | 2 |
 | 建筑 | 滨水海洋馆 / Waterfront aquarium | 25 | 4 |
-| 物品 | 双摇杆掌机 / Twin-stick handheld console | 28 | 3 |
+| 物品 | 双摇杆掌机 / Twin-stick handheld console | 33 | 3 |
 | 物品 | 无线头戴式耳机 / Wireless over-ear headphones | 52 | 4 |
 | 物品 | 扫地机器人与充电座 / Robot vacuum with dock | 24 | 3 |
 | 物品 | 运动智能手表 / Sport smartwatch | 18 | 2 |
 | 物品 | 复古旁轴相机 / Vintage rangefinder camera | 27 | 2 |
 | 物品 | 复古双反相机 / Vintage twin-lens reflex camera | 44 | 3 |
-| 物品 | 手提收音机 / Portable radio | 24 | 3 |
+| 物品 | 手提收音机 / Portable radio | 24 | 2 |
 | 物品 | 胡桃木黑胶唱机 / Walnut vinyl turntable | 45 | 3 |
 | 物品 | 双盘电影放映机 / Twin-reel film projector | 19 | 2 |
 | 物品 | 手摇咖啡磨 / Hand-crank coffee grinder | 47 | 3 |

@@ -17,7 +17,7 @@ The Haruka and Rapi:t shells are about 18 cm long. Haruka offers classic white/b
 
 ## Haruka 与 Rapi:t 制作顺序 / Haruka and Rapi:t assembly sequence
 
-1. 按实际大小 / 100% 打印，核对图纸底部 50 mm 标尺；先压折痕，再沿实线剪切。Print at Actual size / 100%, check the 50 mm ruler, score the folds, then cut the solid outlines.
+1. 按实际大小 / 100% 打印，核对图纸底部 50 × 10 mm 的校准框。先压折痕，再沿实线剪切。Print at Actual size / 100% and measure both sides of the 50 × 10 mm calibration box. Score the folds, then cut the solid outlines.
 2. 先预折驾驶室后顶、左右后侧，再组合顶壳与左右侧片；按同一车厢内相同接缝编号配对。Pre-fold the cab rear panels, then join the roof and side panels by matching seam numbers within the same car.
 3. Haruka 的车头前面是一整片，先折出下裙与风挡倾角。Rapi:t 的前脸分为下鼻、风挡与前额；连接条从内侧跨接同号切口。Haruka has one complete face panel. Rapi:t separates the lower nose, windshield and brow; glue the numbered joining strips behind their matching cut edges.
 4. 将车头组件接到车体前端，再闭合车体纵向接缝、后壁和底部。把空调底缘粘在车顶平面。相邻车厢留 8 mm 间隔，将底部连接片的两个宽端分别粘在车底。Attach the cab and close the longitudinal seam, rear and floor. Glue the air conditioning unit onto the flat roof crown. Leave an 8 mm gap between cars and glue the wide ends of the underfloor link beneath the two cars.

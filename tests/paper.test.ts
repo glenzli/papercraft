@@ -10,11 +10,11 @@ import { buildSurface, type TriangleInput } from '../src/core/paper/topology'
 import { compilePaperModel } from '../src/core/schema/compilePaperModel'
 import { cr400HeadMasterSchema } from '../src/core/schema/models/consistCR400Master'
 import { clipSegment } from '../src/core/paper/interiorMarks'
-import { getPrintMarks, partCaptionPolygon } from '../src/core/paper/printMarks'
+import { getPrintMarks, partCaptionPolygon, PRINT_SCALE_BOX } from '../src/core/paper/printMarks'
 import { drawPageVectors } from '../src/export/pdfExporter'
 import { jsPDF } from 'jspdf'
 import type { PaperModel, Triple } from '../src/core/paper/types'
-import type { Point2D, Point3D } from '../src/core/types'
+import type { Point2D, Point3D, UnfoldedPart } from '../src/core/types'
 
 const near=(a:number,b:number,eps=1e-5)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`)
 function floorCutLength(model: PaperModel): number {
@@ -23,6 +23,23 @@ function floorCutLength(model: PaperModel): number {
     .filter(face => face.textureSlot === 'bottom')
     .flatMap(face => face.creases.filter(crease => crease.type === 'cut' && !crease.edgeId))
     .reduce((length, crease) => length + dist2(crease.p1, crease.p2), 0)
+}
+
+function checkSingleCutOutline(part: UnfoldedPart) {
+  const pointKey = ({ x, y }: Point2D) => `${Math.round(x * 1e5)},${Math.round(y * 1e5)}`
+  const edges = new Map<string, string[]>()
+  for (const { p1, p2, type } of getPrintMarks(part).lines) {
+    if (type !== 'cut') continue
+    const a = pointKey(p1), b = pointKey(p2)
+    edges.set(a, [...(edges.get(a) ?? []), b])
+    edges.set(b, [...(edges.get(b) ?? []), a])
+  }
+  assert.ok(edges.size > 2 && [...edges.values()].every(neighbors => neighbors.length === 2), `${part.id}: cut lines must form a closed outline`)
+  const outline = new Set([edges.keys().next().value!])
+  for (const point of outline) {
+    for (const neighbor of edges.get(point)!) outline.add(neighbor)
+  }
+  assert.equal(outline.size, edges.size, `${part.id}: every cut should be accessible from the outer edge`)
 }
 
 function checkModel(model:PaperModel) {
@@ -133,7 +150,30 @@ for(const consist of CONSIST_REGISTRY) {
     const doc=new jsPDF({unit:'mm',format:'a4'})
     drawPageVectors(doc,pages[0]);const output=doc.output()
     assert.ok(output.includes(' m\n')&&output.includes(' l\n'),'PDF contains vector paths')
-    assert.ok(output.includes('(1.1)'),'PDF contains seam number text')
+    const scaleBox = output.match(/([\d.]+) ([\d.]+) ([\d.]+) (-[\d.]+) re\nS/)
+    assert.ok(scaleBox, 'The scale box is a PDF vector')
+    near(Number(scaleBox[3]) * 25.4 / 72, PRINT_SCALE_BOX.width)
+    near(-Number(scaleBox[4]) * 25.4 / 72, PRINT_SCALE_BOX.height)
+    const labels = pages[0].placements.flatMap(({part,x,y}) => getPrintMarks(part).labels.map(label => ({
+      ...label, x: x + label.point.x, y: y + label.point.y,
+    })))
+    const rotatedIndex = labels.findIndex(label => Math.abs(label.angle) > 45)
+    assert.ok(rotatedIndex >= 0, 'Include a steeply rotated tab number in the PDF regression')
+    const textBlocks = output.match(/BT\n[\s\S]*?\nET/g) ?? []
+    assert.equal(textBlocks.length, labels.length * 2)
+    const matrix = textBlocks[rotatedIndex * 2].match(/^([^\n]+) Tm$/m)
+    assert.ok(matrix, 'A rotated number uses a PDF text matrix')
+    const [a,b,c,d,tx,ty] = matrix[1].split(' ').map(Number)
+    const rotatedLabel = labels[rotatedIndex]
+    const pointsPerMm = 72 / 25.4
+    doc.setFont('helvetica','bold').setFontSize(rotatedLabel.size * pointsPerMm)
+    const halfWidth = doc.getTextWidth(rotatedLabel.text) * pointsPerMm / 2
+    const baseline = rotatedLabel.size * pointsPerMm * .35
+    near((tx + a * halfWidth + c * baseline) / pointsPerMm, rotatedLabel.x)
+    near(doc.internal.pageSize.getHeight() - (ty + b * halfWidth + d * baseline) / pointsPerMm, rotatedLabel.y)
+    const reference = new jsPDF({ unit: 'mm', format: 'a4' })
+    drawPageVectors(reference, pages[0], true)
+    assert.ok(reference.output().includes('(1.1)'), 'Reference PDF contains seam number text')
   }
   if(consist.id==='haruka-281-pro-consist'||consist.id==='rapit-50000-pro-consist') {
     const haruka=consist.id==='haruka-281-pro-consist'
@@ -187,6 +227,14 @@ for(const consist of CONSIST_REGISTRY) {
       }
     }
   }
+  if (consist.id === 'modern-handheld-console-consist') {
+    const controls = cars[0].modelData.paperModel!.parts.filter(part => /^handheld-(stick|key)-/.test(part.sourcePartId))
+    assert.equal(controls.length, 18, 'Each of the six controls has a base, a cap and a wrap')
+    for (const control of controls) {
+      assert.equal(control.kind, 'surface', 'No small loose backing strips on the controls')
+      checkSingleCutOutline(control)
+    }
+  }
   totalPages+=pages.length
   console.log(`PASS ${consist.id}: ${cars.reduce((n,c)=>n+c.modelData.partsCount,0)} pieces / ${pages.length} A4 pages`)
 }
@@ -218,6 +266,48 @@ assert.throws(()=>compilePaperModel(invalidRegion),/overlapping unfold regions/)
 const simple=compilePaperModel(schema)
 assert.equal(simple.parts.filter(p=>!p.isAccessory).length,1,'Simple train body stays one island')
 assert.equal(packPartsToA4(simple.parts).pages.flatMap(p=>p.parts).length,simple.parts.length)
+
+function layoutRectangle(id: string, width: number, height: number, isAccessory = false): UnfoldedPart {
+  const polygon2D = [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }]
+  return {
+    id, name: id, kind: 'surface', isAccessory,
+    faces: [{ id, name: id, polygon2D, uvCoords: [], creases: [], glueTabs: [], textureSlot: '' }],
+    bounds: { minX: 0, minY: 0, maxX: width, maxY: height, width, height },
+  }
+}
+
+const mergeable = packPartsToA4([layoutRectangle('body', 174, 138), layoutRectangle('panel', 110, 86, true)])
+assert.equal(mergeable.totalPages, 1, 'Moving a centered body can eliminate a singleton without scaling')
+assert.deepEqual(mergeable.pages[0].parts.map(part => part.partId), ['body', 'panel'])
+
+const balanced = packPartsToA4([
+  layoutRectangle('body', 179, 190), layoutRectangle('overflow', 96, 96, true),
+  layoutRectangle('spare one', 22, 16, true), layoutRectangle('spare two', 21, 15, true),
+])
+assert.deepEqual(balanced.pages.map(page => page.parts.length), [2, 2], 'An unavoidable tail can take a compatible part from its neighbor')
+assert.equal(balanced.pages[0].parts[0].partId, 'body')
+assert.equal(balanced.pages[1].parts[0].partId, 'overflow')
+
+const fullSheets = packPartsToA4([layoutRectangle('body', 181, 248), layoutRectangle('fitted panel', 178, 245, true)])
+assert.deepEqual(fullSheets.pages.map(page => page.parts.length), [1, 1], 'Both large full-size panels need their own sheets')
+
+const markedPart = layoutRectangle('printed face', 40, 20)
+const markedFace = markedPart.faces[0]
+markedFace.creases.push({ type: 'cut', label: '1.2', p1: { x: 0, y: 20 }, p2: { x: 40, y: 20 } })
+for (const [x, width, label] of [[0, 14, '1.3'], [20, 2, '1.4']] as const) {
+  const p1 = { x, y: 0 }, p2 = { x: x + width, y: 0 }
+  markedFace.glueTabs.push({ id: label, label, p1, p2, edgeIndex: 0, tabWidth: 4, angle: 45, targetPartId: 'target', targetEdgeIndex: 0,
+    polygon2D: [p1, { x, y: -4 }, { x: x + width, y: -4 }, p2] })
+}
+const cleanMarks = getPrintMarks(markedPart)
+const referenceMarks = getPrintMarks(markedPart, true, true, true)
+assert.deepEqual(cleanMarks.lines, referenceMarks.lines, 'Hiding numbers must not change cut or score paths')
+assert.deepEqual(cleanMarks.labels.map(label => label.text), ['1.3'], 'Only hidden labels with room to print are kept')
+assert.deepEqual(referenceMarks.labels.map(label => label.text), ['1.3', '1.4', '1.2'], 'The reference still identifies the fine tab and opposite seam')
+const joiningStrip = { ...layoutRectangle('strip', 15, 8), kind: 'join-strip' } as const
+joiningStrip.faces[0].creases.push({ type: 'mountain', label: '1.5', p1: { x: 0, y: 4 }, p2: { x: 15, y: 4 } })
+assert.deepEqual(getPrintMarks(joiningStrip).labels.map(label => label.text), ['1.5'], 'Backside join strips keep usable numbers')
+
 const firstTab=simple.parts.flatMap(p=>p.faces).flatMap(f=>f.glueTabs)[0]
 assert.ok(firstTab)
 const owningPart=simple.parts.find(p=>p.faces.some(f=>f.glueTabs.includes(firstTab)))!

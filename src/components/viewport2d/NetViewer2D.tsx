@@ -1,4 +1,4 @@
-import { getPrintMarks, lineStyle, shortPartTitle } from '../../core/paper/printMarks'
+import { getPrintMarks, lineStyle, PRINT_SCALE_BOX, shortPartTitle } from '../../core/paper/printMarks'
 import { AffineTextureProjector } from '../../core/unfolder/AffineTextureProjector'
 // 2D 展开图与工程排版预览器 (双语支持、无顶栏堆叠、右上方浮动微型工具胶囊、大幅放大与平移)
 import React, { useState, useRef, useEffect } from 'react'
@@ -39,6 +39,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
   const [showTextures, setShowTextures] = useState(true)
   const [showCreases, setShowCreases] = useState(true)
   const [showTabs, setShowTabs] = useState(true)
+  const [showFaceLabels, setShowFaceLabels] = useState(false)
   const [internalPageIndex, setInternalPageIndex] = useState(0)
 
   const consistPages: ConsistPageLayout[] = packConsistToA4Pages(cars)
@@ -165,7 +166,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
           </div>
         )}
 
-        <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border backdrop-blur-md shadow-md text-xs whitespace-nowrap shrink-0 ${
+        <div className={`flex max-w-full flex-wrap items-center justify-end gap-1 px-2 py-1 rounded-lg border backdrop-blur-md shadow-md text-xs whitespace-nowrap shrink-0 ${
           isLight ? 'bg-white/90 border-zinc-200 text-zinc-700' : 'bg-zinc-900/90 border-zinc-800 text-zinc-300'
         }`}>
           <button
@@ -197,6 +198,19 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
             }`}
           >
             {t('viewer2D.toggleTabs')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowFaceLabels(value => !value)}
+            aria-pressed={showFaceLabels}
+            title={t('viewer2D.toggleSeamLabelsTitle')}
+            className={`px-1.5 py-0.5 rounded text-[11px] font-medium transition-colors ${
+              showFaceLabels
+                ? isLight ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-900'
+                : 'opacity-50 hover:opacity-100'
+            }`}
+          >
+            {t('viewer2D.toggleSeamLabels')}
           </button>
 
           <div className={`h-3 w-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'} mx-0.5`} />
@@ -251,6 +265,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
         >
           <svg
             viewBox={`0 0 ${A4_WIDTH_MM} ${A4_HEIGHT_MM}`}
+            preserveAspectRatio="xMidYMid meet"
             className="w-full h-full"
             style={{ shapeRendering: 'geometricPrecision' }}
           >
@@ -274,7 +289,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
               const offsetX = placement.x
               const offsetY = placement.y
               const title = shortPartTitle(part,car.carIndex)
-              const marks = getPrintMarks(part,showCreases,showTabs)
+              const marks = getPrintMarks(part,showCreases,showTabs,showFaceLabels)
 
               return (
                 <g key={`${part.id}_${pIdx}`} transform={`translate(${offsetX}, ${offsetY})`}>
@@ -370,6 +385,10 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
                 </g>
               )
             })}
+            <rect {...PRINT_SCALE_BOX} fill="none" stroke="#0f172a" strokeWidth="0.2" />
+            <text x={PRINT_SCALE_BOX.x + PRINT_SCALE_BOX.width / 2} y={PRINT_SCALE_BOX.y + 6} textAnchor="middle" fontSize="1.9" fill="#64748b">
+              {PRINT_SCALE_BOX.width} × {PRINT_SCALE_BOX.height} mm
+            </text>
           </svg>
         </div>
       </div>

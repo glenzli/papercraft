@@ -86,12 +86,24 @@ function cantedFin(prefix: string,side: Side,centre: number,half: number,base: n
 
 /** These sealed wrapper parts have shallow, purely decorative recesses. */
 function rearPort(prefix: string,side: Side,centre: number,y: number,sections: PortSection[]) {
-  const x=side==='left'?-centre:centre
+  const left=side==='left'
+  const x=left?-centre:centre
   const rings=sections.map(([z,w,h]):Vertex[]=>[
     [x-w,y-h,z],[x+w,y-h,z],[x+w,y+h,z],[x-w,y+h,z],
   ])
-  return ringSolid(prefix+'-aft-port-'+side,side==='left'?'左尾口盒 / Left aft port':'右尾口盒 / Right aft port',rings,
+  const part=ringSolid(prefix+'-aft-port-'+side,left?'左尾口盒 / Left aft port':'右尾口盒 / Right aft port',rings,
     {start:prefix+'-port-well',end:prefix+'-port-pad',bands:[prefix+'-port-well',prefix+'-port-rim',prefix+'-port-shell']})
+  if(prefix==='dawn'){
+    // Keep the well and the upper rim panel together so the cut opens at the rim.
+    const isWell=(id: string)=>id==='start'||id.startsWith('band-0-')||id==='band-1-2'
+    part.unfoldRegions=[
+      {id:'well',name:left?'左尾口凹杯 / Left aft port recess':'右尾口凹杯 / Right aft port recess',
+        faces:part.faces.filter(face=>isWell(face.id)).map(face=>({faceId:face.id}))},
+      {id:'shell',name:left?'左尾口外壳 / Left aft port shell':'右尾口外壳 / Right aft port shell',
+        faces:part.faces.filter(face=>!isWell(face.id)).map(face=>({faceId:face.id}))},
+    ]
+  }
+  return part
 }
 
 function aircraft(model: Omit<PapercraftModelSchema,'version'|'dimensions'>): PapercraftModelSchema {
@@ -181,7 +193,7 @@ const dawnShuttle=aircraft({
     {text:'围合阶梯机身，保持格纹腹面朝下，再装头尾端盖。前端宽钝，后端保留两块尾口安装面。',textEn:'Wrap the stepped shell with the tiled belly down and fit both caps. Keep the broad nose at the front and the two port pads at the rear.'},
     {text:'把前驾驶舱粘在机背前框。后框容纳对接舱座，对接舱内壁与凹底合好后再接外圈，底盖居中贴舱座。',textEn:'Glue the forward bridge into its roof guide. Place the docking base on the rear guide. Join the docking well and recessed cap before closing its rim, then centre the docking cabin on its base.'},
     {text:'保持左右厚翼水平，将长直根面完整贴在机身侧面的装配框内。外倾翼梢贴在翼面各自框内，确认左右同高。',textEn:'Keep both thick wings level with their full roots in the marked hull guides. Fit the canted winglets to their wing guides and check that they are level with each other.'},
-    {text:'两个尾口盒均先合凹底与内壁，再闭合外壳。窄端贴机尾两个框，凹口朝后。让胶干透后用机腹平放。',textEn:'Close the two inner port wells and caps before joining their outer shells. Fit the narrow ends to the marked aft pads with the recesses facing rearward. Let the glue dry fully before setting the belly down.'},
+    {text:'折好左右尾口的凹杯和外壳，暂留窄端盖敞开。按编号将凹杯贴入对应的宽口，凹杯的翻边补齐宽口上沿。合上窄端盖后贴到机尾定位框，凹口朝后。让胶干透后用机腹平放。',textEn:'Fold each recessed cup and shell, leaving the narrow cap open. Match the numbered seams at the wide end, with the cup’s lip completing the upper rim. Close the narrow cap and glue it to its aft guide with the recess facing rearward. Let the glue dry before displaying on the belly.'},
   ],
 })
 

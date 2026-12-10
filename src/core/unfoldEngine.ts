@@ -1,6 +1,6 @@
 // 展开与装箱排版引擎
 import { Point2D, GlueTab, UnfoldedPart, UnfoldedFace } from './types'
-import { bounds2, overlaps } from './paper/geometry'
+import { bounds2, overlaps, signedArea } from './paper/geometry'
 import { partCaptionPolygon } from './paper/printMarks'
 
 /**
@@ -290,10 +290,15 @@ const PAGE_GAP = 3
 const layoutCache = new WeakMap<ConsistCarItem[], ConsistPageLayout[]>()
 
 type Bounds = Pick<UnfoldedPart['bounds'], 'minX' | 'minY' | 'maxX' | 'maxY'>
+interface PrintPiece {
+  part: UnfoldedPart
+  car: ConsistCarItem
+}
 interface PackedPage {
   layout: ConsistPageLayout
+  pieces: PrintPiece[]
   drawing: { bounds: Bounds; polygons: Point2D[][] }[]
-  samples: OccupiedSamples
+  samples?: OccupiedSamples
 }
 
 function boundsMeet(a: Bounds, b: Bounds) {
@@ -349,8 +354,19 @@ class OccupiedSamples {
   }
 }
 
-function tryPlace(part: UnfoldedPart, car: ConsistCarItem, { layout, drawing, samples }: PackedPage): boolean {
+function emptyPage(layout: Omit<ConsistPageLayout, 'placements'>): PackedPage {
+  return { layout: { ...layout, placements: [] }, pieces: [], drawing: [] }
+}
+
+function tryPlace(piece: PrintPiece, sheet: PackedPage, centerFirst = true): boolean {
+  const { part, car } = piece
+  const { layout, drawing } = sheet
   const { placements } = layout
+  if (!sheet.samples) {
+    sheet.samples = new OccupiedSamples()
+    for (const entry of drawing) sheet.samples.add(entry.polygons)
+  }
+  const samples = sheet.samples
   for (const rotation of [0, 90] as const) {
     const candidate = rotateUnfoldedPart(part, rotation)
     const b = candidate.bounds
@@ -383,9 +399,10 @@ function tryPlace(part: UnfoldedPart, car: ConsistCarItem, { layout, drawing, sa
       samples.add(polygons)
       const shortCar = car.carNumberText.split(' ')[0]
       placements.push({ part: candidate, car, carIndex: car.carIndex, x: dx, y: dy, rotation, displayName: `${shortCar} · ${part.name}` })
+      sheet.pieces.push(piece)
       return true
     }
-    if (!placements.length && layout.car && at((A4_WIDTH_MM - b.width) / 2, Math.max(PRINT_AREA.minY, (A4_HEIGHT_MM - b.height) / 2))) return true
+    if (centerFirst && !placements.length && layout.car && at((A4_WIDTH_MM - b.width) / 2, Math.max(PRINT_AREA.minY, (A4_HEIGHT_MM - b.height) / 2))) return true
 
     const xs = new Set([PRINT_AREA.minX, lastX])
     const ys = new Set([PRINT_AREA.minY])
@@ -406,35 +423,111 @@ function tryPlace(part: UnfoldedPart, car: ConsistCarItem, { layout, drawing, sa
   return false
 }
 
+const compareExtent = (a: PrintPiece, b: PrintPiece) => b.part.bounds.width * b.part.bounds.height - a.part.bounds.width * a.part.bounds.height
+const isOverflowSingleton = (sheet: PackedPage) => !sheet.layout.car && sheet.pieces.length === 1
+
+function neighboringPages(sheets: PackedPage[], target: PackedPage) {
+  const current = sheets.indexOf(target)
+  return sheets.map((sheet, index) => ({ sheet, distance: Math.abs(index - current) }))
+    .filter(({ distance }) => distance > 0)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 3)
+    .map(({ sheet }) => sheet)
+}
+
+function reduceSparsePages(sheets: PackedPage[]) {
+  if (sheets.length < 2 || !sheets.some(isOverflowSingleton)) return
+
+  // Retry a few adjacent sheets from their edges, keeping each reserved body on its page.
+  for (const target of sheets.filter(isOverflowSingleton)) {
+    if (!sheets.includes(target) || !isOverflowSingleton(target)) continue
+    for (const neighbor of neighboringPages(sheets, target)) {
+      const protectedCount = neighbor.layout.car ? 1 : 0
+      const pieces = [...neighbor.pieces.slice(protectedCount), ...target.pieces].sort(compareExtent)
+      const trial = emptyPage(neighbor.layout)
+      const ordered = [...neighbor.pieces.slice(0, protectedCount), ...pieces]
+      if (!ordered.every(piece => tryPlace(piece, trial, false))) continue
+      sheets[sheets.indexOf(neighbor)] = trial
+      sheets.splice(sheets.indexOf(target), 1)
+      break
+    }
+  }
+
+  const remaining = sheets.filter(isOverflowSingleton)
+  if (!remaining.length) return
+
+  const pieceAreas = new Map<PrintPiece, number>()
+  const pageAreas = new Map<PackedPage, number>()
+  for (const sheet of sheets) {
+    let total = 0
+    for (const [index, piece] of sheet.pieces.entries()) {
+      const area = sheet.drawing[index].polygons.reduce((sum, polygon) => sum + Math.abs(signedArea(polygon)), 0)
+      pieceAreas.set(piece, area)
+      total += area
+    }
+    pageAreas.set(sheet, total)
+  }
+
+  // A retained sheet takes nearby components that improve the balance of printed area.
+  for (const target of remaining) {
+    for (const donor of neighboringPages(sheets, target)) {
+      if (donor.pieces.length < 3) continue
+      let donorArea = pageAreas.get(donor)!
+      let targetArea = pageAreas.get(target)!
+      const difference = donorArea - targetArea
+      if (difference <= 0) continue
+      const candidates = donor.pieces.slice(donor.layout.car ? 1 : 0)
+        .filter(piece => pieceAreas.get(piece)! < difference)
+        .sort((a, b) => Math.abs(difference - 2 * pieceAreas.get(a)!) - Math.abs(difference - 2 * pieceAreas.get(b)!))
+        .slice(0, 12)
+      for (const piece of candidates) {
+        if (donor.pieces.length < 3) break
+        const area = pieceAreas.get(piece)!
+        if (area >= donorArea - targetArea || !tryPlace(piece, target)) continue
+        const index = donor.pieces.indexOf(piece)
+        donor.layout.placements.splice(index, 1)
+        donor.pieces.splice(index, 1)
+        donor.drawing.splice(index, 1)
+        donor.samples = undefined
+        donorArea -= area
+        targetArea += area
+      }
+      pageAreas.set(donor, donorArea)
+      pageAreas.set(target, targetArea)
+    }
+  }
+}
+
 /** Every island is placed exactly once. Overflow starts a page; pieces are never shrunk. */
 export function packConsistToA4Pages(cars:ConsistCarItem[]):ConsistPageLayout[] {
   const cached=layoutCache.get(cars)
   if(cached)return cached
-  const sheets:PackedPage[]=[],remaining:{part:UnfoldedPart;car:ConsistCarItem}[]=[]
+  const sheets:PackedPage[]=[],remaining:PrintPiece[]=[]
   // Reserve one primary body page per car; all smaller islands share the remaining space.
   for(const car of cars) {
     const parts=car.modelData.generateUnfoldedParts()
     const bodies=parts.filter(p=>!p.isAccessory).sort((a,b)=>b.bounds.width*b.bounds.height-a.bounds.width*a.bounds.height)
     const primary=bodies[0]
     if(primary) {
-      const layout:ConsistPageLayout={pageIndex:sheets.length,pageTitle:`${car.carNumberText} · ${car.modelData.name}`,subTitle:'',carIndex:car.carIndex,car,isAccessoryPage:false,placements:[]}
-      const sheet = { layout, drawing: [], samples: new OccupiedSamples() }
-      if(!tryPlace(primary,car,sheet))throw new Error(`${primary.name}: exceeds the printable A4 area; reduce the whole model scale`)
+      const sheet = emptyPage({pageIndex:sheets.length,pageTitle:`${car.carNumberText} · ${car.modelData.name}`,subTitle:'',carIndex:car.carIndex,car,isAccessoryPage:false})
+      if(!tryPlace({ part: primary, car },sheet))throw new Error(`${primary.name}: exceeds the printable A4 area; reduce the whole model scale`)
       sheets.push(sheet)
     }
     remaining.push(...parts.filter(p=>p!==primary).map(part=>({part,car})))
   }
-  remaining.sort((a,b)=>b.part.bounds.width*b.part.bounds.height-a.part.bounds.width*a.part.bounds.height)
-  for(const {part,car} of remaining) {
+  remaining.sort(compareExtent)
+  for(const piece of remaining) {
+    const { part, car } = piece
     const candidates=[...sheets.filter(p=>p.layout.car===car),...sheets.filter(p=>p.layout.car!==car)]
-    if(candidates.some(page=>tryPlace(part,car,page)))continue
-    const layout:ConsistPageLayout={pageIndex:sheets.length,pageTitle:'组合零件 / Shared parts',subTitle:'',isAccessoryPage:false,placements:[]}
-    const sheet = { layout, drawing: [], samples: new OccupiedSamples() }
-    if(!tryPlace(part,car,sheet))throw new Error(`${part.name}: exceeds the printable A4 area; reduce the whole model scale`)
+    if(candidates.some(page=>tryPlace(piece,page)))continue
+    const sheet = emptyPage({pageIndex:sheets.length,pageTitle:'组合零件 / Shared parts',subTitle:'',isAccessoryPage:false})
+    if(!tryPlace(piece,sheet))throw new Error(`${part.name}: exceeds the printable A4 area; reduce the whole model scale`)
     sheets.push(sheet)
   }
+  reduceSparsePages(sheets)
   const pages = sheets.map(sheet => sheet.layout)
-  for(const page of pages) {
+  for(const [index, page] of pages.entries()) {
+    page.pageIndex = index
     const members=[...new Set(page.placements.map(p=>p.car))].sort((a,b)=>a.carIndex-b.carIndex)
     page.isAccessoryPage=page.placements.every(p=>p.part.isAccessory)
     if(members.length>1) {

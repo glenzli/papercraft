@@ -1,16 +1,18 @@
 // 纸模手工拼装指南 (双语支持，干净极简风格)
 import React, { useLayoutEffect, useRef } from 'react'
 import type { TrainModelConsist } from '../../core/schema/consistSchema'
-import { X, Scissors, Bookmark, Droplets, CheckCircle2, HelpCircle } from 'lucide-react'
+import { X, Scissors, Bookmark, Droplets, CheckCircle2, Download, HelpCircle } from 'lucide-react'
 import { useI18n } from '../../i18n'
 
 interface AssemblyGuideProps {
   consist: TrainModelConsist
   isOpen: boolean
   onClose: () => void
+  onExportSeamReference: () => void
+  isExporting: boolean
 }
 
-export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, onClose }) => {
+export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, onClose, onExportSeamReference, isExporting }) => {
   const { t, isZh } = useI18n()
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -133,7 +135,16 @@ export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, o
         </div>
 
         {/* 底部 */}
-        <div className="flex shrink-0 items-center justify-end px-5 py-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={onExportSeamReference}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('guide.exportSeamReference')}
+          </button>
           <button
             onClick={onClose}
             className="px-4 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 font-medium rounded-lg text-xs transition-colors"

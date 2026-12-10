@@ -65,6 +65,10 @@ or a separately numbered backing strip if neither side has room for a tab. Tab c
 checked as whole polygons against all faces and already accepted tabs. Very narrow strips produce
 assembly notes. Numbers are local to a car; use the printed car number when sorting parts.
 
+On small controls, separate the cap, base and wrap when a combined net makes a deep, narrow notch.
+Placement checks alone cannot detect these cuts within a piece. Check the cut outline at actual size,
+including where two tabs face each other and where a closed opening needs a starter hole.
+
 Printable surface triangles use negative signed area in SVG coordinates (downward y). Computed
 roots and complete authored islands are normalized to this orientation; mixed-winding templates
 fall back to geometric unfolding. This makes the printed exterior and signed mountain/valley
@@ -73,8 +77,10 @@ strips fold in the opposite sense because they attach inside the body.
 
 All islands are packed, including disconnected surfaces. Packing reserves A4 margins, headers,
 part captions and a footer. Rotation moves geometry, tabs, marks and texture correspondence
-together. Overflow starts a new page. Pieces are never independently scaled to fit; a triangle
-that cannot fit causes an error before import registration instead of silently being dropped.
+together. A sheet with a single overflow part is first tried again with nearby sheets. If it still
+needs its own sheet, compatible nearby parts may move there to balance printed area. Each car's
+primary panel stays on its assigned sheet. Every piece keeps its authored dimensions. An oversized
+triangle causes an error before import registration.
 
 Each car's largest body piece gets a primary page. Remaining construction panels and accessories
 are sorted by footprint and fill available space across the whole consist before opening shared
@@ -82,11 +88,15 @@ supplementary pages. Mixed sheets list their car numbers; each piece keeps its o
 and seam pairs. CR400 Master's default three-car consist currently fits four A4 sheets. This bounded
 packing heuristic preserves print size and does not claim a minimum page count.
 
-PDF art and multilingual captions use an A4 300 DPI canvas. Construction lines and seam numbers
-are native PDF vectors. Texture detail still depends on the source canvas resolution. Print using
-**100% / Actual size** and measure the included **50 mm** ruler. PNG uses the same marks and UV
-projection. Mathematical length/overlap checks do not prove a practical folding order, paper
-thickness clearance, glue access or strength; representative physical assembly remains necessary.
+The cut sheets keep part titles beyond the cut edge and fitting seam numbers on hidden tabs or
+inside joining strips. For a counterpart on an outside face or a tab too small to carry a number,
+turn on **Numbers** in the sheet viewer or download the seam reference from **Guide**. The reference
+uses the same cut-sheet layout.
+
+PDF art and multilingual captions use an A4 300 DPI canvas. Cut and fold lines, seam numbers and
+the calibration box are native PDF vectors. Print using **100% / Actual size** and measure both
+the **50 mm** horizontal edge and the **10 mm** vertical edge. PNG uses the same marks and UV
+projection. Fold order, cardstock clearance and glue strength still require a paper assembly trial.
 
 ## Validation
 

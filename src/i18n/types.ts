@@ -140,6 +140,8 @@ export interface TranslationSchema {
     toggleTexture: string
     toggleCreases: string
     toggleTabs: string
+    toggleSeamLabels: string
+    toggleSeamLabelsTitle: string
     zoomIn: string
     zoomOut: string
     fitScreen: string
@@ -182,6 +184,7 @@ export interface TranslationSchema {
     step2Desc: string
     step3: string
     step3Desc: string
+    exportSeamReference: string
   }
   exportPdf: {
     legendCut: string

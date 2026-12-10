@@ -183,7 +183,7 @@ export function App() {
   }
 
   // 导出整套列车编组的完整多页 A4 PDF
-  const handleExportPdf = async () => {
+  const handleExportPdf = async (seamReference = false) => {
     if (isExporting) return
     setIsExporting(true)
     try {
@@ -191,10 +191,10 @@ export function App() {
       const revisionAtExport = bakeRevision.current
       const [{ exportConsistToPdf }, artworkReady] = await Promise.all([
         import('./export/pdfExporter'),
-        baker.getPendingArtwork()
+        seamReference ? null : baker.getPendingArtwork()
       ])
       // The shared baker may change while the export module or artwork loads.
-      const needsSnapshot = artworkReady || revisionAtExport !== bakeRevision.current
+      const needsSnapshot = !seamReference && (artworkReady || revisionAtExport !== bakeRevision.current)
       const exportBaker = needsSnapshot ? new TextureBaker(1024) : baker
       if (exportBaker !== baker) bakeDesign(exportBaker)
       await exportConsistToPdf({
@@ -202,6 +202,7 @@ export function App() {
         cars,
         baker: exportBaker,
         isBlankTemplate: false,
+        seamReference,
         locale
       })
 
@@ -230,7 +231,7 @@ export function App() {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onOpenGuide={() => setIsGuideOpen(true)}
-        onExportPdf={handleExportPdf}
+        onExportPdf={() => handleExportPdf()}
         isExporting={isExporting}
         themeMode={themeMode}
         onToggleThemeMode={toggleThemeMode}
@@ -366,7 +367,13 @@ export function App() {
 
       <ModelLibrary open={isModelLibraryOpen} onClose={() => setIsModelLibraryOpen(false)} models={modelManifest} selectedId={currentConsist.id} onSelect={handleSelectConsistById} onImport={handleImportFile} themeMode={themeMode}/>
       {/* 组装指南弹窗 */}
-      <AssemblyGuide consist={currentConsist} isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
+      <AssemblyGuide
+        consist={currentConsist}
+        isOpen={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
+        onExportSeamReference={() => handleExportPdf(true)}
+        isExporting={isExporting}
+      />
     </div>
   )
 }

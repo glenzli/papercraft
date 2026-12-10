@@ -76,7 +76,7 @@ function shoulderFairing(side: 'left' | 'right') {
       return [x, 12 + wingSlope(x) + rise, -16 - v]
     })
   }
-  return ringSolid(`manta-shoulder-${side}`, side === 'left' ? '左凹入式肩罩 / Left recessed fairing' : '右凹入式肩罩 / Right recessed fairing', [
+  const part = ringSolid(`manta-shoulder-${side}`, side === 'left' ? '左凹入式肩罩 / Left recessed fairing' : '右凹入式肩罩 / Right recessed fairing', [
     contour(0, 11.5, 22, 5),
     contour(11, 11, 21, 4.75),
     contour(11, 6.2, 15, 3.5),
@@ -88,6 +88,12 @@ function shoulderFairing(side: 'left' | 'right') {
     start: '肩罩底盖 / Fairing mount cap', end: '凹面饰板 / Recessed insert',
     bands: ['肩罩外壁 / Fairing wall', '肩罩口边 / Fairing rim', '凹面围壁 / Recess wall']
   })
+  // Two open rim pieces provide direct scissor access to the inner contour.
+  part.unfoldRegions = part.unfoldRegions?.flatMap(region => region.id === 'band-1' ? [
+    { id: 'rim-a', name: '肩罩口边 A / Fairing rim A', faces: region.faces.slice(0, 4) },
+    { id: 'rim-b', name: '肩罩口边 B / Fairing rim B', faces: region.faces.slice(4) }
+  ] : [region])
+  return part
 }
 
 const manta: PapercraftModelSchema = {
@@ -110,7 +116,7 @@ const manta: PapercraftModelSchema = {
   assemblySteps: [
     { text: '预压长折线，分别合上中体和左右机翼。锯齿后缘的折片按同号接缝逐段粘合。', textEn: 'Pre-score the long folds and close the center shell and each wing. Glue the serrated trailing segments in order by seam number.' },
     { text: '将左右长直翼根粘到中体侧壁，安装边齐平，翼尖向外渐低，深锯齿朝后。围合隆起机背并居中贴到中体顶面，再把楔形座舱贴在机背中央定位线内。', textEn: 'Glue the two straight wing roots flush to the center walls. Let the tips taper downward and point the serrations aft. Close the raised spine, center it on the deck and fit the canopy to its guide.' },
-    { text: '每个肩罩先将插片、内壁拼成凹杯，再与外壁、口圈和底盖接合。左右肩罩的斜底贴各自机翼定位框，保持两侧对称。', textEn: 'Join each insert and inner wall into a shallow recess. Fit it into the outer wall and lip, then attach the base. Glue each matched sloped base onto its wing guide.' },
+    { text: '每个肩罩先将插片与内壁拼成凹杯，按编号把 A、B 两片口边拼成完整口圈。用口圈连接凹杯和外壁，再加底盖。左右斜底贴入各自机翼的定位框。', textEn: 'Join each insert and inner wall into a shallow recess. Match the seam numbers to join rim pieces A and B, then use the rim to connect the recess to the outer wall. Attach the bases and glue each sloped base to its wing guide.' },
     { text: '待胶完全干透后以中体平底落桌展示。', textEn: 'Let the glue set completely before displaying the model on its flat center belly.' }
   ]
 }

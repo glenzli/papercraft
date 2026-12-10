@@ -165,10 +165,22 @@ function deckRings(sections: DeckSection[]): Vertex[][] {
   ])
 }
 
+function splitOctagonalBand(part: SchemaPart, bandId: string, names: [string,string]) {
+  part.unfoldRegions = part.unfoldRegions?.flatMap(region => region.id === bandId ? [
+    { id:region.id+'-a',name:names[0],faces:region.faces.slice(0,4) },
+    { id:region.id+'-b',name:names[1],faces:region.faces.slice(4) },
+  ] : [region])
+}
+
 const descentStage = ringSolid('lander-descent-stage','倒角设备平台 / Chamfered equipment deck',
   deckRings([[21,23,-23,23,7],[28,29,-27,28,10],[37,29,-27,28,10],[42,25,-24,24,8]]),
   { start:'lander_stage_bottom',end:'lander_stage_top',
-    bands:['lander_stage_skirt','lander_stage_foil','lander_stage_shoulder'] })
+    bands:['lander_stage_skirt','lander_stage_foil','lander_stage_shoulder'] },
+  { start:'设备台底盖 / Deck floor',end:'设备台顶盖 / Deck lid',
+    bands:['下沿围带 / Lower bevel','设备台围带 / Deck walls','上沿围带 / Upper bevel'] })
+// Half bevels fit the same two A4 sheets as the other new pieces at full scale.
+splitOctagonalBand(descentStage, 'band-0', ['下沿围带 A / Lower bevel A','下沿围带 B / Lower bevel B'])
+splitOctagonalBand(descentStage, 'band-2', ['上沿围带 A / Upper bevel A','上沿围带 B / Upper bevel B'])
 for (const { facet, tag } of legDirections) {
   descentStage.faces.find(face => face.id === 'band-1-' + facet)!.slotName = 'lander_stage_leg_' + tag.toLowerCase()
 }
@@ -177,11 +189,22 @@ descentStage.faces.find(face => face.id === 'band-1-5')!.slotName = 'lander_stag
 const cabin = ringSolid('lander-ascent-cabin','宽肩斜窗乘员舱 / Broad sloped-window crew cabin',
   deckRings([[42,14,-13,14,4],[48,20,-19,24,6],[55,20,-21,24,6],[69,14,-17,13,5.2],[74,11,-13,10,4.3]]),
   { start:'lander_cabin_bottom',end:'lander_cabin_roof',
-    bands:['lander_cabin_base','lander_cabin_wall','lander_cabin_shoulder','lander_cabin_crown'] })
+    bands:['lander_cabin_base','lander_cabin_wall','lander_cabin_shoulder','lander_cabin_crown'] },
+  { start:'乘员舱底盖 / Cabin floor',end:'乘员舱顶盖 / Cabin roof',
+    bands:['舱底围带 / Cabin base skirt','舱壁围带 / Cabin walls','斜窗围带 / Window panels','舱顶围带 / Cabin crown'] })
 cabin.faces.find(face => face.id === 'band-2-5')!.slotName = 'lander_cabin_windshield'
 for (const facet of [4,6]) {
   cabin.faces.find(face => face.id === 'band-2-' + facet)!.slotName = 'lander_cabin_corner_window'
 }
+
+const bell = ringSolid('lander-bell','内凹发动机喷口 / Recessed display bell',
+  uprightRings([[16.5,5.9],[11,7],[11,11.5],[21,7.5]]),
+  { start:'lander_bell_opening',end:'lander_bell_mount',
+    bands:['lander_bell_inside','lander_bell_lip','lander_bell_shell'] },
+  { start:'喷口凹底盖 / Recess floor',end:'喷口安装盖 / Bell mount cap',
+    bands:['喷口内壁 / Recess walls','喷口口沿 / Bell rim','喷口外壁 / Outer bell wall'] })
+// Split the flat lip through two opposite seams so its interior is accessible to scissors.
+splitOctagonalBand(bell, 'band-1', ['喷口口沿 A / Bell rim A','喷口口沿 B / Bell rim B'])
 
 function landingGear({tag,dx,dz,root}: typeof legDirections[number]): SchemaPart[] {
   const key = tag.toLowerCase()
@@ -215,15 +238,15 @@ const lander = explorer({
     cabin,
     decoratedBox('lander-power-bay','供电设备箱 / Power bay',[-17,-8,29,36,28,34],'lander_bay_foil',{'wall-2':'lander_bay_connector'}),
     decoratedBox('lander-instrument-bay','仪器箱 / Instrument bay',[8,17,29,36,28,34],'lander_bay_graphite',{'wall-2':'lander_bay_controls'}),
-    ringSolid('lander-bell','内凹发动机喷口 / Recessed display bell',uprightRings([[16.5,5.9],[11,7],[11,11.5],[21,7.5]]),
-      { start:'lander_bell_opening',end:'lander_bell_mount',bands:['lander_bell_inside','lander_bell_lip','lander_bell_shell'] }),
+    bell,
     ...legDirections.flatMap(landingGear),
     decoratedBox('lander-dish-mast','通信天线立柱 / Dish mast',[-9,-1,74,83,-4,4],'lander_mast'),
     dish('lander-dish','通信反射盘 / Communications reflector',[-5,0],83,90,6.5,12,'lander_dish'),
   ],
   assemblySteps: [
-    { text: '分别围合设备台与乘员舱。乘员舱底盖居中贴平台，双窗朝 A 面。浅色供电箱和石墨色仪器箱分别粘到 A 面的两个定位框。', textEn: 'Close the deck and crew cabin separately. Centre the cabin on the deck with the double windshield facing A. Attach the foil power box and the graphite instruments box to the matching pads on face A.' },
-    { text: '喷口窄端居中贴在平台底部。四条长着陆腿的竖直端分别贴 A–D 框；四条短斜撑的平端分别贴同方向的平台底面。', textEn: 'Centre the narrow end of the bell under the deck. Glue the four main legs to faces A–D and fit the horizontal ends of the inner braces under the same sides.' },
+    { text: '先接好设备台上、下沿围带各自的 A、B 两片。将设备台和乘员舱的各道围带合成环，按接缝编号逐层相接，再装端盖。乘员舱居中贴平台，双窗朝 A 面。两个设备箱分别贴 A 面的定位框。', textEn: 'Join the A and B halves of each deck bevel. Close each band into a ring, stack the deck and cabin bands in order by seam number, then fit their caps. Centre the cabin with the double windshield facing A and fit both equipment boxes to the guides on face A.' },
+    { text: '将喷口凹底盖和内壁接好，拼合两片口沿并连接内外壁，最后装安装盖。窄端朝上，居中贴在平台底部。', textEn: 'Join the recess floor to the inner wall. Join the two rim halves and attach the inner and outer walls, then fit the mounting cap. Centre the bell under the deck with its narrow end up.' },
+    { text: '四条长着陆腿的竖直端分别贴 A–D 框，四条短斜撑的平端分别贴同方向的平台底面。', textEn: 'Glue the four main legs to faces A–D. Fit the horizontal ends of the four braces under the matching sides.' },
     { text: '每只脚盘有里外两个定位框。短斜撑粘内框，长着陆腿粘外框。合胶前放在平桌上确认四个脚盘同时贴地。', textEn: 'Use the inner pad for the short brace and the outer pad for the main leg. Dry-fit on a level table so all four footpads sit flat.' },
     { text: '天线立柱对准舱顶偏左的定位框，浅盘底部粘在立柱顶部，反射片印刷面朝上。', textEn: 'Glue the antenna mast at the offset roof mark and centre the dish floor on top, reflector artwork facing up.' },
   ],

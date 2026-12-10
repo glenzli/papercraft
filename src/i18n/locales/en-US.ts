@@ -140,6 +140,8 @@ export const enUS: TranslationSchema = {
     toggleTexture: 'Texture',
     toggleCreases: 'Creases',
     toggleTabs: 'Tabs',
+    toggleSeamLabels: 'Numbers',
+    toggleSeamLabelsTitle: 'Show seam numbers on part faces',
     zoomIn: 'Zoom In',
     zoomOut: 'Zoom Out',
     fitScreen: 'Fit Screen',
@@ -181,7 +183,8 @@ export const enUS: TranslationSchema = {
     step2: 'Step 2: Score & Fold',
     step2Desc: 'Score creases along dashed/dotted lines and pre-fold.',
     step3: 'Step 3: Glue & Form',
-    step3Desc: 'Match labeled pairs (e.g. A1-A1) and glue tabs firmly to close!'
+    step3Desc: 'Turn on Numbers in the sheet viewer or download the seam reference. Match the two edges with the same number and glue the tab inside.',
+    exportSeamReference: 'Download seam reference'
   },
   exportPdf: {
     legendCut: 'Cut',

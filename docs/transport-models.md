@@ -1,9 +1,9 @@
 # 车辆、飞机与公交连接 / Transport assembly
 
-以下尺寸为纸模毫米，页数包含最后的专属装配说明页。打印必须选择 100% / 实际大小，并量图纸上的 50 mm 标尺。
+以下尺寸为纸模毫米，页数包含最后的专属装配说明页。按 100% / 实际大小打印，并量校准框的 50 mm 横边和 10 mm 竖边。
 
 Dimensions below are paper-model millimetres. Page counts include the final dedicated assembly
-sheet. Print at 100% / Actual size and measure the 50 mm ruler.
+sheet. Print at 100% / Actual size and measure both sides of the 50 × 10 mm calibration box.
 
 | 模型 / Model | 尺寸 / Dimensions | 纸片 / Pieces | A4 PDF |
 | --- | --- | --- | --- |

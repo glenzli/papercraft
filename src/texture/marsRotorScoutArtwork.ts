@@ -1,4 +1,11 @@
-import { ellipse, line, mountingBox, rect, type Colors, type Painter } from './objectPaint'
+import { ellipse, line, mark, mountingBox, rect, type Colors, type Painter } from './objectPaint'
+
+const strutHalfWidth = 3.3
+const strutWidth = 2 * strutHalfWidth
+const cameraFootprint = Array.from({ length: 6 }, (_, index): [number, number] => {
+  const angle = index * Math.PI / 3
+  return [.5 + 7.4 * Math.cos(angle) / 32, .5 + 7.4 * Math.sin(angle) / 15]
+})
 
 function stencil(ctx: CanvasRenderingContext2D, value: string, color: string, x: number, y: number, pt: number) {
   ctx.save()
@@ -65,7 +72,7 @@ const scout: Painter = (slot,ctx,c) => {
     case 'mars-scout-camera-panel':
       rect(ctx,c.roof)
       rect(ctx,c.frame,0,.13,1,.74)
-      bearingGuide(ctx,'#d8ded7',.5,.5,.231,.431)
+      mark(ctx,'#d8ded7',cameraFootprint)
       for (const x of [.23,.77]) {
         ellipse(ctx,'#b7b5a9',x,.5,.049,.113)
         ellipse(ctx,'#172f44',x,.5,.035,.085)
@@ -74,18 +81,24 @@ const scout: Painter = (slot,ctx,c) => {
       break
     case 'mars-scout-lens':
       rect(ctx,c.frame)
+      // The hexagonal cap covers 2r horizontally and √3r vertically.
+      ctx.save()
+      ctx.translate(.5,.5)
+      ctx.scale(Math.cos(Math.PI / 6),1)
+      ctx.translate(-.5,-.5)
       ellipse(ctx,'#b8c3c2',.5,.5,.43)
       ellipse(ctx,'#182a3c',.5,.5,.375)
       ellipse(ctx,'#325a78',.5,.5,.268)
       ellipse(ctx,'#27425d',.56,.56,.172)
       ellipse(ctx,'#96d3cc',.397,.393,.061)
       ellipse(ctx,'#dfe9da',.37,.359,.024)
+      ctx.restore()
       break
     case 'mars-scout-keel':
       rect(ctx,c.frame)
       rect(ctx,'#66737a',.445,.025,.11,.95)
       for (const x of [-13,13]) for (const z of [-11,11]) {
-        mountingBox(ctx,'#f1cda5',(x+17-3.3)/34,(17-z-3.3)/32,6.6/34,6.6/32)
+        mountingBox(ctx,'#f1cda5',(x+17-strutHalfWidth)/34,(17-z-strutHalfWidth)/32,strutWidth/34,strutWidth/32)
       }
       break
     case 'mars-scout-deck':
@@ -99,11 +112,15 @@ const scout: Painter = (slot,ctx,c) => {
       rect(ctx,c.accent,0,.82,1,.068)
       rect(ctx,c.frame,0,.09,1,.11)
       break
-    case 'mars-scout-pad':
+    case 'mars-scout-pad': {
       rect(ctx,c.frame)
       ellipse(ctx,'#819298',.5,.5,.32,.34)
-      mountingBox(ctx,'#d1ccc0',.31,.29,.38,.42)
+      // The pad's artwork maps U along Z and V along X.
+      const width = strutWidth / 10
+      const height = strutWidth / 16
+      mountingBox(ctx,'#d1ccc0',(.5-width/2),(.5-height/2),width,height)
       break
+    }
     case 'mars-scout-bearing':
     case 'mars-scout-lens-rim':
       rect(ctx,c.frame)

@@ -55,10 +55,17 @@ function grip(side: 'left' | 'right') {
 }
 
 function thumbstick(side: 'left' | 'right', seat: Point) {
-  const radius = HANDHELD_LAYOUT.stickBaseRadius
-  return ringSolid(`handheld-stick-${side}`, side === 'left' ? '左摇杆 / Left thumbstick' : '右摇杆 / Right thumbstick',
-    circularRings('front', seat, [[9, radius], [14.5, radius], [20, 9]], 8),
-    { start: 'handheld-contact', end: 'handheld-stick-cap', bands: ['handheld-stick-pedestal', 'handheld-stick-grip'] })
+  const label = side === 'left' ? '左摇杆' : '右摇杆'
+  const name = side === 'left' ? 'Left thumbstick' : 'Right thumbstick'
+  // The single taper unfolds into an open strip. The separate caps carry their own tabs.
+  return ringSolid(`handheld-stick-${side}`, `${label} / ${name}`,
+    circularRings('front', seat, [[9, HANDHELD_LAYOUT.stickBaseRadius], [20, 9]], 8),
+    { start: 'handheld-contact', end: 'handheld-stick-cap', bands: ['handheld-stick-grip'] },
+    {
+      start: `${label}底片 / ${name} base`,
+      end: `${label}顶盖 / ${name} cap`,
+      bands: [`${label}围带 / ${name} wrap`]
+    })
 }
 
 const cross: Point[] = [
@@ -100,16 +107,23 @@ const handheld: PapercraftModelSchema = {
   parts: [
     body, grip('left'), grip('right'), handheldFrame,
     thumbstick('left', HANDHELD_LAYOUT.stickLeft), thumbstick('right', HANDHELD_LAYOUT.stickRight), dpad,
-    ...HANDHELD_LAYOUT.keys.map(({ id, x, y }) => ringSolid(
-      `handheld-key-${id}`, `按键 ${id.toUpperCase()} / ${id.toUpperCase()} button`,
-      circularRings('front', [x, y], [[9, HANDHELD_LAYOUT.keyRadius], [14, HANDHELD_LAYOUT.keyRadius]], 6),
-      { start: 'handheld-contact', end: `handheld-key-${id}`, bands: ['handheld-key-wall'] }
-    ))
+    ...HANDHELD_LAYOUT.keys.map(({ id, x, y }) => {
+      const key = id.toUpperCase()
+      return ringSolid(`handheld-key-${id}`, `按键 ${key} / ${key} button`,
+        circularRings('front', [x, y], [[9, HANDHELD_LAYOUT.keyRadius], [14, HANDHELD_LAYOUT.keyRadius]], 6),
+        { start: 'handheld-contact', end: `handheld-key-${id}`, bands: ['handheld-key-wall'] },
+        {
+          start: `${key} 底片 / ${key} button base`,
+          end: `${key} 顶盖 / ${key} button cap`,
+          bands: [`${key} 围带 / ${key} button wrap`]
+        })
+    })
   ],
   assemblySteps: [
     { text: '先闭合中框和左右握把。将握把的内侧直边对齐中框，正面同平，背面的握把略凸起。', textEn: 'Close the center chassis and both grips. Align their straight inner edges against the chassis, with the fronts flush and the grips projecting at the back.' },
-    { text: '把屏壁与屏幕图案先粘成内凹浅盘，再接入屏框口缘。封好屏框底盖后，将整组放入中框正面的八边定位线。', textEn: 'Join the inset walls and screen into a shallow tray and attach it to the frame rim. Close the mounting cap and glue the display module inside the clipped guide on the front.' },
-    { text: '方向键先围合十字围带，再粘顶片和底盖。分别围合两只摇杆和四枚按键。左摇杆装在左握把上方，方向键装在下方。右摇杆装在右握把下方，四枚按键按图案对应上方定位圈。', textEn: 'Wrap the cross-shaped D-pad band before adding its top and base. Close both thumbsticks and the four buttons. Fit the left stick above the D-pad and the right stick below the button cluster. Match each button symbol to its upper-right guide.' },
+    { text: '先在屏框内圈的废纸上开一个起剪孔，再沿内缘剪出开口。把屏壁与屏幕图案粘成内凹浅盘，接入屏框口缘。封好屏框底盖后，将整组放入中框正面的八边定位线。', textEn: 'Make a starter hole in the waste inside the frame rim, then cut along the inner outline. Join the inset walls and screen into a shallow tray and attach it to the rim. Close the mounting cap and glue the display module inside the clipped guide on the front.' },
+    { text: '每只摇杆有围带、窄底片和宽顶盖。沿外轮廓剪下，预压虚线，用围带末端的粘合翼合拢。先装窄底片，再装宽顶盖，把粘合翼都贴在围带内侧。', textEn: 'Cut around the outside of each thumbstick wrap, small base and large cap. Score the dashed lines and close the wrap with its end tab. Fit the small base first and the large cap second, gluing their tabs to the inside of the wrap.' },
+    { text: '先把方向键和四枚按键各自的围带围成一圈，再粘底片和顶盖。左摇杆贴在左握把上方，方向键贴在下方。右摇杆贴在右握把下方，按键按图案贴到上方定位圈。', textEn: 'Close the D-pad and button wraps before adding their bases and caps. Fit the left stick above the D-pad and the right stick below the button cluster. Match each button symbol to its upper-right guide.' },
     { text: '建议使用 180–200 g/m² 纸。先试摆确认两侧高度，再用薄胶固定按键和摇杆。', textEn: 'Use 180–200 gsm stock. Dry-fit both sides to check their height, then glue the buttons and sticks in place with a thin coat.' }
   ]
 }

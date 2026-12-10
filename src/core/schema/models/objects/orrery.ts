@@ -78,19 +78,26 @@ function globe(id: string, name: string, slot: string, radius: number, bottom: n
 /** Fold two small flaps onto opposite lower facets. The middle lies on the instrument arm. */
 function globeSeat(id: string, name: string, radius: number, bottom: number, x: number): SchemaPart {
   const top = .38 * radius
-  const half = .11 * radius
+  const foldHalf = .11 * radius
+  const tipHalf = .156 * radius
+  const gripHalf = 2.3
   const cosine = Math.cos(Math.PI / globeSides)
   // The lower facet between -60° and -30° rises as fast as its radius expands.
   const start = radius * (Math.sqrt(3) - 1) / 2 * cosine
   const end = start + top * cosine
+  const grip = .75 * start
   const slot = 'orrery-globe-seat'
+  // The wider middle sits on the arm. Taper to the folds so both flaps fit the globe facets.
   const platform = mappedPanel('seat', slot, [
-    [x-start,bottom,-half], [x-start,bottom,half], [x+start,bottom,half], [x+start,bottom,-half],
+    [x-start,bottom,-foldHalf], [x-start,bottom,foldHalf],
+    [x-grip,bottom,gripHalf], [x+grip,bottom,gripHalf],
+    [x+start,bottom,foldHalf], [x+start,bottom,-foldHalf],
+    [x+grip,bottom,-gripHalf], [x-grip,bottom,-gripHalf],
   ])
   const sides = ([-1, 1] as const).map(sign => {
     const vertices: Vertex[] = [
-      [x+sign*start,bottom,-half], [x+sign*end,bottom+top,-half],
-      [x+sign*end,bottom+top,half], [x+sign*start,bottom,half],
+      [x+sign*start,bottom,-foldHalf], [x+sign*end,bottom+top,-tipHalf],
+      [x+sign*end,bottom+top,tipHalf], [x+sign*start,bottom,foldHalf],
     ]
     return mappedPanel(sign < 0 ? 'left' : 'right', slot, sign < 0 ? vertices.reverse() : vertices)
   })
