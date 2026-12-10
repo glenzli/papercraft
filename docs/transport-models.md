@@ -9,10 +9,10 @@ sheet. Print at 100% / Actual size and measure the 50 mm ruler.
 | --- | --- | --- | --- |
 | 城市两厢车 / City hatchback | 110 × 50 × 42 | 23 | 3 |
 | 开放货斗皮卡 / Open-bed pickup | 132 × 56 × 54 | 23 | 4 |
-| 旅行螺旋桨飞机 / Touring propeller plane | 166 long, 150 span, 47 high | 17 | 2 |
-| 双发窄体客机 / Twin-engine jet airliner | 220 long, 196 span, 68 high | 22 | 4 |
-| 救援直升机 / Rescue helicopter | 195 long, 156 rotor span, 64 high | 16 | 3 |
-| 双浮筒水上飞机 / Twin-float seaplane | 166 long, 150 span, 67 high | 39 | 3 |
+| 旅行螺旋桨飞机 / Touring propeller plane | 165 long, 184 span, 47 high | 22 | 2 |
+| 双发窄体客机 / Twin-engine jet airliner | 246 long, 208 span, 68 high | 38 | 4 |
+| 救援直升机 / Rescue helicopter | 195 long, 156 rotor span, 64 high | 29 | 3 |
+| 双浮筒水上飞机 / Twin-float seaplane | 165 long, 184 span, 67 high | 44 | 3 |
 
 两厢车与皮卡都有真正的凹轮拱和四个独立八角纸轮。每轮由胎面带、内外两张轮片组成，平底落地，中心距地 10 mm。离地底架最低处为 6 mm，四个一体支臂以 7×7 mm 端面粘对应 FL / FR / RL / RR 内轮片；无旋转轴。轮拱与胎面有几何间隙，皮卡拱顶到顶板保留 4 mm。先试合四轮水平再粘接。货斗真正开放，图案朝内，外侧为白纸背。
 
@@ -23,27 +23,29 @@ inner discs through 7×7 mm pads. Wheels are fixed without axles. Arches clear t
 retains a 4 mm web above each arch. Dry-fit four-wheel alignment. The open bed prints inside,
 with a white paper back outside.
 
-旅行机长桨叶实际横向跨度超过 43 mm，中央 8×8 mm 区贴合 8×8×6 mm 轮毂，轮毂贴真实机头端盖。桨平面与机头相距 6 mm；正俯视仍会看到立式桨叶的窄边，斜视更易观察。翼根一体安装翼为 6 mm，尾鳍安装翼为 5 mm。沿 WING / TAIL / FIN 区安装。
+旅行机与水上飞机采用 184 mm 翼展和较短的机身尾段。旅行机的斜风挡接到逐段收窄的发动机罩。长桨叶横向跨度超过 43 mm，中央 8×8 mm 区后面贴收窄轮毂，前面贴独立桨帽。桨叶平面距机头 6 mm。翼根一体安装翼为 6 mm，尾鳍安装翼为 5 mm。沿 WING / TAIL / FIN 区安装。
 
-The touring plane's two-blade span exceeds 43 mm, with its 8×8 mm centre glued to an
-8×8×6 mm hub on the real nose cap. The blade plane clears the nose by 6 mm. Exact top view
-still sees this vertical blade edge-on; an oblique view shows its surface. Wing flanges are 6 mm
-and the fin flange is 5 mm. Attach at WING / TAIL / FIN.
+The touring plane and seaplane use a 184 mm wingspan and a shorter rear fuselage. The touring plane
+has a sloped windshield and a tapered cowling. Its two-blade span exceeds 43 mm.
+The 8×8 mm blade centre mates with the tapered hub behind and the separate spinner in front. The
+blade plane clears the nose by 6 mm. Wing flanges are 6 mm and the fin flange is 5 mm. Attach at
+WING / TAIL / FIN.
 
-客机使用十二面圆筒机身、收尖机头/机尾、带微上反角的后掠翼与翼梢，两个八面发动机通过斜顶吊架贴合翼下。吊架端面为 5×12 mm，位于翼前缘之后。主翼先用同形余纸背面补强，避开折线，再挂发动机。展示底座为 70×70 mm，支柱顶 6×24 mm 贴机腹，明确没有起落架。
+客机的十二面直筒客舱长 172 mm，前接四段下倾机鼻并收至六边雷达罩，尾翼安装点与图纸标记一道后移。驾驶舱窗的图案跨相邻折面绘制。两个八面发动机以斜顶吊架贴合翼下，吊架端面为 5×12 mm，位于翼前缘之后。主翼先用同形余纸背面补强，避开折线，再挂发动机。展示底座为 70×70 mm，支柱顶的 6×24 mm 贴机腹。
 
-The jet uses a twelve-sided barrel, nose/tail cones, swept wings with slight dihedral and winglets.
-Two octagonal engines fit below through pylons with sloped tops and 5×12 mm attachment pads,
-behind the wing leading edge. Reinforce each main wing with a matching offcut before hanging
-engines, leaving folds free. A 70×70 mm base and 6×24 mm post top support the belly; no landing gear.
+The jet has a 172 mm twelve-sided barrel and four drooping nose bands ending in a six-edged radome.
+The aft tail mounts and print marks follow the new proportions. The cockpit artwork runs across the
+folds. The octagonal engine pods fit under the wings via sloped
+pylons with 5×12 mm attachment pads behind the leading edge. Reinforce each main wing with a
+matching offcut before hanging engines, leaving folds free. A 70×70 mm base and 6×24 mm post top
+support the belly.
 
-直升机滑橇平底落地，横梁与四根支柱真实连接机腹；桅杆斜底贴机顶，旋翼座连接主旋翼。长旋翼应背面补强，尾桨有独立安装座，旋翼不可转动。水上飞机沿用升高 17 mm 的旅行机身，通过四根 5×6 mm 斜支撑连接两根实体浮筒，既不是涂装变体，也不防水或保证漂浮。
+直升机座舱由环绕风挡、两侧壳、机腹和左右下颌围成。滑橇平底落地，横梁与四根支柱连接机腹。长旋翼应背面补强，尾桨有独立安装座。水上飞机沿用升高 17 mm 的旅行机身，通过四根 5×6 mm 斜支撑连接两根实体浮筒。
 
-The helicopter's flat skids, crossbars and four cabin posts physically meet the belly. The sloped
-mast meets the roof and supports a fixed rotor hub. Reinforce the long rotor; the tail rotor has
+The helicopter cockpit wraps around the windshield, cabin sides, belly and two chin strips.
+Flat skids, crossbars and four posts meet the belly. Reinforce the long rotor; the tail rotor has
 its own mounting block. The seaplane raises the touring airframe by 17 mm and uses four diagonal
-5×6 mm struts to connect two real pontoons. It is a distinct geometry, not a repaint, and is not
-waterproof or certified to float.
+5×6 mm struts to connect two real pontoons.
 
 飞机均为固定展示纸模，翼面/旋翼单面印刷、背面白色；建议 200–220 g/m² 纸。涂装包括原创蓝白民航、橙紫与奶油绿客机、救援与森林作业直升机、复古与海岸浮筒机；旅行机有天空、复古、救援三款。组装指南和 PDF 使用同一双语步骤，资源包保留步骤。
 

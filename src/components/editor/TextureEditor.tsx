@@ -1,7 +1,7 @@
 // 涂装设计面板 (支持车型专属预设、贴图总模版导出与自定义贴图导入、高对比度文字与自由调色、多语言)
 import React, { useState, useRef } from 'react'
 import { TextureTheme, CustomTextConfig } from '../../texture/types'
-import { matchesCatalogQuery } from '../../core/models/catalog'
+import { matchesCatalogQuery, modelCategoryLabel } from '../../core/models/catalog'
 import { TrainModelConsist } from '../../core/schema/consistSchema'
 import {
   downloadLiveryFile,
@@ -12,6 +12,7 @@ import {
 } from '../../core/schema/liverySchema'
 import { modelRepository } from '../../core/models/modelRepository'
 import { TextureBaker } from '../../texture/textureBaker'
+import { hasCollectionArtwork } from '../../texture/collectionLivery'
 import {
   sliceAndProcessTextureImage,
   ProcessedCustomTexture
@@ -90,19 +91,13 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
   const hasAppliedCustom = !!customTexture
 
   const isLight = themeMode === 'light'
+  const hasVehicleAtlas = !hasCollectionArtwork(currentConsistId)
 
   // 获取当前车型的全量涂装列表 (官方预设 + 动态导入的附属涂装)
   const availableThemes = modelRepository.getAllLiveriesForConsist(currentConsistId)
   const displayThemes = availableThemes.filter(theme=>matchesCatalogQuery(liveryQuery,[theme.name,theme.nameEn,theme.description,theme.descriptionEn,theme.id]))
 
-  const getCategoryLabel = (category: string) => {
-    switch (category) {
-      case 'shinkansen': return t('models.categoryShinkansen')
-      case 'steam': return t('models.categorySteam')
-      case 'commuter': return t('models.categoryCommuter')
-      default: return category.toUpperCase()
-    }
-  }
+  const getCategoryLabel = (category: string) => modelCategoryLabel(category, isZh)
 
   // 导出当前涂装为 .papercraft-livery 文件
   const handleExportLivery = () => {
@@ -283,9 +278,9 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
           }`}
         >
           <Type className="w-3.5 h-3.5" />
-          <span>{isZh?'调色与文字':'Customize'}</span>
+          <span>{hasVehicleAtlas ? (isZh ? '调色与文字' : 'Customize') : (isZh ? '调色' : 'Colors')}</span>
         </button>
-        <button onClick={()=>setActiveTab('artwork')} className={`flex-1 py-1.5 rounded-lg font-medium flex items-center justify-center gap-1 text-xs ${activeTab==='artwork'?(isLight?'bg-white shadow-sm':'bg-zinc-800'):'opacity-60 hover:opacity-100'}`}><ImageIcon className="w-3.5 h-3.5"/>{isZh?'贴图':'Artwork'}</button>
+        {hasVehicleAtlas && <button onClick={()=>setActiveTab('artwork')} className={`flex-1 py-1.5 rounded-lg font-medium flex items-center justify-center gap-1 text-xs ${activeTab==='artwork'?(isLight?'bg-white shadow-sm':'bg-zinc-800'):'opacity-60 hover:opacity-100'}`}><ImageIcon className="w-3.5 h-3.5"/>{isZh?'贴图':'Artwork'}</button>}
       </div>
 
       {/* 导入错误警告框 */}
@@ -498,7 +493,7 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
         {activeTab === 'customize' && (
           <div className="space-y-4">
             {/* 1. 定制标语与车牌 */}
-            <div className={`p-3 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/60 border-zinc-800'} space-y-2.5`}>
+            {hasVehicleAtlas && <div className={`p-3 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/60 border-zinc-800'} space-y-2.5`}>
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-xs">{t('customization.decalsTitle')}</span>
                 <input
@@ -656,7 +651,7 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
                   </div>
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* 2. 自由调色板 */}
             <div className={`p-3 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/60 border-zinc-800'} space-y-2.5`}>
@@ -692,7 +687,7 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[10px] opacity-60 mb-0.5 block">{t('customization.secondaryStripe')}</label>
+                  <label className="text-[10px] opacity-60 mb-0.5 block">{hasVehicleAtlas ? t('customization.secondaryStripe') : (isZh ? '辅色' : 'Secondary color')}</label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="color"
@@ -708,7 +703,7 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[10px] opacity-60 mb-0.5 block">{t('customization.accentStripe')}</label>
+                  <label className="text-[10px] opacity-60 mb-0.5 block">{hasVehicleAtlas ? t('customization.accentStripe') : (isZh ? '点缀色' : 'Accent color')}</label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="color"
@@ -724,7 +719,7 @@ export const TextureEditor: React.FC<TextureEditorProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[10px] opacity-60 mb-0.5 block">{t('customization.roofColor')}</label>
+                  <label className="text-[10px] opacity-60 mb-0.5 block">{hasVehicleAtlas ? t('customization.roofColor') : (isZh ? '结构色' : 'Structure color')}</label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="color"

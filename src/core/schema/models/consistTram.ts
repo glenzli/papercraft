@@ -2,6 +2,7 @@
 // 包含先头车（带立体车顶受电弓）+ 中间铰接客车 + 尾部驾驶车
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { mappedPanel } from './transport/physicalParts'
 
 // 1. 先头车 (Head Tram with Pantograph / 95mm)
 const tramHeadSchema: PapercraftModelSchema = {
@@ -222,37 +223,10 @@ const tramHeadSchema: PapercraftModelSchema = {
     // 配件：车顶金属立体菱形受电弓 (Roof Pantograph)
     {
       id: 'tram-pantograph',
-      name: '车顶立体折叠受电弓',
+      name: '车顶受电弓 / Pantograph',
       faces: [
-        {
-          id: 'panto_arm',
-          name: '受电弓滑板与连杆',
-          slotName: 'roof',
-          vertices3D: [[-10, 56, 10], [10, 56, 10], [-10, 44, -10], [10, 44, -10]],
-          vertices2D: [
-            [170, 60],
-            [170 + 20, 60],
-            [170, 60 + 35],
-            [170 + 20, 60 + 35]
-          ],
-          uvCoords: [[0, 0], [1, 0], [0, 1], [1, 1]],
-          indices: [0, 1, 2, 1, 3, 2],
-          creases: [
-            { type: 'mountain', p1: { x: 170, y: 60 + 17 }, p2: { x: 170 + 20, y: 60 + 17 } }
-          ],
-          tabs: [
-            {
-              id: 'tab_panto_base',
-              label: 'PT',
-              edgeIndex: 0,
-              p1: { x: 170, y: 60 },
-              p2: { x: 170 + 20, y: 60 },
-              tabWidth: 5,
-              angle: 45,
-              targetFaceId: 'roof'
-            }
-          ]
-        }
+        mappedPanel('panto_arm', 'ac_unit', [[-10,44,-10],[-10,56,10],[10,56,10],[10,44,-10]]),
+        mappedPanel('mount', 'ac_unit_side', [[-10,44,-10],[10,44,-10],[10,44,-16],[-10,44,-16]], '安装翼 / Mounting flange')
       ]
     }
   ]

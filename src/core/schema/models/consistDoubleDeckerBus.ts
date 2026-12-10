@@ -2,6 +2,7 @@
 // 包含 2 楼全景大风挡、1 楼前上后下乘客门与 3 轴重型车身底盘
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { busWheelAssemblyStep, busWheelDimensions, busWheelReliefs, doubleDeckerBusWheels } from './transport/busWheelReliefs'
 
 const doubleDeckerBusSchema: PapercraftModelSchema = {
   version: '2.0',
@@ -11,14 +12,10 @@ const doubleDeckerBusSchema: PapercraftModelSchema = {
   category: 'bus',
   difficulty: 'easy',
   recommendedAge: '6-12 岁',
-  estimatedTime: '15 分钟',
-  description: '经典双层公路客车，100% 还原超宽双层视野、前上后下乘客门、3 轴承载底盘与伦敦/香港经典涂装。',
-  descriptionEn: 'Grand double-decker transit bus featuring panoramic 2nd floor windows and tri-axle chassis.',
-  dimensions: {
-    length: 135,
-    width: 36,
-    height: 56
-  },
+  estimatedTime: '25-35 分钟',
+  description: '双层全景大窗、两组乘客门与六张独立外贴轮片，可换经典车身配色。',
+  descriptionEn: 'Two decks of panoramic windows, two passenger doors and six separate raised wheel panels across three axles.',
+  dimensions: busWheelDimensions(doubleDeckerBusWheels),
   parts: [
     {
       id: 'double-decker-bus-net',
@@ -206,7 +203,12 @@ const doubleDeckerBusSchema: PapercraftModelSchema = {
           ]
         }
       ]
-    }
+    },
+    ...busWheelReliefs(doubleDeckerBusWheels)
+  ],
+  assemblySteps: [
+    { text: '先围合双层车身，粘牢底板并确认前挡和尾灯方向。', textEn: 'Close the double-deck body and floor, keeping the windshield and rear lights correctly oriented.' },
+    busWheelAssemblyStep,
   ]
 }
 
@@ -215,11 +217,11 @@ export const consistDoubleDeckerBus: TrainModelConsist = {
   name: "双层公交车",
   nameEn: "Double-decker bus",
   category: 'bus',
-  description: "双层车体，可选红色、金色与观光配色。",
-  descriptionEn: "Double-deck body with red, gold and sightseeing liveries.",
+  description: "双层车体、三轴外贴轮片，可选红色、金色与观光配色。",
+  descriptionEn: "Double-deck body and raised tri-axle wheel panels, with red, gold and sightseeing liveries.",
   difficulty: 'easy',
   recommendedAge: '6-12 岁',
-  estimatedTimePerCar: '15 分钟',
+  estimatedTimePerCar: doubleDeckerBusSchema.estimatedTime,
   defaultThemeId: 'bus-double-london-red',
   assembly: {
     type: 'single',

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { Triangle, Vector3 } from 'three'
 import { CONSIST_REGISTRY, buildTrainConsistCars } from '../src/core/models/consistManager'
+import { RAIL_COUPLER_GAP_MM, RAIL_COUPLER_ID } from '../src/core/schema/accessories/couplerAccessories'
+import { JET_LAYOUT } from '../src/core/schema/models/transport/jetAirliner'
+import { BUS_WHEEL_RELIEF, busWheelLayout } from '../src/core/schema/models/transport/busWheelReliefs'
+import { D51_DRIVER_AXLES, D51_DRIVER_RAISE } from '../src/core/schema/models/pro/d51DriverReliefs'
+import { trainBogieSlots } from '../src/core/schema/models/pro/detailedTrainBogies'
 import type { SchemaFace } from '../src/core/schema/papercraftSchema'
 import type { PaperSurface } from '../src/core/paper/types'
 const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`)
@@ -32,15 +37,41 @@ for(const id of ['compact-hatchback-consist','utility-pickup-consist']) {
   assert.ok(body.faces.flatMap(f=>f.vertices3D).every(p=>p[1]>=13),'Body is supported above ground')
   if(pickup){const deck=body.faces.find(f=>f.slotName==='pickup_deck')!;assert.ok(deck.vertices3D.every(p=>p[1]===27));contact(m.part('pickup-cab').faces.find(f=>f.slotName==='bottom')!,m.surface('pickup-chassis'));contact(m.part('pickup-bed').faces.find(f=>f.id==='floor')!,m.surface('pickup-chassis'))}
 }
+function crossSection(surface: PaperSurface, z: number) {
+  const points = surface.vertices.filter(vertex => Math.abs(vertex.z - z) < 1e-5)
+  assert.ok(points.length >= 4, `${surface.id}: missing section at ${z} mm`)
+  return {
+    width: Math.max(...points.map(point => point.x)) - Math.min(...points.map(point => point.x)),
+    upper: Math.max(...points.map(point => point.y)),
+    lower: Math.min(...points.map(point => point.y)),
+  }
+}
 for(const id of ['travel-propeller-plane-consist','twin-float-seaplane-consist']) {
   const m=model(id),hub=m.part('plane-hub'),blade=m.part('plane-propeller').faces[0],all=blade.vertices3D
+  assert.ok(m.schema.dimensions.width>1.1*m.schema.dimensions.length,'Propeller aircraft wings extend beyond the fuselage length')
   assert.ok(Math.max(...all.map(p=>p[0]))-Math.min(...all.map(p=>p[0]))>43,'Long blades have real span')
   assert.ok(Math.min(...all.map(p=>p[1]))>8,'Propeller clears ground and floats')
-  contact(hub.faces.find(f=>f.id==='wall-0')!,m.surface('plane-fuselage'))
-  contact(hub.faces.find(f=>f.id==='wall-2')!,m.surface('plane-propeller'))
+  const fuselage=m.surface('plane-fuselage')
+  contact(hub.faces.find(f=>f.id==='rear')!,fuselage)
+  contact(hub.faces.find(f=>f.id==='tip')!,m.surface('plane-propeller'))
+  contact(m.part('plane-spinner').faces.find(f=>f.id==='rear')!,m.surface('plane-propeller'))
+  const brow=crossSection(fuselage,43),sill=crossSection(fuselage,59),cowling=crossSection(fuselage,80)
+  assert.ok(brow.upper>sill.upper && sill.upper>cowling.upper && brow.width>sill.width && sill.width>cowling.width,'Cabin blends downward into a narrowing cowling')
+  for(const id of ['plane-left-wing','plane-right-wing','plane-left-tail','plane-right-tail','plane-fin']) {
+    contact(m.part(id).faces.find(f=>f.id==='mount')!,m.surface('plane-fuselage'))
+  }
   near(all[0][2]-80,6)
 }
 const jet=model('twin-engine-airliner-consist')
+const jetNose=crossSection(jet.surface('jet-fuselage'),JET_LAYOUT.noseTip)
+const jetShoulder=crossSection(jet.surface('jet-fuselage'),JET_LAYOUT.barrel.front)
+assert.ok(jet.schema.dimensions.length>8.9*jetShoulder.width,'The slim jet barrel gives a recognizably narrow-body proportion')
+assert.ok(JET_LAYOUT.barrel.front-JET_LAYOUT.barrel.rear>.68*jet.schema.dimensions.length,'The straight cabin occupies most of the silhouette')
+assert.ok(jetNose.width>8&&jetNose.width<jetShoulder.width*.45,'Jet has a small blunt cap rather than a pointed cone')
+assert.ok(jetNose.upper<jetShoulder.upper&&jetNose.lower>jetShoulder.lower,'Jet nose profile falls above a rising lower contour')
+const jetCap=jet.part('jet-fuselage').faces.find(face=>face.id==='nose-cap')!
+assert.equal(jetCap.vertices3D.length,6)
+assert.ok(jetCap.vertices3D.every((point,i)=>v(point).distanceTo(v(jetCap.vertices3D[(i+1)%6]))>=5),'Jet cap seams remain long enough to join')
 for(const side of ['left','right']) {
   contact(jet.part(`jet-${side}-wing`).faces.find(f=>f.id==='mount')!,jet.surface('jet-fuselage'))
   contact(jet.part(`jet-${side}-tailplane`).faces.find(f=>f.id==='mount')!,jet.surface('jet-fuselage'))
@@ -54,6 +85,9 @@ contact(jet.part('jet-fin').faces.find(f=>f.id==='mount')!,jet.surface('jet-fuse
 contact(jet.part('jet-stand-post').faces.find(f=>f.id==='top')!,jet.surface('jet-fuselage'))
 contact(jet.part('jet-stand-post').faces.find(f=>f.id==='bottom')!,jet.surface('jet-stand-base'))
 const heli=model('rescue-helicopter-consist')
+const heliNose=crossSection(heli.surface('heli-cabin'),45)
+const heliCab=crossSection(heli.surface('heli-cabin'),22)
+assert.ok(heliNose.width<.5*heliCab.width&&heliNose.upper<heliCab.upper&&heliNose.lower>heliCab.lower,'The cabin rounds inward and rises at the chin')
 contact(heli.part('heli-boom').faces.find(f=>f.id==='root')!,heli.surface('heli-cabin'))
 contact(heli.part('heli-mast').faces.find(f=>f.id==='bottom')!,heli.surface('heli-cabin'))
 contact(heli.part('heli-mast').faces.find(f=>f.id==='top')!,heli.surface('heli-main-hub'))
@@ -72,11 +106,156 @@ for(const side of ['left','right'])for(const end of ['front','rear']){
   const s=float.part(`float-${side}-strut-${end}`);contact(s.faces.find(f=>f.id==='top')!,float.surface('plane-fuselage'));contact(s.faces.find(f=>f.id==='bottom')!,float.surface(`float-${side}`))
 }
 // Reported dimensions include accessories, and no part sinks below its support plane.
-for(const c of CONSIST_REGISTRY.slice(-6)) {
-  const m=model(c.id),vertices=m.paper.surfaces.flatMap(s=>s.vertices)
+for(const id of ['compact-hatchback-consist','utility-pickup-consist','travel-propeller-plane-consist','twin-engine-airliner-consist','rescue-helicopter-consist','twin-float-seaplane-consist']) {
+  const m=model(id),vertices=m.paper.surfaces.flatMap(s=>s.vertices)
   near(Math.max(...vertices.map(v=>v.z))-Math.min(...vertices.map(v=>v.z)),m.schema.dimensions.length)
   near(Math.max(...vertices.map(v=>v.x))-Math.min(...vertices.map(v=>v.x)),m.schema.dimensions.width)
   near(Math.max(...vertices.map(v=>v.y))-Math.min(...vertices.map(v=>v.y)),m.schema.dimensions.height)
   assert.ok(vertices.every(p=>p.y>=-1e-5),'No support penetrates the ground')
 }
 console.log(`PASS physical transport: ${pads} sampled attachment pads, closed wheels/pods, arch clearance, support planes, rotor direction, propeller span and full accessory dimensions`)
+
+let busWheelPanels = 0
+for (const id of ['city-bus-consist', 'articulated-bus-consist', 'double-decker-bus-consist']) {
+  const consist = CONSIST_REGISTRY.find(m => m.id === id)!
+  for (const car of buildTrainConsistCars(consist)) {
+    const layout = busWheelLayout(id, car.carType === 'tail')!
+    const { surfaces, parts } = car.modelData.paperModel!
+    const wheels = car.schema.parts.filter(part => part.id.startsWith('bus-relief-'))
+    assert.equal(wheels.length, layout.axles.length * 2, id)
+    for (const { z, label } of layout.axles) {
+      for (const side of ['l', 'r']) {
+        const wheel = wheels.find(part => part.id === `bus-relief-${label.toLowerCase()}${side}`)!
+        const rim = wheel.faces.find(face => face.id === 'wheel')!.vertices3D
+        contact(wheel.faces.find(face => face.id === 'mount')!, surfaces[0])
+        const sign = side === 'l' ? -1 : 1
+        for (const [x] of rim) near(x, sign * (layout.halfWidth + BUS_WHEEL_RELIEF))
+        near(Math.min(...rim.map(p => p[1])), -4.5)
+        near(rim.find(p => p[1] === Math.min(...rim.map(v => v[1])))![2], z)
+        const face = surfaces.find(surface => surface.id === wheel.id)!
+        assert.ok(face.triangles.filter(t => t.sourceFaceId === 'wheel').every(t => t.normal.x * sign > .999))
+        const net = parts.filter(part => part.sourcePartId === wheel.id)
+        assert.equal(net.length, 1, wheel.id)
+        assert.equal(net[0].faces.flatMap(f => f.creases).filter(c => c.type !== 'cut').length, 2, wheel.id)
+        busWheelPanels++
+      }
+    }
+  }
+}
+
+const d51 = model('d51-consist')
+for (const side of ['left', 'right']) {
+  const id = `d51-drivers-${side}`
+  const panel = d51.part(id)
+  contact(panel.faces.find(face => face.id === 'mount')!, d51.paper.surfaces[0])
+  const wheels = panel.faces.find(face => face.id === 'drivers')!.vertices3D
+  const sign = side === 'left' ? -1 : 1
+  for (const [x] of wheels) near(x, sign * (19 + D51_DRIVER_RAISE))
+  near(Math.min(...wheels.map(p => p[1])), 0)
+  assert.deepEqual(wheels.filter(([, y]) => Math.abs(y) < 1e-5).map(([, , z]) => Math.round(z)).sort((a, b) => a - b), D51_DRIVER_AXLES)
+  const net = d51.paper.parts.filter(part => part.sourcePartId === id)
+  assert.equal(net.length, 1, id)
+  assert.equal(net[0].faces.flatMap(f => f.creases).filter(c => c.type !== 'cut').length, 2, id)
+  assert.deepEqual(d51.paper.diagnostics.filter(d => d.partId === id && d.severity !== 'info'), [])
+}
+console.log(`PASS wheel reliefs: ${busWheelPanels} bus panels and both D51 driver panels fit the body and unfold with two scores`)
+
+let detailedBogiePanels = 0
+const detailedTrains = [
+  ['cr400-master-consist', 'cr400'], ['romancecar-gse-master-consist', 'gse'],
+  ['haruka-281-pro-consist', 'haruka'], ['rapit-50000-pro-consist', 'rapit'],
+] as const
+for (const [id, style] of detailedTrains) {
+  const consist = CONSIST_REGISTRY.find(m => m.id === id)!
+  const slots = trainBogieSlots(style)
+  let treadY: number | undefined
+  for (const car of buildTrainConsistCars(consist)) {
+    const { surfaces, parts } = car.modelData.paperModel!
+    for (const side of ['left', 'right']) for (const end of ['rear', 'front']) {
+      const wheelId = `${style}-bogie-${side}-${end}`
+      const panel = car.schema.parts.find(part => part.id === wheelId)!
+      const wheel = panel.faces.find(face => face.slotName === slots.face)!
+      contact(panel.faces.find(face => face.slotName === slots.mount)!, surfaces[0])
+      const floor = Math.min(...wheel.vertices3D.map(([, y]) => y))
+      treadY ??= floor
+      near(floor, treadY)
+      assert.equal(wheel.vertices3D.filter(([, y]) => Math.abs(y - floor) < 1e-5).length, 2, wheelId)
+      const sign = side === 'left' ? -1 : 1
+      const surface = surfaces.find(surface => surface.id === wheelId)!
+      assert.ok(surface.triangles.filter(t => t.textureSlot === slots.face).every(t => t.normal.x * sign > .95), wheelId)
+      const nets = parts.filter(part => part.sourcePartId === wheelId)
+      assert.equal(nets.length, 1, wheelId)
+      assert.equal(nets[0].faces.flatMap(f => f.creases).filter(c => c.type !== 'cut').length, 1, wheelId)
+      detailedBogiePanels++
+    }
+  }
+}
+console.log(`PASS detailed-train bogies: ${detailedBogiePanels} panels make full flange contact and unfold with one score`)
+
+const railCategories = new Set(['commuter', 'shinkansen', 'steam'])
+const roofChecked = new Set<string>()
+let roofMounts = 0
+let railLinks = 0
+for (const consist of CONSIST_REGISTRY) {
+  if (!railCategories.has(consist.category) && consist.id !== 'city-bus-consist') continue
+  const defaultCount = consist.assembly?.defaultMiddleCarCount ?? 1
+  const max = consist.carDefinitions.middle ? consist.assembly?.maxMiddleCars ?? 5 : 0
+  for (const count of new Set([0, defaultCount, max])) {
+    const cars = buildTrainConsistCars(consist, count)
+    for (const [index, car] of cars.entries()) {
+      const [body, ...accessories] = car.modelData.paperModel!.surfaces
+      for (const accessory of accessories) {
+        if (accessory.id === RAIL_COUPLER_ID || roofChecked.has(accessory.id)) continue
+        roofChecked.add(accessory.id)
+        const flanges = accessory.triangles.filter(t => t.sourceFaceId === 'mount')
+        const bottom = flanges.length ? flanges : accessory.triangles.filter(t => t.normal.y < -.99)
+        const samples = bottom.flatMap(t => {
+          const vertices = t.vertices.map(p => new Vector3(p.x, p.y, p.z))
+          const center = vertices.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(3)
+          return [...vertices, center]
+        })
+        if (!samples.length) {
+          const lowest = Math.min(...accessory.vertices.map(vertex => vertex.y))
+          for (const edge of accessory.edges.filter(edge => edge.faces.length === 1)) {
+            const vertices = edge.vertexIds.map(i => accessory.vertices[i])
+            if (vertices.every(p => Math.abs(p.y - lowest) < 1e-5)) {
+              const [a, b] = vertices.map(p => new Vector3(p.x, p.y, p.z))
+              samples.push(a, b, a.clone().lerp(b, .5))
+            }
+          }
+        }
+        assert.ok(samples.length >= 3, `${accessory.id}: accessory needs a supporting edge or face`)
+        assert.ok(samples.every(p => onSurface(p, body)), `${accessory.id}: roof attachment must lie on the shell`)
+        if (accessory.id === 'tram-pantograph' || accessory.id === 'hk-tram-trolley-pole') {
+          assert.equal(flanges.length, 2)
+          assert.equal(accessory.edges.filter(edge => Math.abs(edge.foldAngle) > 1e-5).length, 1)
+        }
+        roofMounts++
+      }
+
+      const next = cars[index + 1]
+      const links = accessories.filter(surface => surface.id === RAIL_COUPLER_ID)
+      assert.equal(links.length, next ? 1 : 0, `${consist.id}/${count}: one physical link per joint`)
+      if (!next) continue
+      const direction = next.rotationY === Math.PI ? -1 : 1
+      const nextFloor = next.modelData.paperModel!.surfaces[0]
+      const rear = Math.min(...body.vertices.filter(p => p.y === 0).map(p => p.z))
+      const front = Math.max(...nextFloor.vertices.filter(p => p.y === 0).map(p => p.z * direction))
+      const offset = (next.spacingOffsetZ - car.spacingOffsetZ) / .01
+      near(rear - (front + offset), RAIL_COUPLER_GAP_MM)
+      assert.ok(links[0].edges.filter(e => e.faces.length === 1).length >= 4)
+      assert.ok(links[0].vertices.every(p => p.y === 0))
+      for (const x of [-5, 0, 5]) {
+        for (const depth of [0, 5, 10]) {
+          const onLead = new Vector3(x, 0, rear + depth)
+          const onNext = new Vector3(x, 0, offset + front - depth)
+          assert.ok(onSurface(onLead, links[0]) && onSurface(onLead, body), `${consist.id}: full leading pad`)
+          assert.ok(onSurface(onNext, links[0]), `${consist.id}: full trailing pad`)
+          assert.ok(onSurface(new Vector3(x * direction, 0, (onNext.z - offset) * direction), nextFloor))
+        }
+      }
+      railLinks++
+    }
+  }
+}
+console.log(`PASS legacy attachments: ${roofMounts} roof mounts and ${railLinks} fitted underfloor links across min/default/max consists`)

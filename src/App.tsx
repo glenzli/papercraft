@@ -1,13 +1,14 @@
 // Papercraft Studio - 主应用入口 (单行极简导航栏 + 动态 .papercraft 资产加载引擎 + 全局多语言)
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Header } from './components/layout/Header'
 import { Scene3D } from './components/viewport3d/Scene3D'
 import { NetViewer2D } from './components/viewport2d/NetViewer2D'
 import { ModelLibrary } from './components/editor/ModelLibrary'
-import { ModelSelector } from './components/editor/ModelSelector'
+import { ModelSettings } from './components/editor/ModelSettings'
 import { TextureEditor } from './components/editor/TextureEditor'
 import { AssemblyGuide } from './components/editor/AssemblyGuide'
 import { TextureBaker } from './texture/textureBaker'
+import { hasCollectionArtwork } from './texture/collectionLivery'
 import { useModelDrafts } from './components/editor/useModelDrafts'
 import {
   CONSIST_REGISTRY,
@@ -16,10 +17,20 @@ import {
 } from './core/models/consistManager'
 import { modelRepository, ModelManifestItem } from './core/models/modelRepository'
 import { TrainModelConsist } from './core/schema/consistSchema'
-import { exportConsistToPdf } from './export/pdfExporter'
 import confetti from 'canvas-confetti'
 import { Layers, Palette } from 'lucide-react'
 import { useI18n } from './i18n'
+
+const themeKey = 'papercraft_theme_mode'
+
+function savedThemeMode(): 'light' | 'dark' | null {
+  try {
+    const value = localStorage.getItem(themeKey)
+    return value === 'light' || value === 'dark' ? value : null
+  } catch {
+    return null
+  }
+}
 
 export function App() {
   const { locale, t, isZh } = useI18n()
@@ -37,6 +48,12 @@ export function App() {
   const cars: ConsistCarItem[] = useMemo(() => {
     return buildTrainConsistCars(currentConsist, middleCarCount, locale)
   }, [currentConsist, middleCarCount, locale])
+  const surfaceSlots = useMemo(() => {
+    if (!hasCollectionArtwork(currentConsist.id)) return undefined
+    return new Set(cars.flatMap(car =>
+      car.modelData.paperModel?.surfaces.flatMap(surface => surface.triangles.map(triangle => triangle.textureSlot)) ?? []
+    ))
+  }, [cars, currentConsist.id])
 
   // 3. 视口与交互状态
   const [viewMode, setViewMode] = useState<'3d' | '2d' | 'split'>('split')
@@ -46,6 +63,7 @@ export function App() {
   // 5. 纹理烘焙器
   const baker = useMemo(() => new TextureBaker(1024), [])
   const [bakeTick, setBakeTick] = useState(0)
+  const bakeRevision = useRef(0)
 
   // 6. UI 弹窗与导出状态
   const [isModelLibraryOpen, setIsModelLibraryOpen] = useState(false)
@@ -55,10 +73,8 @@ export function App() {
   // 7. 亮色 / 暗色主题 (默认跟随系统，实时监听系统变化，用户切换时持久化至 localStorage)
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     // 1. 优先读取用户显式存储的偏好
-    const saved = localStorage.getItem('papercraft_theme_mode')
-    if (saved === 'light' || saved === 'dark') {
-      return saved
-    }
+    const saved = savedThemeMode()
+    if (saved) return saved
     // 2. 默认跟随操作系统偏好
     if (typeof window !== 'undefined' && window.matchMedia) {
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -73,7 +89,7 @@ export function App() {
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
     const handleChange = (e: MediaQueryListEvent) => {
-      const saved = localStorage.getItem('papercraft_theme_mode')
+      const saved = savedThemeMode()
       // 若用户未手动锁定偏好，则自动随系统切换
       if (!saved) {
         setThemeMode(e.matches ? 'dark' : 'light')
@@ -97,26 +113,38 @@ export function App() {
   const toggleThemeMode = () => {
     const next = themeMode === 'dark' ? 'light' : 'dark'
     setThemeMode(next)
-    localStorage.setItem('papercraft_theme_mode', next)
+    try { localStorage.setItem(themeKey, next) } catch { /* Session state is sufficient without storage. */ }
   }
 
   // 8. 重新烘焙贴图 (自适应车型类别与特定车型 ID)
-  const rebake = useCallback(() => {
-    baker.bake({
+  const bakeDesign = useCallback((target: TextureBaker) => {
+    target.bake({
       theme: currentTheme,
       category: currentConsist.category,
       consistId: currentConsist.id,
+      surfaceSlots,
       customColors,
       customText,
       useCustomColors
     })
-    if(customTexture) baker.applyCustomTextureCanvases(customTexture)
-    setBakeTick(t => t + 1)
-  }, [baker, currentTheme, currentConsist.category, currentConsist.id, customColors, customText, useCustomColors, customTexture])
+    if (customTexture) target.applyCustomTextureCanvases(customTexture)
+  }, [currentTheme, currentConsist.category, currentConsist.id, surfaceSlots, customColors, customText, useCustomColors, customTexture])
 
   useEffect(() => {
-    rebake()
-  }, [rebake])
+    const refresh = () => {
+      bakeDesign(baker)
+      bakeRevision.current += 1
+      setBakeTick(bakeRevision.current)
+    }
+    refresh()
+    const artwork = baker.getPendingArtwork()
+    if (!artwork) return
+    let active = true
+    void artwork.then(ready => {
+      if (active && ready) refresh()
+    })
+    return () => { active = false }
+  }, [bakeDesign, baker])
 
   // 9. 动态切换模型 (自适应匹配专属涂装主题与动态导入涂装)
   const handleSelectConsistById = (id: string) => {
@@ -160,10 +188,19 @@ export function App() {
     setIsExporting(true)
     try {
       const consistDisplayName = isZh ? currentConsist.name : (currentConsist.nameEn || currentConsist.name)
+      const revisionAtExport = bakeRevision.current
+      const [{ exportConsistToPdf }, artworkReady] = await Promise.all([
+        import('./export/pdfExporter'),
+        baker.getPendingArtwork()
+      ])
+      // The shared baker may change while the export module or artwork loads.
+      const needsSnapshot = artworkReady || revisionAtExport !== bakeRevision.current
+      const exportBaker = needsSnapshot ? new TextureBaker(1024) : baker
+      if (exportBaker !== baker) bakeDesign(exportBaker)
       await exportConsistToPdf({
         consistName: consistDisplayName,
         cars,
-        baker,
+        baker: exportBaker,
         isBlankTemplate: false,
         locale
       })
@@ -198,7 +235,7 @@ export function App() {
         themeMode={themeMode}
         onToggleThemeMode={toggleThemeMode}
         isSidebarOpen={isSidebarOpen}
-        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+        onToggleSidebar={() => setIsSidebarOpen(open => !open)}
       />
 
       {/* 主工作区 */}
@@ -258,8 +295,8 @@ export function App() {
         </div>
 
         {/* 右侧设计侧边栏 (收窄至 288px，支持一键折叠) */}
-        {isSidebarOpen && (
-          <div className={`absolute lg:static right-0 top-0 bottom-0 z-30 w-72 h-auto lg:h-full shadow-xl lg:shadow-none flex flex-col ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'} border-l shrink-0 transition-all duration-200`}>
+        <aside id="design-sidebar" className={`absolute lg:static right-0 top-0 bottom-0 z-30 w-72 h-auto lg:h-full shadow-xl lg:shadow-none flex-col ${isSidebarOpen ? 'flex' : 'hidden'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'} border-l shrink-0 transition-all duration-200`}>
+          {isSidebarOpen && <>
             {/* 侧边栏 Tab 切换 */}
             <div className={`flex items-center border-b ${isLight ? 'border-zinc-200 bg-zinc-50' : 'border-zinc-800 bg-zinc-950/40'} p-1 gap-1 text-xs shrink-0`}>
               <button
@@ -293,10 +330,8 @@ export function App() {
             {/* 侧边栏主体内容 */}
             <div className="flex-1 overflow-y-auto p-3 space-y-4">
               {sidebarTab === 'models' && (
-                <ModelSelector
+                <ModelSettings
                   currentConsist={currentConsist}
-                  modelManifest={modelManifest}
-                  onOpenLibrary={() => setIsModelLibraryOpen(true)}
                   onExportPackage={handleExportPackage}
                   middleCarCount={middleCarCount}
                   onMiddleCarCountChange={setMiddleCarCount}
@@ -325,8 +360,8 @@ export function App() {
                 />
               )}
             </div>
-          </div>
-        )}
+          </>}
+        </aside>
       </div>
 
       <ModelLibrary open={isModelLibraryOpen} onClose={() => setIsModelLibraryOpen(false)} models={modelManifest} selectedId={currentConsist.id} onSelect={handleSelectConsistById} onImport={handleImportFile} themeMode={themeMode}/>

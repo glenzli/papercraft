@@ -1,6 +1,6 @@
 // 展开与装箱排版引擎
 import { Point2D, GlueTab, UnfoldedPart, UnfoldedFace } from './types'
-import { overlaps } from './paper/geometry'
+import { bounds2, overlaps } from './paper/geometry'
 import { partCaptionPolygon } from './paper/printMarks'
 
 /**
@@ -289,37 +289,118 @@ export const PRINT_AREA = { minX:10, minY:18, maxX:200, maxY:281 }
 const PAGE_GAP = 3
 const layoutCache = new WeakMap<ConsistCarItem[], ConsistPageLayout[]>()
 
-function placedPolygons(placement:ConsistPartPlacement):Point2D[][] {
-  const caption=partCaptionPolygon(placement.part,placement.carIndex)
-  return [...placement.part.faces.flatMap(f=>[f.polygon2D,...f.glueTabs.map(t=>getTabPolygon(t,placement.part.faces))]),caption].map(poly=>poly.map(p=>({x:p.x+placement.x,y:p.y+placement.y})))
+type Bounds = Pick<UnfoldedPart['bounds'], 'minX' | 'minY' | 'maxX' | 'maxY'>
+interface PackedPage {
+  layout: ConsistPageLayout
+  drawing: { bounds: Bounds; polygons: Point2D[][] }[]
+  samples: OccupiedSamples
 }
 
-function tryPlace(part:UnfoldedPart,car:ConsistCarItem,page:ConsistPageLayout):boolean {
-  const occupied=page.placements.flatMap(placedPolygons)
-  for(const rotation of [0,90] as const) {
-    const candidate=rotateUnfoldedPart(part,rotation),b=candidate.bounds
-    if(b.width>PRINT_AREA.maxX-PRINT_AREA.minX || b.height>PRINT_AREA.maxY-PRINT_AREA.minY)continue
-    const local=[...candidate.faces.flatMap(f=>[f.polygon2D,...f.glueTabs.map(t=>getTabPolygon(t,candidate.faces))]),partCaptionPolygon(candidate,car.carIndex)]
-    const slots:{x:number;y:number}[]=[]
-    if(!page.placements.length&&page.car)slots.push({x:(210-b.width)/2,y:Math.max(PRINT_AREA.minY,(297-b.height)/2)})
-    const xs=new Set([PRINT_AREA.minX,PRINT_AREA.maxX-b.width]),ys=new Set([PRINT_AREA.minY])
-    for(const p of page.placements) {
-      const box=p.part.bounds
-      xs.add(p.x+box.maxX+PAGE_GAP);xs.add(p.x+box.minX-b.width-PAGE_GAP)
-      ys.add(p.y+box.maxY+PAGE_GAP+4)
+function boundsMeet(a: Bounds, b: Bounds) {
+  return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY
+}
+
+const sampleStep = 2
+const sampleWidth = Math.floor(A4_WIDTH_MM / sampleStep) + 1
+const sampleHeight = Math.floor(A4_HEIGHT_MM / sampleStep) + 1
+const sampleStride = sampleWidth + 1
+
+/** A sampled point inside both shapes proves a collision. Misses fall through to exact geometry. */
+class OccupiedSamples {
+  private points = new Uint8Array(sampleWidth * sampleHeight)
+  private sums = new Uint32Array(sampleStride * (sampleHeight + 1))
+  private dirty = false
+
+  add(polygons: Point2D[][]) {
+    for (const polygon of polygons) {
+      const b = bounds2([polygon])
+      const lastX = Math.min(sampleWidth - 1, Math.floor(b.maxX / sampleStep))
+      const lastY = Math.min(sampleHeight - 1, Math.floor(b.maxY / sampleStep))
+      const firstX = Math.max(0, Math.ceil(b.minX / sampleStep))
+      for (let y = Math.max(0, Math.ceil(b.minY / sampleStep)); y <= lastY; y++) {
+        for (let x = firstX; x <= lastX; x++) {
+          const index = y * sampleWidth + x
+          if (this.points[index] || !isPointInPolygon({ x: x * sampleStep, y: y * sampleStep }, polygon)) continue
+          this.points[index] = 1
+          this.dirty = true
+        }
+      }
     }
-    for(let y=PRINT_AREA.minY;y<=PRINT_AREA.maxY-b.height;y+=4)for(const x of [...xs].sort((a,b)=>a-b))slots.push({x,y})
-    for(const y of ys)for(let x=PRINT_AREA.minX;x<=PRINT_AREA.maxX-b.width;x+=4)slots.push({x,y})
-    for(const pos of slots) {
-      if(pos.x<PRINT_AREA.minX || pos.y<PRINT_AREA.minY || pos.x+b.width>PRINT_AREA.maxX || pos.y+b.height>PRINT_AREA.maxY)continue
-      const dx=pos.x-b.minX,dy=pos.y-b.minY
-      const moved=local.map(poly=>poly.map(p=>({x:p.x+dx,y:p.y+dy})))
-      // Polygon collision plus a small separation around the candidate's footprint.
-      const box={minX:pos.x,minY:pos.y-4,maxX:pos.x+b.width,maxY:pos.y+b.height}
-      if(doesBoxOverlapPolygons(box,occupied,PAGE_GAP)||moved.some(a=>occupied.some(b=>overlaps(a,b))))continue
-      const shortCar=car.carNumberText.split(' ')[0]
-      page.placements.push({part:candidate,car,carIndex:car.carIndex,x:dx,y:dy,rotation,displayName:`${shortCar} · ${part.name}`})
+  }
+
+  intersects(box: Bounds, gap: number) {
+    if (this.dirty) {
+      for (let y = 0; y < sampleHeight; y++) {
+        let row = 0
+        for (let x = 0; x < sampleWidth; x++) {
+          row += this.points[y * sampleWidth + x]
+          this.sums[(y + 1) * sampleStride + x + 1] = row + this.sums[y * sampleStride + x + 1]
+        }
+      }
+      this.dirty = false
+    }
+    const left = Math.max(0, Math.floor((box.minX - gap) / sampleStep) + 1)
+    const right = Math.min(sampleWidth, Math.ceil((box.maxX + gap) / sampleStep))
+    const top = Math.max(0, Math.floor((box.minY - gap) / sampleStep) + 1)
+    const bottom = Math.min(sampleHeight, Math.ceil((box.maxY + gap) / sampleStep))
+    return left < right && top < bottom &&
+      this.sums[bottom * sampleStride + right] - this.sums[bottom * sampleStride + left] >
+      this.sums[top * sampleStride + right] - this.sums[top * sampleStride + left]
+  }
+}
+
+function tryPlace(part: UnfoldedPart, car: ConsistCarItem, { layout, drawing, samples }: PackedPage): boolean {
+  const { placements } = layout
+  for (const rotation of [0, 90] as const) {
+    const candidate = rotateUnfoldedPart(part, rotation)
+    const b = candidate.bounds
+    const lastX = PRINT_AREA.maxX - b.width
+    const lastY = PRINT_AREA.maxY - b.height
+    if (lastX < PRINT_AREA.minX || lastY < PRINT_AREA.minY) continue
+    const local = [
+      ...candidate.faces.flatMap(face => [face.polygon2D, ...face.glueTabs.map(tab => getTabPolygon(tab, candidate.faces))]),
+      partCaptionPolygon(candidate, car.carIndex),
+    ]
+    const ink = bounds2(local)
+    const at = (x: number, y: number) => {
+      if (x < PRINT_AREA.minX || y < PRINT_AREA.minY || x + b.width > PRINT_AREA.maxX || y + b.height > PRINT_AREA.maxY) return false
+      const dx = x - b.minX
+      const dy = y - b.minY
+      const box = { minX: x, minY: y - 4, maxX: x + b.width, maxY: y + b.height }
+      if (samples.intersects(box, PAGE_GAP)) return false
+      const bounds = { minX: ink.minX + dx, minY: ink.minY + dy, maxX: ink.maxX + dx, maxY: ink.maxY + dy }
+      const searchArea = {
+        minX: Math.min(box.minX - PAGE_GAP, bounds.minX), minY: Math.min(box.minY - PAGE_GAP, bounds.minY),
+        maxX: Math.max(box.maxX + PAGE_GAP, bounds.maxX), maxY: Math.max(box.maxY + PAGE_GAP, bounds.maxY),
+      }
+      const nearby = drawing.filter(piece => boundsMeet(piece.bounds, searchArea))
+      if (nearby.some(piece => doesBoxOverlapPolygons(box, piece.polygons, PAGE_GAP))) return false
+
+      // Keep the exact test for tabs, face outlines and captions extending past the body.
+      const polygons = local.map(poly => poly.map(p => ({ x: p.x + dx, y: p.y + dy })))
+      if (nearby.some(piece => polygons.some(a => piece.polygons.some(p => overlaps(a, p))))) return false
+      drawing.push({ bounds, polygons })
+      samples.add(polygons)
+      const shortCar = car.carNumberText.split(' ')[0]
+      placements.push({ part: candidate, car, carIndex: car.carIndex, x: dx, y: dy, rotation, displayName: `${shortCar} · ${part.name}` })
       return true
+    }
+    if (!placements.length && layout.car && at((A4_WIDTH_MM - b.width) / 2, Math.max(PRINT_AREA.minY, (A4_HEIGHT_MM - b.height) / 2))) return true
+
+    const xs = new Set([PRINT_AREA.minX, lastX])
+    const ys = new Set([PRINT_AREA.minY])
+    for (const p of placements) {
+      const box = p.part.bounds
+      xs.add(p.x + box.maxX + PAGE_GAP)
+      xs.add(p.x + box.minX - b.width - PAGE_GAP)
+      ys.add(p.y + box.maxY + PAGE_GAP + 4)
+    }
+    const columns = [...xs].sort((a, b) => a - b)
+    for (let y = PRINT_AREA.minY; y <= lastY; y += 4) {
+      if (columns.some(x => at(x, y))) return true
+    }
+    for (const y of ys) {
+      for (let x = PRINT_AREA.minX; x <= lastX; x += 4) if (at(x, y)) return true
     }
   }
   return false
@@ -329,27 +410,30 @@ function tryPlace(part:UnfoldedPart,car:ConsistCarItem,page:ConsistPageLayout):b
 export function packConsistToA4Pages(cars:ConsistCarItem[]):ConsistPageLayout[] {
   const cached=layoutCache.get(cars)
   if(cached)return cached
-  const pages:ConsistPageLayout[]=[],remaining:{part:UnfoldedPart;car:ConsistCarItem}[]=[]
+  const sheets:PackedPage[]=[],remaining:{part:UnfoldedPart;car:ConsistCarItem}[]=[]
   // Reserve one primary body page per car; all smaller islands share the remaining space.
   for(const car of cars) {
     const parts=car.modelData.generateUnfoldedParts()
     const bodies=parts.filter(p=>!p.isAccessory).sort((a,b)=>b.bounds.width*b.bounds.height-a.bounds.width*a.bounds.height)
     const primary=bodies[0]
     if(primary) {
-      const page:ConsistPageLayout={pageIndex:pages.length,pageTitle:`${car.carNumberText} · ${car.modelData.name}`,subTitle:'',carIndex:car.carIndex,car,isAccessoryPage:false,placements:[]}
-      if(!tryPlace(primary,car,page))throw new Error(`${primary.name}: exceeds the printable A4 area; reduce the whole model scale`)
-      pages.push(page)
+      const layout:ConsistPageLayout={pageIndex:sheets.length,pageTitle:`${car.carNumberText} · ${car.modelData.name}`,subTitle:'',carIndex:car.carIndex,car,isAccessoryPage:false,placements:[]}
+      const sheet = { layout, drawing: [], samples: new OccupiedSamples() }
+      if(!tryPlace(primary,car,sheet))throw new Error(`${primary.name}: exceeds the printable A4 area; reduce the whole model scale`)
+      sheets.push(sheet)
     }
     remaining.push(...parts.filter(p=>p!==primary).map(part=>({part,car})))
   }
   remaining.sort((a,b)=>b.part.bounds.width*b.part.bounds.height-a.part.bounds.width*a.part.bounds.height)
   for(const {part,car} of remaining) {
-    const candidates=[...pages.filter(p=>p.car===car),...pages.filter(p=>p.car!==car)]
+    const candidates=[...sheets.filter(p=>p.layout.car===car),...sheets.filter(p=>p.layout.car!==car)]
     if(candidates.some(page=>tryPlace(part,car,page)))continue
-    const page:ConsistPageLayout={pageIndex:pages.length,pageTitle:'组合零件 / Shared parts',subTitle:'',isAccessoryPage:false,placements:[]}
-    if(!tryPlace(part,car,page))throw new Error(`${part.name}: exceeds the printable A4 area; reduce the whole model scale`)
-    pages.push(page)
+    const layout:ConsistPageLayout={pageIndex:sheets.length,pageTitle:'组合零件 / Shared parts',subTitle:'',isAccessoryPage:false,placements:[]}
+    const sheet = { layout, drawing: [], samples: new OccupiedSamples() }
+    if(!tryPlace(part,car,sheet))throw new Error(`${part.name}: exceeds the printable A4 area; reduce the whole model scale`)
+    sheets.push(sheet)
   }
+  const pages = sheets.map(sheet => sheet.layout)
   for(const page of pages) {
     const members=[...new Set(page.placements.map(p=>p.car))].sort((a,b)=>a.carIndex-b.carIndex)
     page.isAccessoryPage=page.placements.every(p=>p.part.isAccessory)

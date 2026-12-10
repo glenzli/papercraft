@@ -4,6 +4,7 @@ import { travelPlaneConsist } from '../schema/models/transport/travelPlane'
 import { jetAirlinerConsist } from '../schema/models/transport/jetAirliner'
 import { helicopterConsist } from '../schema/models/transport/helicopter'
 import { floatplaneConsist } from '../schema/models/transport/floatplane'
+import { COLLECTION_CONSISTS } from '../schema/models/collections'
 import { haruka281ProConsist } from '../schema/models/pro/haruka281'
 import { rapit50000ProConsist } from '../schema/models/pro/rapit50000'
 // 载具与多节车厢编组管理器 (Consist & Vehicle Manager)
@@ -25,7 +26,7 @@ import { consistTram } from '../schema/models/consistTram'
 import { consistHKTram } from '../schema/models/consistHKTram'
 import { consistDF4BFreight } from '../schema/models/consistDF4BFreight'
 import { loadPapercraftFromSchema } from '../schema/modelLoader'
-import { couplerDrawbarAccessory } from '../schema/accessories/couplerAccessories'
+import { attachRailCouplers, RAIL_COUPLER_GAP_MM, couplerDrawbarAccessory } from '../schema/accessories/couplerAccessories'
 import { PapercraftModelData } from '../types'
 
 export const CONSIST_REGISTRY: TrainModelConsist[] = [
@@ -52,7 +53,8 @@ export const CONSIST_REGISTRY: TrainModelConsist[] = [
   travelPlaneConsist,
   jetAirlinerConsist,
   helicopterConsist,
-  floatplaneConsist
+  floatplaneConsist,
+  ...COLLECTION_CONSISTS,
 ]
 
 export interface ConsistCarItem {
@@ -85,27 +87,19 @@ export function buildTrainConsistCars(
     return {...model,name:isEn?(schema.nameEn||schema.name):schema.name}
   }
   const isArticulated = consist.assembly?.type === 'articulated'
-  const isSingle = consist.assembly?.type === 'single' || (!consist.carDefinitions.middle && !consist.carDefinitions.tail)
+  const isSingle = consist.assembly?.type === 'single' ||
+    (!consist.carDefinitions.middle && !consist.carDefinitions.tail && !consist.carDefinitions.tender)
 
   let currentZ = 0
-  const couplerGap = isArticulated ? ARTICULATED_GAP_MM*.01 : 0.08 // Paper joint 24 mm; ordinary display spacing 8 mm
+  const couplerGap = (isArticulated ? ARTICULATED_GAP_MM : RAIL_COUPLER_GAP_MM) * .01
 
   // 1. 单体车辆 (如单节公交车 / 双层大巴 / 叮叮车)
   if (isSingle) {
     const bodySchema = consist.carDefinitions.head.schema
     const bodyModel = loadLocalized(bodySchema)
-    let bodyText = isEn ? 'Vehicle Body (Single)' : '车身主体 (单车制作)'
-    if (consist.id === 'hk-tram-consist') {
-      bodyText = isEn ? 'HK Double-Decker Tram' : '香港双层叮叮车 (单车制作)'
-    } else if (consist.id === 'double-decker-bus-consist') {
-      bodyText = isEn ? 'Double-Decker Bus' : '经典双层客车 (单车制作)'
-    } else if (consist.id === 'city-bus-consist') {
-      bodyText = isEn ? 'City Bus Body' : '城市公交客车 (单车制作)'
-    }
-
     cars.push({
       carIndex: 0,
-      carNumberText: bodyText,
+      carNumberText: isEn ? consist.nameEn || consist.name : consist.name,
       carType: 'head',
       modelData: bodyModel,
       schema: bodySchema,
@@ -116,15 +110,12 @@ export function buildTrainConsistCars(
 
   // 2. 多节编组列车/铰接车：头车 (Head Car / Lead Section)
   const headSchema = consist.carDefinitions.head.schema
-  const headAccessories = [...(headSchema.accessories || [])]
-  if (!isArticulated && !isSingle) {
-    headAccessories.push(couplerDrawbarAccessory)
-  }
-  const headWithJoint=isArticulated?withArticulatedJoint(headSchema):headSchema
-  const effectiveHeadSchema: import('../schema/papercraftSchema').PapercraftModelSchema = {
-    ...headWithJoint,
-    accessories: isArticulated?headWithJoint.accessories:headAccessories
-  }
+  const usesRailCouplers = !isArticulated &&
+    ['commuter', 'shinkansen', 'steam'].includes(consist.category) &&
+    CONSIST_REGISTRY.some(model => model.id === consist.id && model.carDefinitions.head.schema.id === headSchema.id)
+  const effectiveHeadSchema = isArticulated ? withArticulatedJoint(headSchema) :
+    usesRailCouplers ? headSchema :
+      { ...headSchema, accessories: [...(headSchema.accessories || []), couplerDrawbarAccessory] }
   const headModel = loadLocalized(effectiveHeadSchema)
   const headLen = headModel.dimensions.length * 0.01 // 转换为米/3D单位
   currentZ = headLen / 2
@@ -221,5 +212,5 @@ export function buildTrainConsistCars(
     })
   }
 
-  return cars
+  return usesRailCouplers ? attachRailCouplers(cars) : cars
 }

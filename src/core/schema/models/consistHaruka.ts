@@ -2,6 +2,8 @@
 import { TrainModelConsist } from "../consistSchema"
 import { PapercraftModelSchema } from "../papercraftSchema"
 
+const headRoofPitch = 2 / 146
+
 // 1. 先头车 (紧凑高位流线斜切驾驶舱先头车)
 export const harukaHeadSchema: PapercraftModelSchema = {
   version: "1.0",
@@ -328,7 +330,7 @@ export const harukaHeadSchema: PapercraftModelSchema = {
       vertices3D: [
         [-10, 2.5, 18], [10, 2.5, 18], [10, 2.5, -18], [-10, 2.5, -18],
         [-10, -2.5, 18], [10, -2.5, 18], [10, -2.5, -18], [-10, -2.5, -18]
-      ],
+      ].map(([x, y, z]): [number, number, number] => [x, y + z * headRoofPitch, z]),
       indices: [
         0, 1, 2, 0, 2, 3,
         4, 6, 5, 4, 7, 6,
@@ -341,7 +343,7 @@ export const harukaHeadSchema: PapercraftModelSchema = {
         [0, 1], [1, 1], [1, 0], [0, 0],
         [0, 1], [1, 1], [1, 0], [0, 0]
       ],
-      position3D: [0, 46.5, -20],
+      position3D: [0, 44 + 60 * headRoofPitch + 2.5, -20],
       layout2D: { x: 172, y: 68, width: 24, height: 36 }
     }
   ]

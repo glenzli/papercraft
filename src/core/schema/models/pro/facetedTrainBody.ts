@@ -91,8 +91,8 @@ export function buildFacetedTrainBody(profile:BodyProfile):SchemaPart {
 
 /** A printable shallow equipment enclosure with face-local UVs. */
 export function roofEquipment(id:string,z:number,roofY:number):SchemaAccessory {
-  const x=7,l=17,h=5
-  const face=(id:string,slotName:string,vertices3D:Vertex[]):SchemaFace=>({id,name:'车顶空调 / Roof AC',slotName,vertices3D,vertices2D:[],uvCoords:[[0,0],[1,0],[1,1],[0,1]],indices:[0,1,2,0,2,3]})
+  const x=5,l=17,h=5
+  const face=(id:string,slotName:string,vertices3D:Vertex[]):SchemaFace=>({id,name:'车顶空调 / Roof AC',slotName,vertices3D,vertices2D:[],uvCoords:[[0,0],[1,0],[1,1],[0,1]],indices:[0,2,1,0,3,2]})
   const faces=[
     face('top','ac_unit',[[-x,h,-l],[x,h,-l],[x,h,l],[-x,h,l]]),
     face('left','ac_unit_side',[[-x,0,-l],[-x,h,-l],[-x,h,l],[-x,0,l]]),

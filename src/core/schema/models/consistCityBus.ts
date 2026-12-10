@@ -1,7 +1,9 @@
 // 经典都市无障碍低地板双门公交车 (City Low-Floor Transit Bus)
-// 包含单体车身完整展开面 + 4组独立立体轮对折盒 + 车顶空调机组
+// 单体车身、双轴外贴轮片与车顶空调机组
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { boxPart } from './transport/physicalParts'
+import { busWheelAssemblyStep, busWheelDimensions, busWheelReliefs, cityBusWheels } from './transport/busWheelReliefs'
 
 const cityBusSchema: PapercraftModelSchema = {
   version: '2.0',
@@ -11,14 +13,10 @@ const cityBusSchema: PapercraftModelSchema = {
   category: 'bus',
   difficulty: 'easy',
   recommendedAge: '5-10 岁',
-  estimatedTime: '20-25 分钟',
-  description: '单体经典都市无障碍低地板双门公交车，包含大视窗前挡、双开折叠客门、车顶空调与独立立体轮组。',
-  descriptionEn: 'Classic city low-floor transit bus with large front windshield, dual folding doors, and roof AC.',
-  dimensions: {
-    length: 150,
-    width: 40,
-    height: 44
-  },
+  estimatedTime: '25-35 分钟',
+  description: '大视窗、双开客门与车顶空调，前后两轴各有一对独立外贴轮片。',
+  descriptionEn: 'Panoramic windshield, two folding doors, roof AC and a pair of raised paper wheel panels on each axle.',
+  dimensions: busWheelDimensions(cityBusWheels, 49),
   parts: [
     {
       id: 'bus-body-net',
@@ -219,45 +217,12 @@ const cityBusSchema: PapercraftModelSchema = {
         }
       ]
     },
-    // 配件 1: 车顶一体式空调机组 (Roof AC Unit)
-    {
-      id: 'bus-ac-unit',
-      name: '车顶中央空调机组',
-      faces: [
-        {
-          id: 'ac_top',
-          name: '空调机顶盖',
-          slotName: 'roof',
-          vertices3D: [[-12, 49, 15], [12, 49, 15], [-12, 49, -15], [12, 49, -15]],
-          vertices2D: [
-            [174, 50],
-            [174 + 24, 50],
-            [174, 50 + 30],
-            [174 + 24, 50 + 30]
-          ],
-          uvCoords: [[0, 0], [1, 0], [0, 1], [1, 1]],
-          indices: [0, 1, 2, 1, 3, 2],
-          creases: [
-            { type: 'mountain', p1: { x: 174, y: 50 }, p2: { x: 174 + 24, y: 50 } },
-            { type: 'mountain', p1: { x: 174 + 24, y: 50 }, p2: { x: 174 + 24, y: 50 + 30 } },
-            { type: 'mountain', p1: { x: 174 + 24, y: 50 + 30 }, p2: { x: 174, y: 50 + 30 } },
-            { type: 'mountain', p1: { x: 174, y: 50 + 30 }, p2: { x: 174, y: 50 } }
-          ],
-          tabs: [
-            {
-              id: 'tab_ac_base',
-              label: 'AC',
-              edgeIndex: 0,
-              p1: { x: 174, y: 50 },
-              p2: { x: 174 + 24, y: 50 },
-              tabWidth: 5,
-              angle: 45,
-              targetFaceId: 'roof'
-            }
-          ]
-        }
-      ]
-    }
+    boxPart('bus-ac-unit', '车顶空调 / Roof AC', -12, 12, 44, 49, -15, 15, 'ac_unit'),
+    ...busWheelReliefs(cityBusWheels)
+  ],
+  assemblySteps: [
+    { text: '沿折线围合车厢和车顶空调，车头路牌与双门朝各自标示方向。', textEn: 'Score and close the bus body and roof AC, aligning the front route sign and doors as marked.' },
+    busWheelAssemblyStep,
   ]
 }
 
@@ -266,11 +231,11 @@ export const consistCityBus: TrainModelConsist = {
   name: "城市双门公交车",
   nameEn: "City transit bus",
   category: 'bus',
-  description: "双门车体、线路牌与车顶空调。",
-  descriptionEn: "Two-door body, route displays and roof air conditioning.",
+  description: "双门车体、车顶空调与四张独立外贴轮片。",
+  descriptionEn: "Two-door body, roof air conditioning and four separate raised wheel panels.",
   difficulty: 'easy',
   recommendedAge: '5-10 岁',
-  estimatedTimePerCar: '20 分钟',
+  estimatedTimePerCar: cityBusSchema.estimatedTime,
   defaultThemeId: 'bus-71-blue',
   // 装配形态：锁定单车
   assembly: {

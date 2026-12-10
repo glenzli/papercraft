@@ -3,6 +3,7 @@
 // 配合四面立体微曲雕塑车鼻 (中央刀锋破风脊线 + 左右气动分风斜面 + 鹰眼流线前颊)
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { cr400Bogies } from './pro/cr400Bogies'
 
 // 1. CR400 精细版 先头车
 export const cr400HeadMasterSchema: PapercraftModelSchema = {
@@ -14,8 +15,8 @@ export const cr400HeadMasterSchema: PapercraftModelSchema = {
   difficulty: "hard",
   recommendedAge: "10-18 岁",
   estimatedTime: "35-45 分钟",
-  description: "复兴号精细版：八折面车体、内收下裙和带中央折脊的长鼻车头。",
-  descriptionEn: "Detailed CR400 with an eight-facet body, inset lower skirt and a long nose with a central fold ridge.",
+  description: "复兴号精细版：八折面车体、内收下裙、分片长鼻与独立双轴轮组。",
+  descriptionEn: "Detailed CR400 with an eight-facet body, inset skirt, sectional long nose and separate twin-axle bogie panels.",
   dimensions: {
     length: 180,
     width: 38,
@@ -425,14 +426,15 @@ export const cr400HeadMasterSchema: PapercraftModelSchema = {
           ]
         }
       ]
-    }
+    },
+    ...cr400Bogies(-58, 20, 20)
   ],
   accessories: [
     {
       id: "cr400-master-head-ac",
       name: "车顶空调冷气机组 (高精八面体导流罩)",
       slotName: "accessories",
-      position3D: [0, 42.5, -35],
+      position3D: [0, 42, -35],
       vertices3D: [
         [-8, 4.5, 24],
         [8, 4.5, 24],
@@ -460,26 +462,13 @@ export const cr400HeadMasterSchema: PapercraftModelSchema = {
         width: 38,
         height: 54
       }
-    },
-    // 底盘连接插条
-    {
-      id: "cr400-master-coupler-head",
-      name: "9mm 磁铁连接挂钩",
-      slotName: "accessories",
-      position3D: [0, 0, -94],
-      vertices3D: [
-        [-3, 1, 14], [3, 1, 14], [3, 1, -14], [-3, 1, -14],
-        [-3, 0, 14], [3, 0, 14], [3, 0, -14], [-3, 0, -14]
-      ],
-      indices: [0, 1, 2, 0, 2, 3],
-      uvCoords: [[0, 0], [1, 0], [1, 1], [0, 1]],
-      layout2D: {
-        x: 172,
-        y: 18,
-        width: 24,
-        height: 48
-      }
     }
+  ],
+  assemblySteps: [
+    { text: '预压折线，按接缝编号闭合车体，再依次合上两侧前颊、前挡风窗、鼻上片和下唇。', textEn: 'Score and close the shell by seam number, then fit both cheeks, the windshield, upper nose and lower lip.' },
+    { text: '每节车剪出四张轮组侧片。沿根部折线折好，使贴翼贴合倾斜下裙，印有轮缘和轴箱的一面竖直朝外。', textEn: 'Cut four bogie panels per car. Score the hinge and fit each flange flush to the sloped skirt. Keep the printed wheel and axle-box face vertical and outward.' },
+    { text: '头车与尾车各轮组中心距车体平端 32 和 110 毫米。中间车的两组轮片分别距相邻端面 28 毫米，两侧对齐再粘牢。', textEn: 'Set the end-car bogie centres 32 and 110 mm from the flat gangway end. On each intermediate coach, set each bogie centre 28 mm from the nearer end and align both sides.' },
+    { text: '沿车顶安装空调和受电弓，最后用底部连接片拼装编组，等接缝干透再移动。', textEn: 'Fit the roof equipment, then assemble the cars with the underfloor links. Allow the joints to dry before moving the train.' },
   ]
 }
 
@@ -758,14 +747,15 @@ export const cr400MiddleMasterSchema: PapercraftModelSchema = {
           ]
         }
       ]
-    }
+    },
+    ...cr400Bogies(-52, 52)
   ],
   accessories: [
     {
       id: "cr400-master-pantograph",
       name: "单臂高速受电弓",
       slotName: "accessories",
-      position3D: [0, 42.5, -45],
+      position3D: [0, 42, -45],
       vertices3D: [
         [-6, 12, 10], [6, 12, 10], [6, 12, -10], [-6, 12, -10],
         [-6, 0, 10], [6, 0, 10], [6, 0, -10], [-6, 0, -10]
@@ -789,7 +779,7 @@ export const cr400MiddleMasterSchema: PapercraftModelSchema = {
       id: "cr400-master-mid-ac-1",
       name: "车顶空调冷气机组 1",
       slotName: "accessories",
-      position3D: [0, 42.5, 30],
+      position3D: [0, 42, 30],
       vertices3D: [
         [-8, 4.5, 20], [8, 4.5, 20], [8, 4.5, -20], [-8, 4.5, -20],
         [-8, 0, 20], [8, 0, 20], [8, 0, -20], [-8, 0, -20]
@@ -821,8 +811,8 @@ export const cr400TrainConsistMaster: TrainModelConsist = {
   difficulty: "hard",
   recommendedAge: "10-18 岁",
   estimatedTimePerCar: "35 分钟",
-  description: "八面车体、分片车鼻与内折下裙。",
-  descriptionEn: "Eight-sided body, sectional nose and inset skirt.",
+  description: "八面车体、分片车鼻、内折下裙与独立双轴轮组。",
+  descriptionEn: "Eight-sided body, sectional nose and separate twin-axle bogie panels on the inset skirt.",
   defaultThemeId: "cr400-fuxing-red",
   assembly: {
     type: "consist",

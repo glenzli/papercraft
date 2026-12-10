@@ -86,7 +86,7 @@ export interface TextureTheme {
   author?: string
   category: 'railway' | 'bullet' | 'retro' | 'bus' | 'custom'
   liveryStyle?: LiveryStyle
-  compatibleCategories: ('commuter' | 'shinkansen' | 'steam' | 'bus' | 'vehicle' | 'freight' | 'all')[]
+  compatibleCategories: string[]
   targetConsistIds?: string[]
   description: string
   descriptionEn?: string

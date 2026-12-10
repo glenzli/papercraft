@@ -2,6 +2,39 @@ import { ShapeUtils, Vector2 } from 'three'
 import type { SchemaFace, SchemaPart } from '../../papercraftSchema'
 export type Vertex = [number, number, number]
 
+export interface ChamferedSection {
+  z: number
+  halfWidth: number
+  floor: number
+  roof: number
+  lowerBevel: number
+  upperBevel: number
+}
+
+/** Matching 45-degree bevels keep the panels between sections planar. */
+export function chamferedRing({ z, halfWidth, floor, roof, lowerBevel, upperBevel }: ChamferedSection): Vertex[] {
+  const lower = halfWidth - lowerBevel
+  const upper = halfWidth - upperBevel
+  return [
+    [-lower, floor, z], [lower, floor, z],
+    [halfWidth, floor + lowerBevel, z], [halfWidth, roof - upperBevel, z],
+    [upper, roof, z], [-upper, roof, z],
+    [-halfWidth, roof - upperBevel, z], [-halfWidth, floor + lowerBevel, z],
+  ]
+}
+
+/** Connect adjacent, equally sampled cross-sections running toward +Z. */
+export function loftFaces(
+  rings: Vertex[][],
+  makeFace: (vertices: Vertex[], side: number, band: number) => SchemaFace,
+): SchemaFace[] {
+  return rings.slice(0, -1).flatMap((ring, band) => ring.map((vertex, side) => {
+    const next = (side + 1) % ring.length
+    const ahead = rings[band + 1]
+    return makeFace([vertex, ring[next], ahead[next], ahead[side]], side, band)
+  }))
+}
+
 /** Planar polygon with an explicit artwork projection; physical units are millimetres. */
 export function panel(id:string,slotName:string,vertices3D:Vertex[],uvCoords:[number,number][],name=id):SchemaFace {
   // Newell's normal also handles silhouettes beginning with collinear points.
@@ -25,11 +58,11 @@ export function profilePrism(id:string,name:string,halfWidth:number,profile:[num
 }
 
 /** A sheet wing and its real 6 mm mounting flange share a scored root edge. */
-export function mountedWing(id:string,name:string,sign:number,span:number,rootFront:number,rootRear:number,tipFront:number,tipRear:number):SchemaPart {
+export function mountedWing(id:string,name:string,sign:number,span:number,rootFront:number,rootRear:number,tipFront:number,tipRear:number,atlas:{slot:string;span:number}):SchemaPart {
   const root=12,y=15,height=6
   const points:Vertex[]=[[sign*root,y,rootFront],[sign*span,y,tipFront],[sign*span,y,tipRear],[sign*root,y,rootRear]]
   return {id,name,isAccessory:true,faces:[
-    panel('wing','wing',points,points.map(([x,,z]):[number,number]=>[(x+75)/150,(z+80)/160]),name),
+    panel('wing',atlas.slot,points,points.map(([x,,z]):[number,number]=>[.5+x/atlas.span,(z+80)/160]),name),
     panel('mount','wing_mount',[[sign*root,y,rootRear],[sign*root,y,rootFront],[sign*root,y+height,rootFront],[sign*root,y+height,rootRear]],(sign<0?[[1,0],[0,0],[0,1],[1,1]]:[[0,0],[1,0],[1,1],[0,1]]),'安装翼 / Mounting flange')
   ],unfoldRegions:undefined}
 }

@@ -17,6 +17,14 @@ import type { PaperModel, Triple } from '../src/core/paper/types'
 import type { Point2D, Point3D } from '../src/core/types'
 
 const near=(a:number,b:number,eps=1e-5)=>assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`)
+function floorCutLength(model: PaperModel): number {
+  return model.parts.filter(part => part.sourcePartId === model.surfaces[0].id)
+    .flatMap(part => part.faces)
+    .filter(face => face.textureSlot === 'bottom')
+    .flatMap(face => face.creases.filter(crease => crease.type === 'cut' && !crease.edgeId))
+    .reduce((length, crease) => length + dist2(crease.p1, crease.p2), 0)
+}
+
 function checkModel(model:PaperModel) {
   const triangles=model.surfaces.flatMap(s=>s.triangles)
   const printed=model.parts.filter(p=>p.kind==='surface').flatMap(p=>p.faces)
@@ -122,9 +130,6 @@ for(const consist of CONSIST_REGISTRY) {
     delete noRegions.parts[0].unfoldRegions
     const original=compilePaperModel(noRegions).surfaces[0]
     assert.deepEqual(body.triangles.map(({unfoldRegion,...t})=>t),original.triangles,'Construction cuts preserve all 3D and UV data')
-    const bottom=cars[0].modelData.generateUnfoldedParts().flatMap(p=>p.faces).filter(f=>f.sourceFaceId==='bottom')
-    const slots=bottom.flatMap(f=>f.creases.filter(c=>c.type==='cut'&&!c.edgeId))
-    near(slots.reduce((sum,c)=>sum+dist2(c.p1,c.p2),0),18)
     const doc=new jsPDF({unit:'mm',format:'a4'})
     drawPageVectors(doc,pages[0]);const output=doc.output()
     assert.ok(output.includes(' m\n')&&output.includes(' l\n'),'PDF contains vector paths')
@@ -150,13 +155,14 @@ for(const consist of CONSIST_REGISTRY) {
         assert.ok(panel.faces.length>=4,'No isolated triangles in the professional body')
       }
       assert.ok(paper.parts.filter(p=>p.kind==='join-strip').length<=(haruka?0:2),'Bounded, usable joining strips')
-      const {length,height}=car.schema.dimensions,maxZ=car.carType==='middle'?90:94
+      const {length}=car.schema.dimensions,maxZ=car.carType==='middle'?90:94
+      const bodyHeight=Math.max(...body.vertices.map(v=>v.y))
       for(const triangle of body.triangles.filter(t=>t.textureSlot.startsWith('side_'))) {
         for(const weights of [[1,0,0],[0,1,0],[0,0,1],[.2,.3,.5]]) {
           const z=triangle.vertices.reduce((s,v,i)=>s+weights[i]*v.z,0)
           const y=triangle.vertices.reduce((s,v,i)=>s+weights[i]*v.y,0)
           near(triangle.uvs.reduce((s,v,i)=>s+weights[i]*v.x,0),(maxZ-z)/length)
-          near(triangle.uvs.reduce((s,v,i)=>s+weights[i]*v.y,0),y/height)
+          near(triangle.uvs.reduce((s,v,i)=>s+weights[i]*v.y,0),y/bodyHeight)
         }
       }
       // Sloped shoulders participate in the side projection: the high cab windows must not disappear.
@@ -184,6 +190,25 @@ for(const consist of CONSIST_REGISTRY) {
   totalPages+=pages.length
   console.log(`PASS ${consist.id}: ${cars.reduce((n,c)=>n+c.modelData.partsCount,0)} pieces / ${pages.length} A4 pages`)
 }
+for (const id of ['cr400-master-consist', 'haruka-281-pro-consist', 'rapit-50000-pro-consist']) {
+  const consist = CONSIST_REGISTRY.find(model => model.id === id)!
+  for (const car of buildTrainConsistCars(consist, 1)) {
+    const original = consist.carDefinitions[car.carType]!.schema
+    const rawSlotLength = id === 'cr400-master-consist' || car.carType === 'middle' ? 18 : 9
+    near(floorCutLength(compilePaperModel(original)), rawSlotLength)
+    near(floorCutLength(car.modelData.paperModel!), 0)
+  }
+}
+const withAdditionalSlits = structuredClone(CONSIST_REGISTRY.find(model => model.id === 'cr400-master-consist')!)
+const headFloor = withAdditionalSlits.carDefinitions.head.schema.parts[0].faces.find(face => face.id === 'bottom')!
+const middleFloor = withAdditionalSlits.carDefinitions.middle!.schema.parts[0].faces.find(face => face.id === 'bottom')!
+headFloor.cuts3D!.push([[-4.5,0,0], [4.5,0,0]])
+middleFloor.creases!.push({ type: 'cut', p1: { x: 28.5, y: 148 }, p2: { x: 37.5, y: 148 } })
+for (const car of buildTrainConsistCars(withAdditionalSlits, 1)) near(floorCutLength(car.modelData.paperModel!), 9)
+const imported = {...withAdditionalSlits, id: 'custom-slotted-train'}
+for (const car of buildTrainConsistCars(imported, 1)) near(floorCutLength(car.modelData.paperModel!), 27)
+console.log('PASS rail cut marks: built-in links retire only the drawbar slits; raw and custom cuts remain intact')
+
 const schema=structuredClone(CONSIST_REGISTRY.find(c=>c.id==='e235-consist')?.carDefinitions.head.schema || CONSIST_REGISTRY[11].carDefinitions.head.schema)
 const invalidRegion=structuredClone(cr400HeadMasterSchema)
 invalidRegion.parts[0].unfoldRegions![1].faces[0].triangles=[999]

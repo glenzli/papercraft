@@ -2,10 +2,44 @@
 // 突破性外观几何结构：二楼高耸骑跨式飞行座舱 + 垂直深陷 12mm 阶梯断层中壁 + 一楼超大倾角全景落地展望席
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { romancecarMiddleSchema } from './consistRomancecar'
+import { BOGIE_PANEL_SIZE, detailedTrainBogies } from './pro/detailedTrainBogies'
 
 // Both side canvases place the nose at u=0. Project onto the longitudinal/height
 // plane so a straight window edge remains straight across every mesh triangle.
 const sideUV = (z:number,y:number):[number,number] => [(84-z)/164,y/46]
+
+const gangwayZ = -80
+const rearBogieSetback = 22
+const frontBogieSetback = 135
+const middleBogieSetback = 28
+const frontBogieZ = gangwayZ + frontBogieSetback
+const foldY = BOGIE_PANEL_SIZE.height
+const faceFlare = 0.16
+const widthWithBogies = Math.ceil(2 * (19 + foldY * faceFlare))
+const straightSkirt = { foldX: 19, foldY, flangeX: 19, flangeY: 13, faceFlare }
+
+// The front flange lies on the lower triangular side facet through
+// (19,0,-80), (15,0,84), and (15,14,82). Limit both flanges to their own facets.
+const frontSkirtSlopeZ = (15 - 19) / (84 - gangwayZ)
+const frontSkirtSlopeY = (15 - (19 + (82 - gangwayZ) * frontSkirtSlopeZ)) / 14
+const frontSkirtX = (y: number) => 19 + (frontBogieZ - gangwayZ) * frontSkirtSlopeZ + y * frontSkirtSlopeY
+const endCarBogies = detailedTrainBogies('gse', gangwayZ + rearBogieSetback, frontBogieZ,
+  { ...straightSkirt, maxFlangeZ: -61 },
+  {
+    foldX: frontSkirtX(foldY), foldY, flangeX: frontSkirtX(11), flangeY: 11,
+    minFlangeZ: 48, longitudinalSlope: frontSkirtSlopeZ, faceFlare,
+  }
+)
+
+const fitBogiePanels = {
+  text: `每节车剪出四张双轮侧片。沿侧片上缘压折，把折线对准距车底 ${foldY} 毫米处，贴翼背面涂胶，轮缘图案朝外。`,
+  textEn: `Cut four twin-wheel panels per car. Score each upper hinge and align it ${foldY} mm above the floor line. Glue the back of the flange with the wheel artwork facing out.`,
+}
+const alignMiddleBogies = {
+  text: `中间车的两组轮片中心距各自最近的端面 ${middleBogieSetback} 毫米，左右两侧对齐。`,
+  textEn: `Set each intermediate coach bogie centre ${middleBogieSetback} mm from the nearer end and align both sides.`,
+}
 
 // 1. GSE 先头展望车 (双层阶梯断层全景展望车 · 精细版)
 export const romancecarHeadMasterSchema: PapercraftModelSchema = {
@@ -17,11 +51,11 @@ export const romancecarHeadMasterSchema: PapercraftModelSchema = {
   difficulty: "hard",
   recommendedAge: "10-18 岁",
   estimatedTime: "30-40 分钟",
-  description: "小田急 GSE 精细版，带抬高驾驶室、阶梯过渡和前端展望窗。",
-  descriptionEn: "Detailed Odakyu GSE with a raised cab, stepped transition and front observation windows.",
+  description: "小田急 GSE 精细版，带抬高驾驶室、前端展望窗和独立双轮转向架侧片。",
+  descriptionEn: "Detailed Odakyu GSE with a raised cab, front observation windows and separate twin-wheel bogie panels.",
   dimensions: {
     length: 160,
-    width: 38,
+    width: widthWithBogies,
     height: 46
   },
   parts: [
@@ -429,7 +463,8 @@ export const romancecarHeadMasterSchema: PapercraftModelSchema = {
           tabs: []
         }
       ]
-    }
+    },
+    ...endCarBogies,
   ],
   accessories: [
     {
@@ -455,11 +490,34 @@ export const romancecarHeadMasterSchema: PapercraftModelSchema = {
       position3D: [0, 44.5, -30],
       layout2D: { x: 172, y: 68, width: 24, height: 36 }
     }
-  ]
+  ],
+  assemblySteps: [
+    { text: '沿折线合上车体、阶梯驾驶室和前部展望窗，再粘牢车底。', textEn: 'Close the body, stepped cab and observation windows along the fold lines, then secure the floor.' },
+    fitBogiePanels,
+    {
+      text: `头车和尾车均从平直的贯通门端量，轮组中心分别距端面 ${rearBogieSetback} 和 ${frontBogieSetback} 毫米，两侧对齐。`,
+      textEn: `On both end cars, set the bogie centres ${rearBogieSetback} and ${frontBogieSetback} mm from the flat gangway end and align both sides.`,
+    },
+    alignMiddleBogies,
+    { text: '粘好车顶空调，最后用车底连结片连接各节车。', textEn: 'Fit the roof air conditioners, then join the cars with the underfloor links.' },
+  ],
 }
 
-// 2. GSE 中间客车 (保留现有优雅车身)
-import { romancecarMiddleSchema } from './consistRomancecar'
+// 2. GSE 中间客车沿用基础版车身，为精细编组增加四张轮组侧片。
+const middleBogieZ = romancecarMiddleSchema.dimensions.length / 2 - middleBogieSetback
+const romancecarMiddleMasterSchema: PapercraftModelSchema = {
+  ...romancecarMiddleSchema,
+  dimensions: { ...romancecarMiddleSchema.dimensions, width: widthWithBogies },
+  parts: [
+    ...romancecarMiddleSchema.parts,
+    ...detailedTrainBogies('gse', -middleBogieZ, middleBogieZ, straightSkirt),
+  ],
+  assemblySteps: [
+    { text: '合上车体和车底，再安装车顶空调。', textEn: 'Close the coach body and floor, then fit the roof air conditioner.' },
+    fitBogiePanels,
+    alignMiddleBogies,
+  ],
+}
 
 // 3. 编组定义
 export const romancecarTrainConsistMaster: TrainModelConsist = {
@@ -470,8 +528,8 @@ export const romancecarTrainConsistMaster: TrainModelConsist = {
   difficulty: "hard",
   recommendedAge: "10-18 岁",
   estimatedTimePerCar: "35 分钟",
-  description: "阶梯驾驶室、前部展望窗与分片车头。",
-  descriptionEn: "Stepped cab, front observation windows and sectional nose.",
+  description: "阶梯驾驶室与前部展望窗，每节车配独立双轮转向架侧片。",
+  descriptionEn: "Stepped cab and front observation windows, with separate twin-wheel bogie panels on every car.",
   defaultThemeId: "romancecar-gse-red",
   assembly: {
     type: "consist",
@@ -494,7 +552,7 @@ export const romancecarTrainConsistMaster: TrainModelConsist = {
       nameEn: "Passenger Coach",
       description: "低重心流线客车厢",
       descriptionEn: "Standard intermediate passenger car",
-      schema: romancecarMiddleSchema
+      schema: romancecarMiddleMasterSchema
     },
     tail: {
       type: "tail",

@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import type { ConsistCarItem } from '../core/models/consistManager'
+import { RAIL_COUPLER_GAP_MM, RAIL_COUPLER_ID } from '../core/schema/accessories/couplerAccessories'
 import { packConsistToA4Pages, A4_WIDTH_MM, A4_HEIGHT_MM, type ConsistPageLayout } from '../core/unfoldEngine'
 import { AffineTextureProjector } from '../core/unfolder/AffineTextureProjector'
 import { getPrintMarks, lineStyle, shortPartTitle } from '../core/paper/printMarks'
@@ -67,7 +68,11 @@ export function renderConsistPageToCanvas(page:ConsistPageLayout,consistName:str
     ctx.restore()
   }
   ctx.setLineDash([]);ctx.fillStyle='#64748b';ctx.font=`1.9px ${font}`;ctx.textAlign='left'
-  ctx.fillText(isEn?'Match seam numbers within the same car; strips join from inside.':'同一车厢内按编号配对；连接条从内侧粘贴。',10,286)
+  const hasUnderfloorLink=page.placements.some(({part})=>part.sourcePartId===RAIL_COUPLER_ID)
+  const seamNote=isEn?'Match seam numbers within each section; glue seam strips from inside.':'同一节段内按编号配对，接缝连接条从内侧粘贴。'
+  const linkNote=isEn?`Glue the wide link ends under adjacent cars. Leave a ${RAIL_COUPLER_GAP_MM} mm gap.`:`连接片的宽端各粘在一节车底，两车留 ${RAIL_COUPLER_GAP_MM} mm 间距。`
+  ctx.fillText(seamNote,10,hasUnderfloorLink?284.5:286,131)
+  if(hasUnderfloorLink)ctx.fillText(linkNote,10,287.4,131)
   ctx.fillText(isEn?'Print at 100% / Actual size. Check the 50 mm ruler.':'打印选择 100% / 实际大小，并核对 50 mm 标尺。',10,290)
   ctx.strokeStyle='#0f172a';ctx.lineWidth=.2
   ctx.beginPath();ctx.moveTo(145,287);ctx.lineTo(195,287);ctx.moveTo(145,285);ctx.lineTo(145,289);ctx.moveTo(195,285);ctx.lineTo(195,289);ctx.stroke()

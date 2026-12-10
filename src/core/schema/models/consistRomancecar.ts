@@ -2,6 +2,8 @@
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
 
+const headRoofPitch = 4 / 100
+
 // 1. GSE 先头展望车 (双层高位展望驾驶舱 + 下层超大全景前突展望舱)
 export const romancecarHeadSchema: PapercraftModelSchema = {
   version: "1.0",
@@ -355,7 +357,7 @@ export const romancecarHeadSchema: PapercraftModelSchema = {
       vertices3D: [
         [-10, 2.5, 18], [10, 2.5, 18], [10, 2.5, -18], [-10, 2.5, -18],
         [-10, -2.5, 18], [10, -2.5, 18], [10, -2.5, -18], [-10, -2.5, -18]
-      ],
+      ].map(([x, y, z]): [number, number, number] => [x, y + z * headRoofPitch, z]),
       indices: [
         0, 1, 2, 0, 2, 3,
         4, 6, 5, 4, 7, 6,
@@ -368,7 +370,7 @@ export const romancecarHeadSchema: PapercraftModelSchema = {
         [0, 1], [1, 1], [1, 0], [0, 0],
         [0, 1], [1, 1], [1, 0], [0, 0]
       ],
-      position3D: [0, 46.5, -15],
+      position3D: [0, 42 + 65 * headRoofPitch + 2.5, -15],
       layout2D: { x: 172, y: 68, width: 24, height: 36 }
     }
   ]

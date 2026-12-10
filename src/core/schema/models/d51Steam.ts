@@ -1,5 +1,6 @@
 // 标准 Schema 模型 3: 大正复古蒸汽机车 (JR D51 蒸気機関車 - 经典分段锅炉与乘务舱)
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { D51_DRIVER_RAISE, d51DriverReliefs } from './pro/d51DriverReliefs'
 
 export const d51SteamSchema: PapercraftModelSchema = {
   version: '20260820.1',
@@ -9,11 +10,12 @@ export const d51SteamSchema: PapercraftModelSchema = {
   difficulty: 'hard',
   recommendedAge: '8-14 岁',
   estimatedTime: '30-45 分钟',
-  description: '经典分段阶梯式车身（前部圆筒高压锅炉 + 后部加高乘务驾驶舱）、立式排烟烟囱、蒸汽集气穹顶与连杆式大动轮。',
+  description: '阶梯式锅炉与驾驶舱、立式烟囱和蒸汽穹顶，左右各有一张外贴四轴动轮连杆片。',
+  descriptionEn: 'Stepped boiler and cab, chimney and steam dome, with a separate raised four-axle driver and rod panel on each side.',
   dimensions: {
     length: 165,
-    width: 38,
-    height: 48
+    width: 38 + 2 * D51_DRIVER_RAISE,
+    height: 54
   },
   parts: [
     {
@@ -303,7 +305,8 @@ export const d51SteamSchema: PapercraftModelSchema = {
           ]
         }
       ]
-    }
+    },
+    ...d51DriverReliefs
   ],
   accessories: [
     {
@@ -352,5 +355,10 @@ export const d51SteamSchema: PapercraftModelSchema = {
       position3D: [0, 45, 15],
       layout2D: { x: 172, y: 80, width: 24, height: 36 }
     }
+  ],
+  assemblySteps: [
+    { text: '沿接缝编号围合锅炉和驾驶舱，粘牢底板，再将烟囱和蒸汽穹顶装到锅炉顶板的前部及中央。', textEn: 'Close the boiler and cab by seam number, seal the floor, then fit the chimney and steam dome to the front and middle of the boiler roof.' },
+    { text: '沿两条折线把动轮侧片的窄立边和贴翼折到印花面背后。贴在锅炉两侧，侧片前端离烟箱前沿约 22 毫米，四个轮底与原车底齐平。', textEn: 'Score both hinges so the bridge and tab sit behind the printed drivers. Glue the panels to both boiler sides with their leading ends 22 mm behind the smokebox front. Align the wheel bottoms with the original floor.' },
+    { text: '只在贴翼背面涂胶。轮盘和连杆为固定展示件，胶干后再用车底连接片接上煤水车。', textEn: 'Apply glue only to the backs of the tabs. The wheels and rods are stationary display parts. Fit the tender using the underfloor link after the glue dries.' },
   ]
 }

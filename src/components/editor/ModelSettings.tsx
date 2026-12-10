@@ -1,18 +1,14 @@
 import { ARTICULATED_GAP_MM } from '../../core/schema/accessories/articulatedJoint'
-// 纸模车型与载具选择控制器 (支持多品类筛选、单体载具/列车编组自适应、双语与 .papercraft 导入导出)
 import React from 'react'
 import { packConsistToA4Pages } from '../../core/unfoldEngine'
 import { difficultyLabel, modelCategoryLabel } from '../../core/models/catalog'
 import { ConsistCarItem } from '../../core/models/consistManager'
 import { TrainModelConsist } from '../../core/schema/consistSchema'
-import { ModelManifestItem } from '../../core/models/modelRepository'
-import { Plus, Minus, Layers, Download, Car, Search } from 'lucide-react'
+import { Plus, Minus, Layers, Download, Shapes } from 'lucide-react'
 import { useI18n } from '../../i18n'
 
-interface ModelSelectorProps {
+interface ModelSettingsProps {
   currentConsist: TrainModelConsist
-  modelManifest: ModelManifestItem[]
-  onOpenLibrary: () => void
   onExportPackage: () => void
   middleCarCount: number
   onMiddleCarCountChange: (count: number) => void
@@ -20,10 +16,8 @@ interface ModelSelectorProps {
   themeMode?: 'light' | 'dark'
 }
 
-export const ModelSelector: React.FC<ModelSelectorProps> = ({
+export const ModelSettings: React.FC<ModelSettingsProps> = ({
   currentConsist,
-  modelManifest,
-  onOpenLibrary,
   onExportPackage,
   middleCarCount,
   onMiddleCarCountChange,
@@ -31,9 +25,9 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   themeMode = 'dark'
 }) => {
   const { t, isZh } = useI18n()
-  
+
   const isLight = themeMode === 'light'
-  const isSingleVehicle = !currentConsist.carDefinitions.middle || currentConsist.assembly?.allowConsistCount === false
+  const canChangeConsistCount = !!currentConsist.carDefinitions.middle && currentConsist.assembly?.allowConsistCount !== false
   const maxMiddleCars = currentConsist.carDefinitions.middle ? (currentConsist.assembly?.maxMiddleCars ?? 5) : 0
   const pageCount = packConsistToA4Pages(cars).length
   // 计算整车/整列总长度 (mm)
@@ -41,37 +35,31 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   const pieces = cars.reduce((n, car) => n + car.modelData.partsCount, 0)
   const strips = cars.reduce((n, car) => n + car.modelData.generateUnfoldedParts().filter(p => p.kind === 'join-strip').length, 0)
   const warnings = cars.flatMap(car => (car.modelData.paperModel?.diagnostics || []).filter(d => d.severity === 'warning').map(d => `${car.carIndex + 1} · ${d.message}`))
+  const dimensions = cars[0]?.modelData.dimensions
+  const size = [totalLengthMm, dimensions?.width, dimensions?.height]
+    .map(value => Number(value?.toFixed(1) ?? 0))
+    .join(' × ')
+  const seamHelp = cars.length === 1
+    ? (isZh ? '按相同的接缝编号粘合。' : 'Glue edges with matching seam numbers.')
+    : (isZh ? '同一节段内按接缝编号配对。' : 'Match seam numbers within each section.')
 
 
   return (
     <div className="space-y-3 text-xs select-none">
-      <button onClick={onOpenLibrary} className={`w-full p-3 rounded-xl border text-left transition-colors ${isLight?'bg-zinc-50 border-zinc-200 hover:border-sky-400':'bg-zinc-950 border-zinc-700 hover:border-sky-500'}`}>
-        <span className="flex items-center justify-between text-[11px] opacity-60 mb-2"><span>{isZh?'当前模型':'Current model'}</span><Search className="w-4 h-4"/></span>
-        <span className="block font-semibold text-sm leading-5">{isZh?currentConsist.name:currentConsist.nameEn||currentConsist.name}</span>
-        <span className="block text-[11px] opacity-60 mt-1">{modelCategoryLabel(currentConsist.category,isZh)} · {difficultyLabel(currentConsist.difficulty,isZh)}</span>
-        <span className="block text-sky-600 dark:text-sky-400 text-xs font-medium mt-3">{isZh?`浏览模型库 (${modelManifest.length})`:`Browse model library (${modelManifest.length})`}</span>
-      </button>
-      <p className="text-[11px] opacity-60 leading-5">{isZh?currentConsist.description:currentConsist.descriptionEn||currentConsist.description}</p>
+      <div className="space-y-1 text-[11px] leading-5">
+        <p className="font-medium">{modelCategoryLabel(currentConsist.category,isZh)} · {difficultyLabel(currentConsist.difficulty,isZh)}</p>
+        <p className="opacity-60">{isZh?currentConsist.description:currentConsist.descriptionEn||currentConsist.description}</p>
+      </div>
 
       {/* 2. 形态与装配控制器 (自适应单车与多节列车) */}
       <div className={`p-2.5 rounded-lg border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/60 border-zinc-800'} space-y-2.5`}>
-        {isSingleVehicle ? (
-          /* 单体车辆模式 (如公交车、特种车) */
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-semibold text-xs">
-                <Car className="w-3.5 h-3.5 text-sky-500" />
-                <span>{currentConsist.assembly?.type==='articulated'?(isZh?'双节柔性铰接':'Two-section paper articulation'):t('models.singleVehicleSettings')}</span>
-              </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 font-bold">
-                {isZh?`${cars.length} 节`:`${cars.length} section${cars.length>1?'s':''}`}
-              </span>
-            </div>
-            <p className="text-[10px] opacity-60 leading-relaxed">
-              {isZh?`${pageCount} 张展开图${currentConsist.carDefinitions.head.schema.assemblySteps?.length?'，另附装配说明。':'。'}`:`${pageCount} net sheet${pageCount>1?'s':''}${currentConsist.carDefinitions.head.schema.assemblySteps?.length?' plus assembly guide.':'.'}`}
-            </p>
+        {currentConsist.assembly?.type === 'articulated' && (
+          <div className="flex items-center gap-1.5 font-semibold text-xs">
+            <Shapes className="w-3.5 h-3.5 text-sky-500" />
+            {isZh ? '双节柔性铰接' : 'Two-section paper articulation'}
           </div>
-        ) : (
+        )}
+        {canChangeConsistCount && (
           /* 多节编组列车模式 */
           <>
             <div className="flex items-center justify-between">
@@ -142,8 +130,8 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
         {/* 规格明细 */}
         <div className={`p-2 rounded border ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'} space-y-1 text-[10px]`}>
           <div className="flex justify-between">
-            <span className="opacity-60">{t('models.totalLength')}</span>
-            <span className="font-mono font-medium">{totalLengthMm} mm</span>
+            <span className="opacity-60">{cars.length === 1 ? (isZh ? '长 × 宽 × 高' : 'L × W × H') : t('models.totalLength')}</span>
+            <span className="font-mono font-medium">{cars.length === 1 ? size : totalLengthMm} mm</span>
           </div>
           <div className="flex justify-between">
             <span className="opacity-60">{t('models.sheetPages')}</span>
@@ -153,7 +141,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
       </div>
 
       <div className="text-[10px] opacity-70 leading-relaxed">
-        {isZh ? `${pieces} 个裁剪部件${strips ? `，含 ${strips} 条接缝连接条` : ''}。同一车厢内按接缝编号配对。` : `${pieces} cut pieces${strips ? `, including ${strips} joining strips` : ''}. Match seam numbers within each car.`}
+        {isZh ? `${pieces} 个裁剪部件${strips ? `，含 ${strips} 条接缝连接条` : ''}。` : `${pieces} cut pieces${strips ? `, including ${strips} joining strips` : ''}. `}{seamHelp}
         {warnings.length > 0 && <details className="mt-1 text-amber-600"><summary>{isZh ? `制作提示 (${warnings.length})` : `Assembly notes (${warnings.length})`}</summary>{warnings.map((warning,i)=><div key={i}>{warning}</div>)}</details>}
       </div>
 

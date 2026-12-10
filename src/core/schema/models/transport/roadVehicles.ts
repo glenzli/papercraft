@@ -3,19 +3,19 @@ import { panel, profilePrism } from './paperShapes'
 import { wheelArchProfile, wheelPart, underframe, singleTransport } from './physicalParts'
 const wheels=(inner:number,z:number)=>['fl','fr','rl','rr'].map(label=>wheelPart(label,label.endsWith('l')?-1:1,inner,label.startsWith('f')?z:-z))
 const wheelSteps=[
-  {text:'每个车轮由八片胎面与两张轮片组成。先围合胎面，再粘外轮片，内轮片最后封口。FL/FR 为前左/前右，RL/RR 为后左/后右。',textEn:'Each wheel has an eight-panel tread belt and two discs. Join the belt, fit the outer disc, then close the inner disc. FL/FR are front left/right; RL/RR are rear left/right.'},
-  {text:'底架上表面只粘车壳平直底面，轮拱下方留空。将四个 7×7 mm 支臂端面粘到对应内轮片中心标记处。轮胎底部平面朝下，四轮同时落地。',textEn:'Glue the underframe top to the flat shell underside, leaving the arches open. Glue each 7×7 mm arm end to the matching inner-disc pad. Keep flat tread faces down and all four wheels on the ground.'},
+  {text:'每个车轮由八面轮胎围带与两张轮片组成。先合拢围带，贴有轮盘图案的外轮片，最后用带方形定位框的内轮片封口。FL/FR 代表左前和右前，RL/RR 代表左后和右后。',textEn:'Each wheel has an eight-panel tyre belt and two discs. Close the belt, fit the disc with the wheel design outside, and close with the square-marked inner disc. FL/FR are front left/right and RL/RR are rear left/right.'},
+  {text:'只把底架上表面粘在车壳平直底面，轮拱下方留空。按 FL/FR/RL/RR 对应粘合 7×7 mm 支臂端面和内轮片定位框。定位框上方三角朝上，轮胎底部平面朝下，四轮同时落地。',textEn:'Glue the underframe top to the flat shell underside, leaving the arches open. Match FL/FR/RL/RR and glue each 7×7 mm arm end to its inner-disc square. Point the triangle up and rest all four flat tread faces on the ground.'},
   {text:'车轮是静态粘合结构，无旋转轴。使用 180–220 g/m² 纸；先试装轮拱间隙与四轮水平，胶干后再移动。',textEn:'Wheels are glued static parts without rotating axles. Use 180–220 gsm stock. Dry-fit arch clearance and four-wheel alignment, then let the glue dry before handling.'}
 ]
 export const compactCarSchema:PapercraftModelSchema={
   version:'2.0',id:'compact-hatchback',name:'城市两厢车',nameEn:'City hatchback',category:'vehicle',difficulty:'medium',recommendedAge:'12+',estimatedTime:'55–75 分钟',
-  description:'实体轮拱、离地底架与四个独立八角纸轮的折面两厢车。',descriptionEn:'Faceted hatchback with real wheel arches, raised underframe and four separate octagonal paper wheels.',dimensions:{length:110,width:50,height:42},
+  description:'实体轮拱和离地底架，四个独立八角纸轮带多辐合金轮盘涂装。',descriptionEn:'Real wheel arches and a raised underframe, with four separate octagonal paper tyres and illustrated multi-spoke alloy wheels.',dimensions:{length:110,width:50,height:42},
   parts:[profilePrism('hatchback-body','两厢车壳 / Hatchback shell',21,[...wheelArchProfile(110,[-33,33]),[55,24],[32,29],[15,42],[-28,42],[-55,29]],undefined,{minZ:-55,maxZ:55,minY:0,maxY:42}),underframe('hatchback-frame',12,17,[-33,33],48),...wheels(17,33)],
   assemblySteps:[{text:'先压折风挡、车顶与引擎盖，再按编号粘合左右侧墙。轮拱是向内折起的实体凹口，底部各平直段最后粘合。',textEn:'Score windshield, roof and hood, then join side walls by seam number. Fold the real recessed arch panels inward. Close the flat underside segments last.'},...wheelSteps]
 }
 export const pickupSchema:PapercraftModelSchema={
   version:'2.0',id:'utility-pickup',name:'开放货斗皮卡',nameEn:'Open-bed pickup',category:'vehicle',difficulty:'medium',recommendedAge:'12+',estimatedTime:'70–95 分钟',
-  description:'开放货斗、独立驾驶室与实体轮拱，四个独立纸轮安装在离地底架支臂上。',descriptionEn:'Open cargo bed, separate cab and real wheel arches; four paper wheels attach to raised underframe arms.',dimensions:{length:132,width:56,height:54},
+  description:'开放货斗、独立驾驶室与实体轮拱，四个独立纸轮采用六孔钢轮盘图案和块状胎纹。',descriptionEn:'Open bed, separate cab, real wheel arches, and four separately built wheels with six-hole steel-wheel artwork and block tread.',dimensions:{length:132,width:56,height:54},
   parts:[
     profilePrism('pickup-chassis','轮拱底盘 / Arched chassis',24,[...wheelArchProfile(132,[-44,44]),[66,27],[-66,27]],undefined,{minZ:-66,maxZ:66,minY:0,maxY:54}),
     profilePrism('pickup-cab','驾驶室 / Cab',24,[[-15,27],[66,27],[66,34],[42,34],[24,54],[-15,54]],['bottom','front','hood','windshield','roof','cab_back'],{minZ:-66,maxZ:66,minY:0,maxY:54}),

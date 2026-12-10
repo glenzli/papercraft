@@ -54,8 +54,8 @@ explicit UVs when artwork continuity matters.
 Accessories with `faces` use those surfaces in both views. An accessory without `faces` is treated
 as its supplied triangle mesh, not as a separate rectangle in the net. Tabs are printable joining
 material; joining strips are separate backing pieces and are not added to the assembled exterior
-mesh. Accessory installation offsets remain authored data: this pipeline does not solve mechanical
-coupler attachment or assembly order.
+mesh. Model authors specify accessory installation surfaces and assembly order. Built-in rail
+assemblies derive each paper link from the positions of the adjacent flat floors.
 
 ## Construction and printing
 
@@ -90,7 +90,7 @@ thickness clearance, glue access or strength; representative physical assembly r
 
 ## Validation
 
-Run `npm test` for all 24 built-in families plus independent geometry fixtures. The tests check:
+Run `npm test` for the built-in catalog and independent geometry fixtures. The tests check:
 
 - Box geometry with indexed and unindexed UV seams: all 12 triangles retained, one island.
 - Disconnected meshes, T-junction subdivision and forced cuts, non-manifold rejection.
@@ -98,17 +98,20 @@ Run `npm test` for all 24 built-in families plus independent geometry fixtures. 
 - Seam targets, counterpart lengths and exactly one tab or backing strip per pair.
 - UV correspondence before and after 90-degree page rotation.
 - Every part placed once, no cross-part collisions, and all points inside the printable A4 area.
-- CR400 closed body and two physical 9 mm bottom slots; simple E235 body remains one island.
+- CR400 closed body and two legacy 9 mm bottom slots in the raw schema. Built-in glued-link
+  assemblies omit these slits from the print output. The simple E235 body remains one island.
 - CR400 Master windshield/panels remain complete, both cheek nets are congruent, and region cuts
   leave physical geometry and UVs unchanged.
 - Native vector PDF paths and seam text; tab bases have fold lines rather than cut lines.
 - Printed-face winding and reconstruction of retained folds from their printed labels, including
   signed 3D volume to detect mirrored assemblies; concave/convex tab direction.
-- All 38 distinct minimum/maximum consist configurations stay within A4 margins without overlap.
+- Every supported consist configuration stays within A4 margins without overlap.
 - Articulated joint end contact, alternating folds, yaw clearance and developed-length reserve;
   genuinely open pickup bed, closed car/aircraft shells, integral aircraft mounting flanges.
 - Sampled full attachment pads for wheel arms, engine pylons, aircraft stands, helicopter supports
   and float struts; tyre/arch clearance, support planes, rotor facing and accessory dimensions.
+- Actual roof attachment surfaces and one fitted underfloor link per built-in rail joint.
+- Closed cut outlines, fitted components and painted surface slots for the illustrated collections.
 - Readable professional/transport lettering and model-specific instructions preserved in packages.
 
 `npm run build` checks the production TypeScript/Vite bundle. Browser smoke testing additionally

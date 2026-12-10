@@ -120,9 +120,10 @@ try {
 } finally {if(previous)Object.defineProperty(globalThis,'document',previous);else Reflect.deleteProperty(globalThis,'document')}
 console.log('PASS transport: integral accordion mounts, yaw clearance/extension, open bed, wing flanges, normals, package instructions and printed lettering')
 
-let boundaryConfigurations=0
+let checkedConfigurations=0
 for(const c of CONSIST_REGISTRY) {
-  for(const count of new Set([0,c.assembly?.maxMiddleCars??5])) {
+  const max=c.carDefinitions.middle?(c.assembly?.maxMiddleCars??5):0
+  for(let count=0;count<=max;count++) {
     const cars=buildTrainConsistCars(c,count),pages=packConsistToA4Pages(cars)
     assert.equal(pages.flatMap(p=>p.placements).length,cars.reduce((n,c)=>n+c.modelData.partsCount,0))
     for(const page of pages){const occupied:{x:number;y:number}[][]=[];for(const p of page.placements){
@@ -132,10 +133,10 @@ for(const c of CONSIST_REGISTRY) {
         assert.ok(occupied.every(old=>!overlaps(points,old)),`${c.id}/${count}: page overlap`);occupied.push(points)
       }
     }}
-    boundaryConfigurations++
+    checkedConfigurations++
   }
   assert.equal(buildTrainConsistCars(c,-2).length,buildTrainConsistCars(c,0).length)
   assert.equal(buildTrainConsistCars(c,NaN).length,buildTrainConsistCars(c,0).length)
   assert.equal(buildTrainConsistCars(c,999).length,buildTrainConsistCars(c,c.assembly?.maxMiddleCars??5).length)
 }
-console.log(`PASS consists: ${boundaryConfigurations} min/max print configurations and bounded invalid counts`)
+console.log(`PASS consists: ${checkedConfigurations} supported print configurations and bounded invalid counts`)

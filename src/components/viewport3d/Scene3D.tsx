@@ -4,9 +4,15 @@ import * as THREE from 'three'
 // @ts-ignore
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ConsistCarItem } from '../../core/models/consistManager'
+import { modelCategoryGroup } from '../../core/models/catalog'
+import { TRAIN_BOGIE_STYLES, trainBogieSlots } from '../../core/schema/models/pro/detailedTrainBogies'
 import { TextureBaker } from '../../texture/textureBaker'
 import { RotateCw, Layers } from 'lucide-react'
 import { useI18n } from '../../i18n'
+
+const defaultRailHalfGauge = 0.16
+const railHeight = 0.02
+const bogieFaceSlots = new Set(TRAIN_BOGIE_STYLES.map(style => trainBogieSlots(style).face))
 
 function disposeTree(root: THREE.Object3D) {
   const materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>(), geometries = new Set<THREE.BufferGeometry>()
@@ -102,6 +108,9 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     mainLight.castShadow = true
     mainLight.shadow.mapSize.width = 1024
     mainLight.shadow.mapSize.height = 1024
+    // Keep the shadow lookup clear of the visible side of thin paper faces.
+    mainLight.shadow.bias = -0.0002
+    mainLight.shadow.normalBias = 0.015
     scene.add(mainLight)
     mainLightRef.current = mainLight
 
@@ -121,13 +130,13 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     railGroupRef.current = railGroup
 
     const railMat = new THREE.MeshStandardMaterial({ color: isLight ? 0x94a3b8 : 0x475569, roughness: 0.3 })
-    const railGeo = new THREE.BoxGeometry(0.03, 0.02, 24)
+    const railGeo = new THREE.BoxGeometry(0.03, railHeight, 24)
     const railLeft = new THREE.Mesh(railGeo, railMat)
-    railLeft.position.set(-0.16, 0.01, 0)
+    railLeft.position.set(-defaultRailHalfGauge, railHeight / 2, 0)
     railGroup.add(railLeft)
 
     const railRight = new THREE.Mesh(railGeo, railMat)
-    railRight.position.set(0.16, 0.01, 0)
+    railRight.position.set(defaultRailHalfGauge, railHeight / 2, 0)
     railGroup.add(railRight)
 
     const trainRootGroup = new THREE.Group()
@@ -183,15 +192,28 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   useEffect(() => {
     if (!sceneRef.current || !trainRootGroupRef.current) return
 
-    const isBusOrRoadVehicle = ['bus','vehicle','aircraft'].includes(cars[0]?.schema.category)
-    if (railGroupRef.current) {
-      railGroupRef.current.visible = !isBusOrRoadVehicle
-    }
-
     const trainRoot = trainRootGroupRef.current
     disposeTree(trainRoot)
     trainRoot.clear()
     const scale = 0.01
+    trainRoot.position.y = 0
+    const rails = railGroupRef.current
+    if (rails) {
+      rails.visible = cars.length > 0 && modelCategoryGroup(cars[0].schema.category) === 'rail'
+      const reference = focusedCarIndex === -1 ? cars[0] : cars.find(car => car.carIndex === focusedCarIndex)
+      const faces = reference?.schema.parts.flatMap(part => part.faces) ?? []
+      const wheelVertices = faces.filter(face => bogieFaceSlots.has(face.slotName)).flatMap(face => face.vertices3D)
+      let halfGauge = defaultRailHalfGauge
+      if (rails.visible && wheelVertices.length > 0) {
+        const treadY = Math.min(...wheelVertices.map(([, y]) => y))
+        const contacts = wheelVertices.filter(([, y]) => Math.abs(y - treadY) < 1e-6)
+        halfGauge = contacts.reduce((sum, [x]) => sum + Math.abs(x), 0) * scale / contacts.length
+        trainRoot.position.y = railHeight - treadY * scale
+      }
+      const [leftRail, rightRail] = rails.children
+      leftRail.position.x = -halfGauge
+      rightRail.position.x = halfGauge
+    }
     const textures = new Map<HTMLCanvasElement, THREE.CanvasTexture>()
     cars.forEach(car => {
       if (focusedCarIndex !== -1 && focusedCarIndex !== car.carIndex) return

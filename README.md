@@ -6,13 +6,13 @@
 
 ## 中文
 
-Papercraft Studio 是一个浏览器中的车辆纸模工具，用于选择模型、调整编组与涂装，并导出带剪折线和粘合翼的 A4 图纸。
+Papercraft Studio 是一个浏览器中的纸模工具，可以选择模型、调整涂装与车辆编组，并导出带剪折线和粘合翼的 A4 图纸。
 
 ![Haruka 281 精细版与涂装面板](docs/preview.png)
 
 ### 主要能力
 
-- **模型与编组**：提供 24 款列车、公交车、电车、道路车辆和飞机，支持名称搜索、类别与难度筛选。道路车辆有实体轮拱与独立纸轮；飞机包括长双叶螺旋桨飞机、双发喷气客机、救援直升机和双浮筒水上飞机。CR400、GSE、Haruka 281 和 Rapi:t 50000 各有基础版与精细版；支持编组的车型可增减中间车厢。
+- **模型库**覆盖轨道、公路、飞机、航天、船舶、建筑与物品。每个模型有渲染缩略图，可按名称、类别、难度筛选。CR400、GSE、Haruka 281 和 Rapi:t 50000 各有基础版与精细版，支持编组的车型可增减中间车厢。
 - **涂装定制**：选择兼容预设，调整颜色和文字，或上传侧身插画、贴图总谱。标为“风格”的配色只改变图案，不将车体变为另一车型。
 - **预览与展开**：在 3D、2D 或分屏视图中检查模型。复杂车体分为多个纸片，使用接缝编号配对，并提供纸质车钩等连接件。
 - **导出与交换**：导出带矢量剪折线的 A4 PDF；用 `.papercraft` 交换模型与涂装资源，用 `.papercraft-livery` 单独交换涂装。
@@ -63,13 +63,13 @@ npm run preview  # 本地预览构建产物
 
 ## English
 
-Papercraft Studio is a browser tool for choosing vehicle models, adjusting consists and liveries, and exporting A4 paper patterns with cut lines, folds and glue tabs.
+Papercraft Studio is a browser tool for choosing paper models, adjusting their artwork and vehicle consists, and exporting A4 patterns with cut lines, folds and glue tabs.
 
 ![Detailed Haruka 281 and livery controls](docs/preview.png)
 
 ### Features
 
-- **Models and consists**: 24 trains, buses, trams, road vehicles and aircraft with name search, category and difficulty filters. The hatchback and pickup have real wheel arches and separate paper wheels. Aircraft include a long-blade propeller plane, twin-engine jet, rescue helicopter and twin-float seaplane. CR400, GSE, Haruka 281 and Rapi:t 50000 have basic and detailed variants. Models that support consists allow middle cars to be added or removed.
+- **The model library** covers rail, road, aviation, spacecraft, ships, buildings and objects, with thumbnails and filters for name, category and difficulty. CR400, GSE, Haruka 281 and Rapi:t 50000 have basic and detailed variants. Adjustable consists allow middle cars to be added or removed.
 - **Livery customization**: Choose compatible presets, adjust colors and text, or upload side artwork and texture atlases. Liveries described as another vehicle's “style” change artwork, not the body geometry.
 - **Preview and nets**: Inspect models in 3D, 2D or split view. Complex bodies unfold into multiple pieces with matching seam numbers and include paper couplers or other connecting parts.
 - **Export and exchange**: Export A4 PDFs with vector construction lines. Exchange model and livery resources through `.papercraft` packages, or individual liveries through `.papercraft-livery` files.

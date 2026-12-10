@@ -1,5 +1,5 @@
 // 纸模手工拼装指南 (双语支持，干净极简风格)
-import React from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import type { TrainModelConsist } from '../../core/schema/consistSchema'
 import { X, Scissors, Bookmark, Droplets, CheckCircle2, HelpCircle } from 'lucide-react'
 import { useI18n } from '../../i18n'
@@ -12,13 +12,28 @@ interface AssemblyGuideProps {
 
 export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, onClose }) => {
   const { t, isZh } = useI18n()
-  if (!isOpen) return null
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (isOpen) dialog.showModal()
+    else dialog.close()
+  }, [isOpen])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('guide.title')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in select-none">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 w-full max-w-xl rounded-2xl shadow-xl overflow-hidden text-zinc-800 dark:text-zinc-100">
+    <dialog
+      ref={dialogRef}
+      aria-label={t('guide.title')}
+      onCancel={event => {
+        event.preventDefault()
+        onClose()
+      }}
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-800 shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+    >
+      <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
         {/* 标题栏 */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
+        <div className="flex shrink-0 items-center justify-between px-5 py-3.5 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
           <div className="flex items-center gap-2 font-bold text-sm">
             <HelpCircle className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
             <span>{t('guide.title')}</span>
@@ -33,7 +48,7 @@ export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, o
         </div>
 
         {/* 内容 */}
-        <div className="p-5 space-y-4 max-h-[72vh] overflow-y-auto text-xs leading-relaxed">
+        <div className="min-h-0 p-5 space-y-4 max-h-[72vh] overflow-y-auto text-xs leading-relaxed">
           {consist.carDefinitions.head.schema.assemblySteps?.length && <div>
             <h3 className="font-bold mb-2">{isZh?consist.name:(consist.nameEn||consist.name)}</h3>
             <ol className="list-decimal pl-4 space-y-2">{consist.carDefinitions.head.schema.assemblySteps.map((step,i)=><li key={i}>{isZh?step.text:step.textEn}</li>)}</ol>
@@ -118,7 +133,7 @@ export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, o
         </div>
 
         {/* 底部 */}
-        <div className="flex items-center justify-end px-5 py-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
+        <div className="flex shrink-0 items-center justify-end px-5 py-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
           <button
             onClick={onClose}
             className="px-4 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-100 dark:text-zinc-900 font-medium rounded-lg text-xs transition-colors"
@@ -127,6 +142,6 @@ export const AssemblyGuide: React.FC<AssemblyGuideProps> = ({ consist, isOpen, o
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

@@ -1,0 +1,19 @@
+import { BUILDING_CONSISTS } from './buildings'
+import { waterfrontAquarium } from './buildings/waterfrontAquarium'
+import { OBJECT_CONSISTS } from './objects'
+import { desktopPrinter } from './objects/desktopPrinter'
+import { singleTransport } from './transport/physicalParts'
+import { WATERCRAFT_CONSISTS } from './watercraft'
+import { hydrofoilFerry } from './watercraft/hydrofoilFerry'
+import { EXPANDED_TRANSPORT_CONSISTS } from './transport/expanded'
+import { marsRotorScout } from './transport/expanded/marsRotorScout'
+import { twinPodFreighter } from './transport/expanded/twinPodFreighter'
+
+export const COLLECTION_CONSISTS = [
+  ...[hydrofoilFerry, marsRotorScout, twinPodFreighter, desktopPrinter, waterfrontAquarium]
+    .map(schema => singleTransport(schema, `${schema.id}-consist`, `${schema.id}-paper`)),
+  ...EXPANDED_TRANSPORT_CONSISTS,
+  ...WATERCRAFT_CONSISTS,
+  ...BUILDING_CONSISTS,
+  ...OBJECT_CONSISTS,
+]

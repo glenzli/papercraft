@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { CONSIST_REGISTRY } from '../src/core/models/consistManager'
 import { PRESET_THEMES } from '../src/texture/presetThemes'
-import { matchesCatalogQuery, modelCategoryLabel } from '../src/core/models/catalog'
+import { matchesCatalogQuery, modelCategoryGroup, modelCategoryLabel } from '../src/core/models/catalog'
 import { isLiveryCompatible } from '../src/core/schema/liverySchema'
 import { ModelRepository } from '../src/core/models/modelRepository'
 import { buildPapercraftZipPackage } from '../src/core/schema/papercraftFormat'
@@ -11,7 +11,12 @@ assert.ok(matchesCatalogQuery('rapit',['南海 Rapi:t 50000系']))
 assert.ok(matchesCatalogQuery('Haruka 281',['Haruka 281系 · 精细版']))
 assert.ok(matchesCatalogQuery('black warrior',['BLACK-WARRIOR']))
 assert.ok(!matchesCatalogQuery('飞机',['Haruka 281']))
-assert.equal(modelCategoryLabel('spacecraft',true),'spacecraft','Future imported categories remain visible')
+assert.equal(modelCategoryLabel('unlisted-future-category',true),'unlisted-future-category','Future imported categories remain visible')
+assert.equal(modelCategoryGroup('unlisted-future-category'),'custom')
+assert.equal(modelCategoryGroup('steam'),'rail')
+assert.equal(modelCategoryGroup('truck'),'road')
+assert.equal(modelCategoryLabel('spacecraft',true),'航天')
+assert.equal(modelCategoryLabel('animal',false),'Animals')
 assert.ok(!isLiveryCompatible({targetCategory:'shinkansen',targetConsistIds:['haruka-kitty-consist']},'e5-consist','shinkansen'),'An explicit binding cannot be bypassed by matching category')
 assert.ok(isLiveryCompatible({targetCategory:'shinkansen',targetConsistIds:[]},'e5-consist','shinkansen'))
 assert.ok(!isLiveryCompatible({targetCategory:'bus',targetConsistIds:[]},'e5-consist','shinkansen'))

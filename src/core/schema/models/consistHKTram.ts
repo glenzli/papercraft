@@ -2,6 +2,7 @@
 // 包含高耸双层复古车身、车顶集电杆与香港特色全车身广告/经典墨绿
 import { TrainModelConsist } from '../consistSchema'
 import { PapercraftModelSchema } from '../papercraftSchema'
+import { mappedPanel } from './transport/physicalParts'
 
 const hkTramBodySchema: PapercraftModelSchema = {
   version: '2.0',
@@ -17,7 +18,7 @@ const hkTramBodySchema: PapercraftModelSchema = {
   dimensions: {
     length: 88,
     width: 28,
-    height: 58
+    height: 68
   },
   parts: [
     {
@@ -210,37 +211,10 @@ const hkTramBodySchema: PapercraftModelSchema = {
     // 配件：车顶集电杆 (Roof Trolley Pole)
     {
       id: 'hk-tram-trolley-pole',
-      name: '车顶立体集电杆配件',
+      name: '车顶集电杆 / Trolley pole',
       faces: [
-        {
-          id: 'pole_top',
-          name: '集电滑块与杆体',
-          slotName: 'roof',
-          vertices3D: [[-6, 68, 6], [6, 68, 6], [-6, 58, -6], [6, 58, -6]],
-          vertices2D: [
-            [150, 20],
-            [170, 20],
-            [150, 48],
-            [170, 48]
-          ],
-          uvCoords: [[0, 0], [1, 0], [0, 1], [1, 1]],
-          indices: [0, 1, 2, 1, 3, 2],
-          creases: [
-            { type: 'mountain', p1: { x: 150, y: 34 }, p2: { x: 170, y: 34 } }
-          ],
-          tabs: [
-            {
-              id: 'tab_pole_base',
-              label: 'TP',
-              edgeIndex: 0,
-              p1: { x: 150, y: 20 },
-              p2: { x: 170, y: 20 },
-              tabWidth: 5,
-              angle: 45,
-              targetFaceId: 'roof'
-            }
-          ]
-        }
+        mappedPanel('pole_top', 'ac_unit', [[-6,58,-6],[-6,68,6],[6,68,6],[6,58,-6]]),
+        mappedPanel('mount', 'ac_unit_side', [[-6,58,-6],[6,58,-6],[6,58,-11],[-6,58,-11]], '安装翼 / Mounting flange')
       ]
     }
   ]

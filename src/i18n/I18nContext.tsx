@@ -34,7 +34,9 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale)
     if (typeof window !== 'undefined') {
-      window.history.replaceState(window.history.state, '', urlWithLocale(window.location.href, newLocale))
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        window.history.replaceState(window.history.state, '', urlWithLocale(window.location.href, newLocale))
+      }
       try { window.localStorage.setItem(LOCAL_STORAGE_KEY, newLocale) } catch { /* URL and UI still work without storage. */ }
     }
   }, [])

@@ -1,8 +1,8 @@
 # 模型与涂装组织 / Models and liveries
 
-模型库按名称、描述、类别和难度搜索筛选。基础版与精细版使用不同模型 ID；显示名称可调整，已分发模型包与涂装的 ID 保持稳定。筛选只影响列表，点击卡片才切换模型。导入同一 ID 的模型包更新已有条目。
+主工具栏显示当前模型名。点击旁边的「模型库」按钮，再选择卡片切换模型。内置模型库提供轨道、公路、飞机、航天、船舶、建筑和物品分类，可同时按名称、描述和难度筛选。基础版与精细版使用不同模型 ID，已分发模型包与涂装的 ID 保持稳定。导入同一 ID 的模型包更新已有条目，已导出的动物纸模也可作为自定义模型导入。
 
-The library searches names and descriptions and filters by category and difficulty. Basic and detailed variants have distinct model IDs. Display names may change without changing package or livery IDs. Filtering only changes the list; selecting a card changes the model. Importing the same model ID updates its existing entry.
+The toolbar shows the current model name beside the Library button. Open the library and select a card to switch models. The built-in library groups models into rail, road, aircraft, spacecraft, boats and ships, buildings, and objects. Search by name or description and filter by difficulty. Basic and detailed variants have distinct model IDs, and published package and livery IDs stay stable. Imports with an existing ID update that entry. Previously exported animal packages can be imported as custom models.
 
 涂装面板分为预设、调色与文字、贴图。预设列表只显示当前模型绑定的涂装；多于四项时提供搜索。借用其他车型配色的条目称为“风格”，不会更改几何外形。选择预设会替换自定义颜色和上传贴图，保留文字与编组数量。
 
@@ -12,10 +12,92 @@ Liveries have separate preset, color/text and artwork tabs. Presets are bound to
 
 Each model retains its consist count, livery, colors, text and applied artwork within the current page session. Reloading clears these drafts; this is not persistent project storage.
 
+## 模型清单 / Model inventory
+
+原有 24 款的默认编组、A4 图纸和修正记录见[裁切核验表](existing-model-audit.md)。下表只计 A4 裁切页。PDF 另附一页装配说明，语言随界面切换。
+
+The [existing-model audit](existing-model-audit.md) covers the first 24 models. The counts below cover A4 cut sheets. Each PDF includes a separate assembly page in the selected interface language.
+
+| 分类 / Category | 模型 / Model | 纸片 / Pieces | A4 裁切页 / Cut sheets |
+| --- | --- | ---: | ---: |
+| 公路 | 城市厢式货车 / City box truck | 17 | 3 |
+| 公路 | 农场拖拉机 / Farm tractor | 19 | 2 |
+| 公路 | 升顶露营车 / Pop-top camper | 18 | 2 |
+| 飞机 | 鹭翼高速试验机 / Swiftwing fictional test aircraft | 43 | 3 |
+| 飞机 | 夜鳐飞翼展示机 / Night Manta flying-wing display | 39 | 3 |
+| 航天 | 月面勘察车 / Lunar survey rover | 44 | 2 |
+| 航天 | 轨道运载火箭展示模型 / Orbital launch vehicle display | 54 | 2 |
+| 航天 | 双助推器运载火箭 / Twin-booster orbital rocket | 31 | 2 |
+| 航天 | 模块化轨道空间站 / Modular orbital station | 51 | 3 |
+| 航天 | 曙光轨道穿梭机 / Dawn orbital shuttle display | 44 | 3 |
+| 航天 | 极光环舱飞船 / Aurora deep-space ring craft | 45 | 5 |
+| 航天 | 地球观测卫星 / Earth observation satellite | 25 | 2 |
+| 航天 | 轨道空间望远镜 / Orbital space telescope | 13 | 2 |
+| 航天 | 月面着陆器 / Lunar lander | 101 | 2 |
+| 航天 | 火星旋翼探测器 / Mars rotor scout | 45–47 | 1–2 |
+| 航天 | 双舱深空货船 / Twin-pod deep-space freighter | 48 | 3 |
+| 船舶 | 科考潜艇 / Research submarine | 31 | 2 |
+| 船舶 | 深海遥控探测器 / Deep-sea observation ROV | 48 | 2 |
+| 船舶 | 远洋科考船 / Ocean research vessel | 18 | 4 |
+| 船舶 | 多层远洋邮轮 / Multi-deck ocean cruise liner | 32 | 5 |
+| 船舶 | 港口拖轮 / Harbor tug | 6 | 2 |
+| 船舶 | 双帆小艇 / Day sailer | 8 | 2 |
+| 船舶 | 海岸救援艇 / Coast rescue launch | 6 | 2 |
+| 船舶 | 双层港湾渡轮 / Double-deck harbor ferry | 6 | 3 |
+| 船舶 | 支线集装箱船 / Feeder container ship | 10 | 2 |
+| 船舶 | 水翼高速客船 / Hydrofoil express ferry | 19 | 3 |
+| 建筑 | 山墙小屋 / Gabled cottage | 7 | 2 |
+| 建筑 | 折坡红谷仓 / Gambrel barn | 4 | 2 |
+| 建筑 | A 字形山林木屋 / A-frame cabin | 5 | 2 |
+| 建筑 | 港口八角灯塔 / Harbor lighthouse | 13 | 2 |
+| 建筑 | 山顶圆顶天文台 / Hilltop observatory | 9 | 3 |
+| 建筑 | 转角咖啡亭 / Corner coffee kiosk | 12 | 2 |
+| 建筑 | 滨水海洋馆 / Waterfront aquarium | 25 | 4 |
+| 物品 | 双摇杆掌机 / Twin-stick handheld console | 28 | 3 |
+| 物品 | 无线头戴式耳机 / Wireless over-ear headphones | 52 | 4 |
+| 物品 | 扫地机器人与充电座 / Robot vacuum with dock | 24 | 3 |
+| 物品 | 运动智能手表 / Sport smartwatch | 18 | 2 |
+| 物品 | 复古旁轴相机 / Vintage rangefinder camera | 27 | 2 |
+| 物品 | 复古双反相机 / Vintage twin-lens reflex camera | 44 | 3 |
+| 物品 | 手提收音机 / Portable radio | 24 | 3 |
+| 物品 | 胡桃木黑胶唱机 / Walnut vinyl turntable | 45 | 3 |
+| 物品 | 双盘电影放映机 / Twin-reel film projector | 19 | 2 |
+| 物品 | 手摇咖啡磨 / Hand-crank coffee grinder | 47 | 3 |
+| 物品 | 六角桌灯 / Hexagonal table lantern | 7 | 2 |
+| 物品 | 迷你抓物机 / Mini claw machine | 40 | 4 |
+| 物品 | 折返弹珠塔 / Switchback marble tower | 42 | 3 |
+| 物品 | 桌面行星仪 / Desk orrery | 80 | 2 |
+| 物品 | 桌面 3D 打印机 / Desktop 3D printer | 49 | 4 |
+
+火星旋翼探测器的光伏板撑座可采用一片或两片的展开方案。零件数和裁切页数以下载的 PDF 为准。
+
+The Mars scout's solar-panel pedestal can unfold as one or two pieces. Use the part and sheet counts in the downloaded PDF.
+
+精细物品的纸片数包含接缝连接条。双反的两枚镜片与腰平取景罩内壁各自成形，收音机的扬声器、刻度窗与旋钮分开剪折。CR400、小田急 GSE、Haruka 和 Rapi:t 的精细版每节车有四张独立双轮侧片，沿根部折线贴合下裙。两厢车与皮卡的四个独立轮组按 FL、FR、RL、RR 与底架配对。
+
+Piece counts for detailed objects include joining strips. The twin-lens camera has separate lens wells and an inner finder hood. The radio's speaker, frequency window and dials are separate pieces. Each detailed CR400, GSE, Haruka and Rapi:t car has four twin-wheel panels that fold onto the lower skirt. The hatchback and pickup have four independent wheel units identified by matching FL, FR, RL and RR labels on the chassis.
+
+科考船长 242 毫米，船尾 A 形吊架分别剪折两根斜臂与横梁。邮轮长 252 毫米，四艘救生艇按 B1 至 B4 安装在外走道旁。按实际大小打印，每个部件的定位标记与三维贴合面对应。
+
+The research vessel is 242 mm long. Its A-frame crane has two angled legs and a separate crossbeam. The cruise liner is 252 mm long, with four lifeboats labelled B1 to B4 along the promenade. Print at actual size and match the installation guides to the mating surfaces.
+
+建筑的外挑屋檐、窗洞、门廊和灯室外廊各自成形。夜鳐的肩罩、曙光的对接舱和极光的分段观景弧也各有独立裁切件。
+
+Building eaves, recessed windows, porches and the lantern gallery are formed in paper. The Night Manta shoulder recesses, Dawn docking module and Aurora observation arc each have their own cut pieces.
+
+折返弹珠塔的装配页标出投珠口、两处折返和接珠盘。桌面行星仪的每颗球由十二张纵向球瓣围合，再贴到两翼托座上。三根纸臂各有独立转套，从长到短套入同一根纸轴。
+
+The marble tower’s guide marks its inlet, two turns and catch tray. Join twelve longitudinal gores for each orrery globe and fit it to its folded cradle. Stack the arm sleeves on the common spindle from the longest arm to the shortest.
+
+双助推器火箭的侧筒分别剪折。空间站用通长镂空桁架连接八片太阳翼与四片浅色散热翼，节点舱前后与左右各接独立舱段。火箭、卫星、望远镜、放映机和智能手表直接靠本体摆放。扫地机的独立充电座与机尾平面对接。
+
+Fold the rocket's two boosters separately. The station's open truss carries eight solar wings and four pale radiators, with modules attached to the front, rear and both sides of the node. The rockets, satellite, telescope, projector and smartwatch rest on their own structure. The freestanding vacuum charger meets the flat rear face of the robot.
+
 ## 新模型接入 / Adding models
 
 - 在模型清单中提供中英文名称、描述、类别和难度。筛选类别从清单生成，未知类别仍会显示原始名称；可在 `catalog.ts` 添加显示译名。Supply names, descriptions, category and difficulty. Category filters are generated from the manifest; unknown categories remain visible and can receive translated labels in `catalog.ts`.
+- 添加内置模型或调整默认涂装后，从本地 Vite 服务生成两档 WebP 缩略图。安装 Python Playwright 和 Chromium 后运行 `python3 scripts/generate-model-thumbnails.py`，可传 `--url` 指定开发地址、`--model` 指定单个模型 ID。未生成预览的模型会用浏览器渲染。Regenerate both WebP sizes after adding a built-in model or changing its default livery. Run `python3 scripts/generate-model-thumbnails.py` against the local Vite server with Playwright and Chromium installed. Use `--url` to change the dev server address or `--model` for a single model ID. Models without a prebuilt preview render in the browser.
 - 按模型 ID 绑定预设。没有涂装的导入模型从素色开始。Bind presets by model ID. Imported models without liveries start with plain colors.
 - 独立涂装文件的非空 `targetConsistIds` 优先于类别；只有未绑定具体模型时才按类别或 `all` 匹配。重复导入同 ID 涂装替换原条目。An explicit non-empty `targetConsistIds` list takes precedence over category matching. Category or `all` applies only without explicit bindings. Importing the same livery ID replaces its previous entry.
 - 模型几何仍需遵守[展开约束](geometry-pipeline.md)，并通过 `npm test`。搜索列表可扩展不代表任意模型都已具备专属涂装绘制器。Geometry must satisfy the [pipeline contracts](geometry-pipeline.md) and `npm test`. An extensible library does not imply that every future model already has a dedicated artwork renderer.
-- `aircraft` 分类用于飞机；道路车型使用 `vehicle`。独立几何和涂装放在运输模型模块。`assemblySteps: [{ text, textEn }]` 可提供双语专属步骤，指南和 PDF 使用同一数据，资源包保留它。Use `aircraft` for planes and `vehicle` for road vehicles. Keep their geometry and artwork in transport modules. Optional bilingual `assemblySteps` drive the guide and appended PDF sheet and survive package exchange.
+- 扩展模型的几何按类别注册于 `core/schema/models/collections.ts`，分面图案按模型 ID 绑定于 `texture/collectionLivery.ts`。3D、展开图与 PDF 共用同一分面贴图。Optional bilingual `assemblySteps: [{ text, textEn }]` drive the guide and appended PDF sheet and survive package exchange.

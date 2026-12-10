@@ -31,26 +31,68 @@ export function boxPart(id:string,name:string,x0:number,x1:number,y0:number,y1:n
   return footprintSolid(id,name,[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],y0,y1,slot)
 }
 
+export const ROAD_WHEEL_SIZE = {
+  diameter: 20,
+  width: 8,
+  treadLength: 20 * Math.tan(Math.PI / 8),
+  pad: 7
+} as const
+
 /** Eight-sided tyre with a flat ground-contact tread and two real closing discs. */
 export function wheelPart(label:string,sign:number,inner:number,cz:number):SchemaPart {
-  const radius=10/Math.cos(Math.PI/8),x0=sign*inner,x1=sign*(inner+8)
-  const ring=(x:number):Vertex[]=>Array.from({length:8},(_,i)=>{const a=Math.PI/8+i*Math.PI/4;return [x,10+radius*Math.cos(a),cz+radius*Math.sin(a)]})
-  const innerRing=ring(x0),outerRing=ring(x1),faces:SchemaFace[]=[]
-  faces.push(mappedPanel('inner',`wheel_inner_${label}`,sign>0?[...innerRing].reverse():innerRing),mappedPanel('outer','wheel_hub',sign>0?outerRing:[...outerRing].reverse()))
-  const iv=faces[0].vertices3D
-  faces[0]=panel('inner',`wheel_inner_${label}`,iv,iv.map(([,y,z])=>[1-(.5+sign*(z-cz)/20),y/20]))
-  for(let i=0;i<8;i++){const j=(i+1)%8;faces.push(mappedPanel(`tread-${i}`,'wheel_tread',sign>0?[innerRing[i],innerRing[j],outerRing[j],outerRing[i]]:[innerRing[j],innerRing[i],outerRing[i],outerRing[j]]))}
-  return {id:`wheel-${label}`,name:`车轮 ${label.toUpperCase()} / Wheel ${label.toUpperCase()}`,faces,unfoldRegions:[{id:'belt',name:'胎面 / Tread belt',faces:faces.filter(f=>f.id.startsWith('tread')).map(f=>({faceId:f.id}))},{id:'inner',name:'内轮片 / Inner disc',faces:[{faceId:'inner'}]},{id:'outer',name:'外轮片 / Outer disc',faces:[{faceId:'outer'}]}]}
+  const { diameter, width } = ROAD_WHEEL_SIZE
+  const center = diameter / 2
+  const radius = center / Math.cos(Math.PI / 8)
+  const ring = (x: number): Vertex[] => Array.from({ length: 8 }, (_, i) => {
+    const a = Math.PI / 8 + i * Math.PI / 4
+    return [x, center + radius * Math.cos(a), cz + radius * Math.sin(a)]
+  })
+  const innerRing = ring(sign * inner)
+  const outerRing = ring(sign * (inner + width))
+  const inside = sign > 0 ? [...innerRing].reverse() : innerRing
+  const outside = sign > 0 ? outerRing : [...outerRing].reverse()
+  const innerDisc = panel('inner', `wheel_inner_${label}`, inside,
+    inside.map(([, y, z]) => [.5 - sign * (z - cz) / diameter, y / diameter]))
+  const outerDisc = mappedPanel('outer', 'wheel_hub', outside)
+  outerDisc.uvCoords = outside.map(([, y, z]) => [.5 - sign * (z - cz) / diameter, y / diameter])
+
+  const treads = innerRing.map((vertex, i) => {
+    const j = (i + 1) % innerRing.length
+    const corners = sign > 0
+      ? [vertex, innerRing[j], outerRing[j], outerRing[i]]
+      : [innerRing[j], vertex, outerRing[i], outerRing[j]]
+    const face = mappedPanel(`tread-${i}`, 'wheel_tread_axial', corners)
+    // U crosses the tyre from its inner edge to its outer shoulder on every facet.
+    face.uvCoords = [[0, 1], [0, 0], [1, 0], [1, 1]]
+    return face
+  })
+  const code = label.toUpperCase()
+  return {
+    id: `wheel-${label}`, name: `车轮 ${code} / Wheel ${code}`, faces: [innerDisc, outerDisc, ...treads],
+    unfoldRegions: [
+      { id: 'belt', name: `${code} 轮胎围带 / Tyre belt`, faces: treads.map(face => ({ faceId: face.id })) },
+      { id: 'inner', name: `${code} 安装内轮片 / Inner mounting disc`, faces: [{ faceId: 'inner' }] },
+      { id: 'outer', name: `${code} 外轮盘 / Outer wheel disc`, faces: [{ faceId: 'outer' }] }
+    ]
+  }
 }
 export function underframe(id:string,half:number,mount:number,centres:number[],length:number):SchemaPart {
+  const { pad } = ROAD_WHEEL_SIZE
+  const halfPad = pad / 2
+  const groundClearance = 6
   const right:[number,number][]=[[half,-length]]
-  for(const z of [...centres].sort((a,b)=>a-b))right.push([half,z-3.5],[mount,z-3.5],[mount,z+3.5],[half,z+3.5])
+  for(const z of [...centres].sort((a,b)=>a-b))right.push([half,z-halfPad],[mount,z-halfPad],[mount,z+halfPad],[half,z+halfPad])
   right.push([half,length])
   const foot=[...right,...[...right].reverse().map(([x,z])=>[-x,z] as [number,number])]
-  const result=footprintSolid(id,'离地底架 / Raised underframe',foot,6,13)
-  for(const face of result.faces) {
-    const vs=face.vertices3D,x=vs[0][0],zs=vs.map(p=>p[2])
-    if(vs.every(p=>p[0]===x)&&Math.abs(x)===mount){const z=(Math.min(...zs)+Math.max(...zs))/2;face.slotName=`wheel_mount_${z>0?'f':'r'}${x<0?'l':'r'}`}
+  const result=footprintSolid(id,'离地底架 / Raised underframe',foot,groundClearance,groundClearance+pad)
+  for (const face of result.faces) {
+    const vertices = face.vertices3D
+    const x = vertices[0][0]
+    if (!vertices.every(p => p[0] === x) || Math.abs(x) !== mount) continue
+    const zs = vertices.map(p => p[2])
+    const centerZ = (Math.min(...zs) + Math.max(...zs)) / 2
+    face.slotName = `wheel_mount_${centerZ > 0 ? 'f' : 'r'}${x < 0 ? 'l' : 'r'}`
+    face.uvCoords = vertices.map(([, y, z]) => [.5 - Math.sign(x) * (z - centerZ) / pad, (y - groundClearance) / pad])
   }
   return result
 }

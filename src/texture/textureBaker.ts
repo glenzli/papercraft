@@ -1,4 +1,9 @@
 import { bakeTransportLivery, jointLivery } from './transportLivery'
+import { bakeCollectionLivery } from './collectionLivery'
+import { addTrainBogieArtwork } from './trainBogieArtwork'
+import { bakeBusWheelArt, bakeD51DriverArt, drawBusWheelLocators } from './transitWheelArtwork'
+import { BUS_WHEEL_FACE_SLOT, busWheelLayout } from '../core/schema/models/transport/busWheelReliefs'
+import { D51_DRIVER_FACE_SLOT } from '../core/schema/models/pro/d51DriverReliefs'
 // 纹理烘焙器 (支持通勤电车、新干线高速、大正复古蒸汽全车型真实拟真贴图)
 import * as THREE from 'three'
 import { bakeProfessionalTrainLivery } from './professionalTrainLivery'
@@ -8,6 +13,7 @@ export interface BakeOptions {
   theme: TextureTheme
   category?: 'commuter' | 'shinkansen' | 'steam' | 'custom' | string
   consistId?: string
+  surfaceSlots?: ReadonlySet<string>
   carType?: 'head' | 'middle' | 'tail'
   customColors?: {
     primary: string
@@ -23,43 +29,36 @@ export class TextureBaker {
   private texture: THREE.CanvasTexture | null = null
   private slotCanvases: Map<string, HTMLCanvasElement> = new Map()
   private dataUrls = new WeakMap<HTMLCanvasElement, string>()
+  private pendingArtwork: Promise<boolean> | null = null
   private static kittyImage: HTMLImageElement | null = null
-  private static kittyImageLoading: boolean = false
+  private static kittyImageRequest: Promise<boolean> | false | null = null
 
-  constructor(_resolution = 1024) {
-    if (typeof window !== 'undefined' && !TextureBaker.kittyImage && !TextureBaker.kittyImageLoading) {
-      TextureBaker.kittyImageLoading = true
-      const img = new Image()
-      img.src = '/textures/hello_kitty_haruka.png'
-      img.onload = () => {
-        TextureBaker.kittyImage = img
-        TextureBaker.kittyImageLoading = false
-      }
-      img.onerror = () => {
-        TextureBaker.kittyImageLoading = false
-      }
-      TextureBaker.kittyImage = img
-    }
-  }
+  constructor(_resolution = 1024) {}
 
   private getKittyImage(): HTMLImageElement | null {
-    if (typeof window === 'undefined') return null
-    if (!TextureBaker.kittyImage && !TextureBaker.kittyImageLoading) {
-      TextureBaker.kittyImageLoading = true
-      const img = new Image()
-      img.src = '/textures/hello_kitty_haruka.png'
-      img.onload = () => {
-        TextureBaker.kittyImage = img
-        TextureBaker.kittyImageLoading = false
-      }
-      img.onerror = () => {
-        TextureBaker.kittyImageLoading = false
-      }
-      TextureBaker.kittyImage = img
+    if (TextureBaker.kittyImage) return TextureBaker.kittyImage
+    if (typeof Image === 'undefined' || TextureBaker.kittyImageRequest === false) return null
+    if (!TextureBaker.kittyImageRequest) {
+      TextureBaker.kittyImageRequest = new Promise(resolve => {
+        const image = new Image()
+        image.onload = () => {
+          TextureBaker.kittyImage = image
+          resolve(true)
+        }
+        image.onerror = () => {
+          TextureBaker.kittyImageRequest = false
+          resolve(false)
+        }
+        image.src = '/textures/hello_kitty_haruka.png'
+      })
     }
-    return TextureBaker.kittyImage && TextureBaker.kittyImage.complete && TextureBaker.kittyImage.naturalWidth > 0
-      ? TextureBaker.kittyImage
-      : null
+    this.pendingArtwork = TextureBaker.kittyImageRequest
+    return null
+  }
+
+  /** Resolves true when the last bake can replace its fallback with the bitmap. */
+  public getPendingArtwork(): Promise<boolean> | null {
+    return this.pendingArtwork
   }
 
   public getTexture(): THREE.CanvasTexture {
@@ -105,10 +104,16 @@ export class TextureBaker {
    * 烘焙所有分面的独立高分辨率贴图 (自适应车型、车头、车厢、煤水车)
    */
   public bake(options: BakeOptions): void {
+    this.pendingArtwork = null
     this.slotCanvases.clear()
     this.dataUrls = new WeakMap()
     this.texture?.dispose()
     this.texture = null
+    const collection = bakeCollectionLivery(options)
+    if (collection) {
+      this.slotCanvases = collection
+      return
+    }
     const transport=bakeTransportLivery(options)
     if(transport){this.slotCanvases=transport;return}
     const professional = bakeProfessionalTrainLivery(options, {
@@ -118,7 +123,11 @@ export class TextureBaker {
       },
       front: (ctx,w,h) => this.drawHarukaFrontNoseSakura(ctx,w,h)
     })
-    if (professional) { this.slotCanvases = professional; return }
+    if (professional) {
+      addTrainBogieArtwork(professional, options.consistId, options.surfaceSlots)
+      this.slotCanvases = professional
+      return
+    }
     const { theme, category = 'commuter', consistId, carType = 'head', customColors, customText, useCustomColors } = options
 
     const primaryColor = useCustomColors && customColors ? customColors.primary : theme.colors.primary
@@ -127,6 +136,8 @@ export class TextureBaker {
     const roofColor = useCustomColors && customColors ? customColors.roof : theme.colors.roof
     const windowColor = theme.colors.window
     const frameColor = theme.colors.frame
+    const hasBusWheelReliefs = options.surfaceSlots?.has(BUS_WHEEL_FACE_SLOT) ?? false
+    const hasD51DriverReliefs = options.surfaceSlots?.has(D51_DRIVER_FACE_SLOT) ?? false
 
     const params = {
       primaryColor,
@@ -139,7 +150,9 @@ export class TextureBaker {
       category,
       consistId,
       carType,
-      customText
+      customText,
+      hasBusWheelReliefs,
+      hasD51DriverReliefs
     }
 
     // 1. 3D 专用横向贴图 (为 head / middle / middle_1 / middle_2 / tail 生成独立真实分面贴图)
@@ -207,6 +220,13 @@ export class TextureBaker {
     this.slotCanvases.set('bellows', bellowsCanvas2D)
     this.slotCanvases.set('bellows_3d', bellowsCanvas3D)
     jointLivery().forEach((canvas,slot)=>this.slotCanvases.set(slot,canvas))
+    addTrainBogieArtwork(this.slotCanvases, consistId, options.surfaceSlots)
+    if (hasBusWheelReliefs) {
+      bakeBusWheelArt().forEach((canvas, slot) => this.slotCanvases.set(slot, canvas))
+    }
+    if (hasD51DriverReliefs) {
+      bakeD51DriverArt(accentColor).forEach((canvas, slot) => this.slotCanvases.set(slot, canvas))
+    }
   }
 
   /**
@@ -390,6 +410,7 @@ export class TextureBaker {
     const style = this.resolveLiveryStyle(theme, category, consistId)
 
     const isMiddle = params.carType === 'middle'
+    const busWheels = params.hasBusWheelReliefs ? busWheelLayout(consistId, params.carType === 'tail') : undefined
 
     // ==========================================
     // 0.45 经典双层客车系列 (Double-Decker Bus - 真实双层完整排窗)
@@ -443,6 +464,7 @@ export class TextureBaker {
 
       // 3 轴重载底盘轮对 (前转向轮 + 后部双驱动轴轮)
       const drawWheel = (cx: number) => {
+        if (busWheels) return
         const cy = h * 0.91
         ctx.fillStyle = '#09090b'
         ctx.beginPath()
@@ -471,6 +493,7 @@ export class TextureBaker {
       drawWheel(w * 0.18) // 前转向轴
       drawWheel(w * 0.76) // 中驱动轴
       drawWheel(w * 0.88) // 后从动轴
+      if (busWheels) drawBusWheelLocators(ctx, busWheels, w, h, isLeft)
 
       // ==========================================
       // 🌟 2 楼整排客窗 (Upper Deck: Y=0.08..0.38, 7 扇贯通全景大窗，与车头/车尾高度精准对齐)
@@ -809,6 +832,7 @@ export class TextureBaker {
       const ry = (physR / physH) * h
 
       const drawWheel = (cx: number) => {
+        if (busWheels) return
         const cy = h * 0.90
 
         // 轮拱黑色内衬凹槽 (物理正圆轮罩)
@@ -883,6 +907,7 @@ export class TextureBaker {
         drawWheel(w * 0.22) // 前轮
         drawWheel(w * 0.78) // 后轮
       }
+      if (busWheels) drawBusWheelLocators(ctx, busWheels, w, h, isLeft)
 
       // 3. 门窗系统
       const winTop = h * 0.12
@@ -2204,30 +2229,33 @@ export class TextureBaker {
       ctx.fillStyle = '#0f172a'
       ctx.fillRect(0, h * 0.80, w, h * 0.20)
 
-      const wheelY = h * 0.88
-      const wheelR = h * 0.14
-      const wheelPositions = [0.12, 0.32, 0.52]
+      // Older steam packages still use the painted wheels and motion gear.
+      if (!params.hasD51DriverReliefs || params.carType !== 'head') {
+        const wheelY = h * 0.88
+        const wheelR = h * 0.14
+        const wheelPositions = [0.12, 0.32, 0.52]
 
-      for (const wp of wheelPositions) {
-        const wx = w * wp
-        ctx.beginPath()
-        ctx.arc(wx, wheelY, wheelR, 0, Math.PI * 2)
-        ctx.fillStyle = '#09090b'
-        ctx.fill()
-        ctx.lineWidth = 3
-        ctx.strokeStyle = secondaryColor
-        ctx.stroke()
+        for (const wp of wheelPositions) {
+          const wx = w * wp
+          ctx.beginPath()
+          ctx.arc(wx, wheelY, wheelR, 0, Math.PI * 2)
+          ctx.fillStyle = '#09090b'
+          ctx.fill()
+          ctx.lineWidth = 3
+          ctx.strokeStyle = secondaryColor
+          ctx.stroke()
 
-        // 轮心与平衡块
-        ctx.beginPath()
-        ctx.arc(wx, wheelY, wheelR * 0.35, 0, Math.PI * 2)
-        ctx.fillStyle = accentColor
-        ctx.fill()
+          // 轮心与平衡块
+          ctx.beginPath()
+          ctx.arc(wx, wheelY, wheelR * 0.35, 0, Math.PI * 2)
+          ctx.fillStyle = accentColor
+          ctx.fill()
+        }
+
+        // 银色蒸汽传动连杆
+        ctx.fillStyle = '#e2e8f0'
+        ctx.fillRect(w * 0.08, wheelY - 4, w * 0.52, 8)
       }
-
-      // 银色蒸汽传动连杆
-      ctx.fillStyle = '#e2e8f0'
-      ctx.fillRect(w * 0.08, wheelY - 4, w * 0.52, 8)
 
     // ==========================================
     // 3. 通勤电车系列 (Commuter)
@@ -5501,29 +5529,6 @@ export class TextureBaker {
       ctx.lineTo(w * 0.85, y)
       ctx.stroke()
     }
-
-    // 1. 前后端物理连接插槽 (精准 9mm 开口宽度，与 18mm 工字扣头形成 4.5mm 单侧卡位防脱)
-    const drawCouplerSlot = (slotY: number) => {
-      // ✂ 裁切暗槽实线 (w * 0.38 至 w * 0.62，相当于 9.1mm 开槽)
-      ctx.strokeStyle = '#dc2626'
-      ctx.lineWidth = 2.5
-      ctx.beginPath()
-      ctx.moveTo(w * 0.38, slotY)
-      ctx.lineTo(w * 0.62, slotY)
-      ctx.stroke()
-
-      // 插槽端部垂直限位标线
-      ctx.lineWidth = 1.5
-      ctx.beginPath()
-      ctx.moveTo(w * 0.38, slotY - 4)
-      ctx.lineTo(w * 0.38, slotY + 4)
-      ctx.moveTo(w * 0.62, slotY - 4)
-      ctx.lineTo(w * 0.62, slotY + 4)
-      ctx.stroke()
-    }
-
-    drawCouplerSlot(h * 0.05)
-    drawCouplerSlot(h * 0.95)
 
     return canvas
   }

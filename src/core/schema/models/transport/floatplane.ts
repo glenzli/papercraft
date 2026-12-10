@@ -17,11 +17,11 @@ function floatStrut(sign:number,z:number):SchemaPart {
 const floats=[-1,1].map(sign=>{const p=profilePrism(`float-${sign<0?'left':'right'}`,'浮筒 / Pontoon',7,[[-60,2],[-50,0],[40,0],[55,2],[55,8],[-60,8]],['float_bottom','float_bottom','float_nose','float_nose','float_roof','float_tail']);return {...p,faces:p.faces.map(f=>({...f,slotName:f.slotName.startsWith('side')?'float_side':f.slotName,vertices3D:f.vertices3D.map(([x,y,z])=>[x+sign*20,y,z] as [number,number,number])}))}})
 export const floatplaneSchema:PapercraftModelSchema={
   ...travelPlaneSchema,id:'twin-float-seaplane',name:'双浮筒水上飞机',nameEn:'Twin-float seaplane',difficulty:'hard',recommendedAge:'14+',estimatedTime:'90–120 分钟',
-  description:'升高的旅行机身、双实体浮筒与四根斜支撑，带长双叶螺旋桨。',descriptionEn:'Raised touring fuselage with two real pontoons, four diagonal struts and a long two-blade propeller.',dimensions:{length:166,width:150,height:67},
+  description:'收窄发动机罩与立体桨帽下方有四根斜支撑和双实体浮筒。',descriptionEn:'A tapered cowling and separate spinner sit above diagonal struts and twin solid pontoons.',dimensions:{...travelPlaneSchema.dimensions,height:67},
   parts:[...travelPlaneSchema.parts.map(p=>translated(p,17)),...floats,...[-1,1].flatMap(sign=>[-20,20].map(z=>floatStrut(sign,z)))],
   assemblySteps:[
     ...travelPlaneSchema.assemblySteps!.slice(0,3),
-    {text:'分别闭合两个浮筒，平底朝下、翘头朝车头 +Z。四根斜支撑下端 5×6 mm 面粘浮筒顶，上端同尺寸面贴机腹平底：前后距中心各 20 mm，左右距中心各 3 mm。先试合再粘接，保持双筒平行。',textEn:'Close both pontoons with flat bottoms down and raised bows forward (+Z). Glue each strut’s 5×6 mm bottom to a pontoon roof, and its matching top to the flat belly: 20 mm fore/aft and 3 mm left/right of centre. Dry-fit and keep pontoons parallel.'},
+    {text:'分别闭合两个浮筒，平底朝下、翘头朝机头。四根斜支撑下端 5×6 mm 面粘浮筒顶，上端同尺寸面贴机腹平底：前后距中心各 20 mm，左右距中心各 3 mm。先试合再粘接，保持双筒平行。',textEn:'Close both pontoons with flat bottoms down and raised bows forward. Glue each strut’s 5×6 mm bottom to a pontoon roof, and its matching top to the flat belly: 20 mm fore/aft and 3 mm left/right of centre. Dry-fit and keep pontoons parallel.'},
     {text:'此纸模供桌面展示，不防水、不保证漂浮，也不能飞行。使用 200–220 g/m² 纸，翼面和支撑胶合强度需要实物试装。',textEn:'This desktop display model is not waterproof or certified to float, and cannot fly. Use 200–220 gsm stock; test wing and strut strength in a physical build.'}
   ]
 }
