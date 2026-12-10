@@ -17,11 +17,16 @@ import {
 } from './core/models/consistManager'
 import { modelRepository, ModelManifestItem } from './core/models/modelRepository'
 import { TrainModelConsist } from './core/schema/consistSchema'
-import confetti from 'canvas-confetti'
 import { Layers, Palette } from 'lucide-react'
 import { useI18n } from './i18n'
 
 const themeKey = 'papercraft_theme_mode'
+
+function celebrate(particleCount: number, spread: number) {
+  void import('canvas-confetti').then(({ default: confetti }) => {
+    return confetti({ particleCount, spread, origin: { y: .6 } })
+  }).catch(() => { /* The import or export has already succeeded. */ })
+}
 
 function savedThemeMode(): 'light' | 'dark' | null {
   try {
@@ -62,7 +67,6 @@ export function App() {
 
   // 5. 纹理烘焙器
   const baker = useMemo(() => new TextureBaker(1024), [])
-  const [bakeTick, setBakeTick] = useState(0)
   const bakeRevision = useRef(0)
 
   // 6. UI 弹窗与导出状态
@@ -129,12 +133,15 @@ export function App() {
     })
     if (customTexture) target.applyCustomTextureCanvases(customTexture)
   }, [currentTheme, currentConsist.category, currentConsist.id, surfaceSlots, customColors, customText, useCustomColors, customTexture])
+  const [lastBake, setLastBake] = useState<{ revision: number; design: typeof bakeDesign }>()
+  const bakeTick = lastBake?.revision ?? 0
+  const artworkReady = lastBake?.design === bakeDesign
 
   useEffect(() => {
     const refresh = () => {
       bakeDesign(baker)
       bakeRevision.current += 1
-      setBakeTick(bakeRevision.current)
+      setLastBake({ revision: bakeRevision.current, design: bakeDesign })
     }
     refresh()
     const artwork = baker.getPendingArtwork()
@@ -167,11 +174,7 @@ export function App() {
 
       resetDraft(res.consist.id)
 
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      })
+      celebrate(100, 70)
     } else {
       alert(t('header.importFailed', { error: res.error || '' }))
     }
@@ -189,12 +192,12 @@ export function App() {
     try {
       const consistDisplayName = isZh ? currentConsist.name : (currentConsist.nameEn || currentConsist.name)
       const revisionAtExport = bakeRevision.current
-      const [{ exportConsistToPdf }, artworkReady] = await Promise.all([
+      const [{ exportConsistToPdf }, pendingArtworkReady] = await Promise.all([
         import('./export/pdfExporter'),
         seamReference ? null : baker.getPendingArtwork()
       ])
       // The shared baker may change while the export module or artwork loads.
-      const needsSnapshot = !seamReference && (artworkReady || revisionAtExport !== bakeRevision.current)
+      const needsSnapshot = !seamReference && (pendingArtworkReady || revisionAtExport !== bakeRevision.current)
       const exportBaker = needsSnapshot ? new TextureBaker(1024) : baker
       if (exportBaker !== baker) bakeDesign(exportBaker)
       await exportConsistToPdf({
@@ -206,11 +209,7 @@ export function App() {
         locale
       })
 
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.6 }
-      })
+      celebrate(120, 80)
     } catch (e) {
       console.error('导出 PDF 失败:', e)
       alert(t('header.exportFailed'))
@@ -242,21 +241,24 @@ export function App() {
       {/* 主工作区 */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* 左/中 视口展示区 */}
-        <div className="flex-1 min-w-0 flex overflow-hidden relative">
-          {viewMode === '3d' && (
-            <div className="w-full h-full">
+        <div className="flex-1 min-w-0 flex flex-col md:flex-row overflow-hidden relative">
+          {viewMode !== '2d' && (
+            <div className={viewMode === 'split'
+              ? `w-full h-1/2 md:w-1/2 md:h-full border-b md:border-b-0 md:border-r ${isLight ? 'border-zinc-200' : 'border-zinc-800'}`
+              : 'w-full h-full'}>
               <Scene3D
                 cars={cars}
                 focusedCarIndex={focusedCarIndex}
                 baker={baker}
                 bakeTick={bakeTick}
+                artworkReady={artworkReady}
                 themeMode={themeMode}
               />
             </div>
           )}
 
-          {viewMode === '2d' && (
-            <div className="w-full h-full">
+          {viewMode !== '3d' && (
+            <div className={viewMode === 'split' ? 'w-full h-1/2 md:w-1/2 md:h-full' : 'w-full h-full'}>
               <NetViewer2D
                 cars={cars}
                 currentPageIndex={current2dPageIndex}
@@ -264,33 +266,10 @@ export function App() {
                 currentCarIndex={focusedCarIndex === -1 ? 0 : focusedCarIndex}
                 onSelectCar={(idx) => setFocusedCarIndex(idx)}
                 baker={baker}
+                bakeTick={bakeTick}
+                artworkReady={artworkReady}
                 themeMode={themeMode}
               />
-            </div>
-          )}
-
-          {viewMode === 'split' && (
-            <div className="w-full h-full flex flex-col md:flex-row">
-              <div className={`w-full h-1/2 md:w-1/2 md:h-full border-b md:border-b-0 md:border-r ${isLight ? 'border-zinc-200' : 'border-zinc-800'}`}>
-                <Scene3D
-                  cars={cars}
-                  focusedCarIndex={focusedCarIndex}
-                  baker={baker}
-                  bakeTick={bakeTick}
-                  themeMode={themeMode}
-                />
-              </div>
-              <div className="w-full h-1/2 md:w-1/2 md:h-full">
-                <NetViewer2D
-                  cars={cars}
-                  currentPageIndex={current2dPageIndex}
-                  onSelectPageIndex={setCurrent2dPageIndex}
-                  currentCarIndex={focusedCarIndex === -1 ? 0 : focusedCarIndex}
-                  onSelectCar={(idx) => setFocusedCarIndex(idx)}
-                  baker={baker}
-                  themeMode={themeMode}
-                />
-              </div>
             </div>
           )}
         </div>

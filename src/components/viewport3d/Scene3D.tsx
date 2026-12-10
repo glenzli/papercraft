@@ -34,6 +34,7 @@ interface Scene3DProps {
   onFocusCarChange?: (idx: number) => void
   baker: TextureBaker
   bakeTick?: number
+  artworkReady?: boolean
   themeMode?: 'light' | 'dark'
 }
 
@@ -42,6 +43,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   focusedCarIndex,
   baker,
   bakeTick = 0,
+  artworkReady = true,
   themeMode = 'dark'
 }) => {
   const { t } = useI18n()
@@ -51,6 +53,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const controlsRef = useRef<OrbitControls | null>(null)
   const trainRootGroupRef = useRef<THREE.Group | null>(null)
+  const requestRenderRef = useRef<(() => void) | null>(null)
 
   const ambientLightRef = useRef<THREE.AmbientLight | null>(null)
   const mainLightRef = useRef<THREE.DirectionalLight | null>(null)
@@ -143,28 +146,39 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     scene.add(trainRootGroup)
     trainRootGroupRef.current = trainRootGroup
 
-    let animId: number
-    const animate = () => {
-      animId = requestAnimationFrame(animate)
+    let frameId: number | null = null
+    const requestRender = () => {
+      if (frameId === null) frameId = requestAnimationFrame(render)
+    }
+    const render = () => {
+      frameId = null
+      // Damping emits a change event while the camera is still moving.
       controls.update()
       renderer.render(scene, camera)
+      if (controls.autoRotate) requestRender()
     }
-    animate()
+    requestRenderRef.current = requestRender
+    controls.addEventListener('change', requestRender)
+    requestRender()
 
     const handleResize = () => {
       if (!containerRef.current) return
       const w = containerRef.current.clientWidth
       const h = containerRef.current.clientHeight
+      if (!w || !h) return
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
+      requestRender()
     }
     const resizeObserver = new ResizeObserver(handleResize)
     resizeObserver.observe(container)
 
     return () => {
-      cancelAnimationFrame(animId)
+      if (frameId !== null) cancelAnimationFrame(frameId)
+      requestRenderRef.current = null
       resizeObserver.disconnect()
+      controls.removeEventListener('change', requestRender)
       controls.dispose()
       disposeTree(scene)
       renderer.dispose()
@@ -187,10 +201,11 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     if (mainLightRef.current) {
       mainLightRef.current.intensity = isLight ? 1.8 : 2.2
     }
+    requestRenderRef.current?.()
   }, [isLight])
 
   useEffect(() => {
-    if (!sceneRef.current || !trainRootGroupRef.current) return
+    if (!artworkReady || !sceneRef.current || !trainRootGroupRef.current) return
 
     const trainRoot = trainRootGroupRef.current
     disposeTree(trainRoot)
@@ -270,13 +285,15 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       controlsRef.current.maxDistance = Math.max(20, distance * 3)
       controlsRef.current.update()
     }
-  }, [cars, focusedCarIndex, baker, bakeTick, isWireframe])
+    requestRenderRef.current?.()
+  }, [cars, focusedCarIndex, baker, bakeTick, artworkReady, isWireframe])
 
   // 自动 360° 旋转展示
   useEffect(() => {
     if (controlsRef.current) {
       controlsRef.current.autoRotate = autoRotate
       controlsRef.current.autoRotateSpeed = 1.6
+      requestRenderRef.current?.()
     }
   }, [autoRotate])
   return (

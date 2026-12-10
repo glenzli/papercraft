@@ -1,6 +1,6 @@
 // Papercraft 标准模型资产与容器规范 (Spec Version: 20260822.1)
 // 支持 1.0 单 JSON 格式向下兼容，与 2.0 现代 ZIP 容器包 (包含多节车厢几何、单体载具形态与数据驱动文字插槽)
-import JSZip from 'jszip'
+import type JSZip from 'jszip'
 import { PapercraftModelSchema } from './papercraftSchema'
 import {
   TrainModelConsist,
@@ -97,7 +97,8 @@ export async function buildPapercraftZipPackage(
   consist: TrainModelConsist,
   bundledThemes: TextureTheme[] = []
 ): Promise<Blob> {
-  const zip = new JSZip()
+  const { default: Zip } = await import('jszip')
+  const zip = new Zip()
   const now = new Date().toISOString()
   const isSingle = consist.assembly?.type === 'single' || (!consist.carDefinitions.middle && !consist.carDefinitions.tail)
 
@@ -192,7 +193,8 @@ export async function parsePapercraftZipPackage(
   error?: string
 }> {
   try {
-    const zip = await JSZip.loadAsync(data)
+    const { default: Zip } = await import('jszip')
+    const zip = await Zip.loadAsync(data)
 
     // 1. 读取 manifest.json
     const manifestFile = zip.file('manifest.json') || zip.file('papercraft.json')

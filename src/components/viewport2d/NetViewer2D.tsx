@@ -1,7 +1,7 @@
 import { getPrintMarks, lineStyle, PRINT_SCALE_BOX, shortPartTitle } from '../../core/paper/printMarks'
 import { AffineTextureProjector } from '../../core/unfolder/AffineTextureProjector'
 // 2D 展开图与工程排版预览器 (双语支持、无顶栏堆叠、右上方浮动微型工具胶囊、大幅放大与平移)
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { ConsistCarItem } from '../../core/models/consistManager'
 import { TextureBaker } from '../../texture/textureBaker'
 import { packConsistToA4Pages, A4_WIDTH_MM, A4_HEIGHT_MM, getTabPolygon, ConsistPageLayout, ConsistPartPlacement } from '../../core/unfoldEngine'
@@ -15,6 +15,8 @@ interface NetViewer2DProps {
   currentCarIndex?: number
   onSelectCar?: (idx: number) => void
   baker: TextureBaker
+  bakeTick: number
+  artworkReady: boolean
   themeMode?: 'light' | 'dark'
 }
 
@@ -25,10 +27,13 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
   currentCarIndex = 0,
   onSelectCar,
   baker,
+  bakeTick,
+  artworkReady,
   themeMode = 'dark'
 }) => {
   const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
+  const artworkRef = useRef<HTMLCanvasElement>(null)
 
   // 缩放与平移状态 (默认大幅放大 2.4x)
   const [scale, setScale] = useState(2.4)
@@ -71,6 +76,30 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
   }, [consistPages.length, currentPageIndex])
 
   const activePage = consistPages[currentPageIndex] || consistPages[0]
+  const artworkDensity = Math.max(1, Math.min(10, Math.ceil(scale * (window.devicePixelRatio || 1))))
+
+  // Project the baked canvases directly. Cut and fold marks stay in the SVG above this layer.
+  useLayoutEffect(() => {
+    const context = artworkRef.current?.getContext('2d')
+    if (!context || !activePage) return
+    context.setTransform(artworkDensity, 0, 0, artworkDensity, 0, 0)
+    context.clearRect(0, 0, A4_WIDTH_MM, A4_HEIGHT_MM)
+    if (!artworkReady) return
+    for (const { part, car, x, y } of activePage.placements) {
+      context.save()
+      context.translate(x, y)
+      for (const { textureSlot, polygon2D, uvCoords } of part.faces) {
+        if (!textureSlot || polygon2D.length !== 3 || uvCoords.length !== 3) continue
+        const source = baker.getSurfaceCanvas(textureSlot, car.carType, car.carIndex)
+        if (source) {
+          const [a, b, c] = polygon2D
+          const [u, v, w] = uvCoords
+          AffineTextureProjector.renderTriangleToCanvas(context, source, a, b, c, u, v, w)
+        }
+      }
+      context.restore()
+    }
+  }, [activePage, artworkDensity, artworkReady, baker, bakeTick, showTextures])
 
   const isLight = themeMode === 'light'
 
@@ -263,10 +292,17 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
           }}
           className="relative bg-white shadow-2xl rounded-sm border border-zinc-300 select-none transition-transform duration-75"
         >
+          {showTextures && <canvas
+            ref={artworkRef}
+            aria-hidden="true"
+            width={A4_WIDTH_MM * artworkDensity}
+            height={A4_HEIGHT_MM * artworkDensity}
+            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          />}
           <svg
             viewBox={`0 0 ${A4_WIDTH_MM} ${A4_HEIGHT_MM}`}
             preserveAspectRatio="xMidYMid meet"
-            className="w-full h-full"
+            className="relative block w-full h-full"
             style={{ shapeRendering: 'geometricPrecision' }}
           >
             <defs>
@@ -308,60 +344,23 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
                     </text>
                   )}
 
-                  {part.faces.map((face: any) => {
-                    const ptsStr = face.polygon2D.map((p: any) => `${p.x},${p.y}`).join(' ')
+                  {part.faces.map(face => {
+                    const tabs = showTabs ? face.glueTabs : []
+                    const guides = face.mountingGuides
+                    if (showTextures && tabs.length === 0 && !guides?.length) return null
+                    return <g key={face.id}>
+                      {!showTextures && (
+                        <polygon points={face.polygon2D.map(p => `${p.x},${p.y}`).join(' ')} fill="#f8fafc" />
+                      )}
 
-                    const slotUrl = baker.getSurfaceDataURL(face.textureSlot, car.carType, car.carIndex)
-                    const affine = face.polygon2D.length === 3 && face.uvCoords.length === 3
-                      ? AffineTextureProjector.computeAffineMatrix(face.polygon2D[0], face.polygon2D[1], face.polygon2D[2], face.uvCoords[0], face.uvCoords[1], face.uvCoords[2], 1, 1)
-                      : null
-                    const transformStr = affine ? `matrix(${affine.a} ${affine.b} ${affine.c} ${affine.d} ${affine.e} ${affine.f})` : undefined
+                      {tabs.map(tab => {
+                        if (!tab || !tab.p1 || !tab.p2) return null
+                        const points = getTabPolygon(tab, part.faces)
+                        if (!points || points.length < 4) return null
+                        return <polygon key={tab.id} points={points.map(p => `${p.x},${p.y}`).join(' ')} fill="url(#tab-stripe)" />
+                      })}
 
-                    return (
-                      <g key={face.id}>
-                        {showTextures && face.textureSlot && slotUrl && affine && (
-                          <>
-                            <defs>
-                              <clipPath id={`clip-${currentPageIndex}-${pIdx}-${face.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`}>
-                                <polygon points={ptsStr} />
-                              </clipPath>
-                            </defs>
-                            <g clipPath={`url(#clip-${currentPageIndex}-${pIdx}-${face.id.replace(/[^a-zA-Z0-9_-]/g, "_")})`}>
-                              <image
-                                href={slotUrl}
-                                x={0}
-                                y={0}
-                                width={1}
-                                height={1}
-                                preserveAspectRatio="none"
-                                transform={transformStr}
-                              />
-                            </g>
-                          </>
-                        )}
-
-                        <polygon
-                          points={ptsStr}
-                          fill={showTextures ? 'none' : '#f8fafc'}
-                          stroke="none"
-                          strokeWidth="0.1"
-                        />
-
-                        {showTabs &&
-                          face.glueTabs.map((tab: any) => {
-                            if (!tab || !tab.p1 || !tab.p2) return null
-                            const tabPts = getTabPolygon(tab, placement.part.faces)
-                            if (!tabPts || tabPts.length < 4) return null
-                            const tabPtsStr = tabPts.map((p: any) => `${p.x},${p.y}`).join(' ')
-                            return (
-                              <g key={tab.id}>
-                                <polygon points={tabPtsStr} fill="url(#tab-stripe)" />
-                              </g>
-                            )
-                          })}
-
-                        {/* 配件安装位指引：极简素雅细虚线框，不遮挡车顶贴图 */}
-                        {face.mountingGuides?.map((guide: any) => (
+                      {guides?.map(guide => (
                           <rect
                             key={guide.id}
                             x={guide.x}
@@ -373,9 +372,8 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
                             strokeWidth="0.25"
                             strokeDasharray="1.5, 1.2"
                           />
-                        ))}
-                      </g>
-                    )
+                      ))}
+                    </g>
                   })}
                   {marks.lines.map((line,i)=>{
                     const style=lineStyle(line.type)
