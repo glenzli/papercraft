@@ -71,4 +71,4 @@ Built with React, TypeScript, Vite, Three.js, and Tailwind CSS. jsPDF generates 
 - [列车精细版装配 / Detailed train assembly](docs/professional-trains.md)
 - [车辆、飞机与铰接公交装配 / Transport assembly](docs/transport-models.md)
 
-MIT License.
+[MIT License](LICENSE).
