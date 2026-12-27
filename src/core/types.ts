@@ -100,18 +100,6 @@ export interface PapercraftModelData {
     height: number // mm
   }
   paperModel?: import('./paper/types').PaperModel
-  // 3D 构造函数或数据生成器
-  create3DParts: () => {
-    id: string
-    name: string
-    meshData: {
-      vertices: number[]
-      indices: number[]
-      uvs: number[]
-      normals?: number[]
-    }
-    explodeOffset: [number, number, number] // 爆炸图位移向量 (归一化或实际比例)
-  }[]
   // 2D 展开数据生成器
   generateUnfoldedParts: () => UnfoldedPart[]
 }

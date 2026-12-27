@@ -8,11 +8,14 @@ import { packConsistToA4Pages, A4_WIDTH_MM, A4_HEIGHT_MM, getTabPolygon, Consist
 import { ZoomIn, ZoomOut, Maximize2, Scissors, Compass, Move } from 'lucide-react'
 import { useI18n } from '../../i18n'
 
+function clampScale(scale: number) {
+  return Math.min(5, Math.max(.25, scale))
+}
+
 interface NetViewer2DProps {
   cars: ConsistCarItem[]
-  currentPageIndex?: number
-  onSelectPageIndex?: (idx: number) => void
-  currentCarIndex?: number
+  currentPageIndex: number
+  onSelectPageIndex: (idx: number) => void
   onSelectCar?: (idx: number) => void
   baker: TextureBaker
   bakeTick: number
@@ -22,9 +25,8 @@ interface NetViewer2DProps {
 
 export const NetViewer2D: React.FC<NetViewer2DProps> = ({
   cars,
-  currentPageIndex: controlledPageIndex,
+  currentPageIndex,
   onSelectPageIndex,
-  currentCarIndex = 0,
   onSelectCar,
   baker,
   bakeTick,
@@ -45,35 +47,14 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
   const [showCreases, setShowCreases] = useState(true)
   const [showTabs, setShowTabs] = useState(true)
   const [showFaceLabels, setShowFaceLabels] = useState(false)
-  const [internalPageIndex, setInternalPageIndex] = useState(0)
-
   const consistPages: ConsistPageLayout[] = packConsistToA4Pages(cars)
-
-  const currentPageIndex = controlledPageIndex !== undefined ? controlledPageIndex : internalPageIndex
-  const setCurrentPageIndex = (valOrFn: number | ((prev: number) => number)) => {
-    const nextVal = typeof valOrFn === 'function' ? valOrFn(currentPageIndex) : valOrFn
-    setInternalPageIndex(nextVal)
-    if (onSelectPageIndex) {
-      onSelectPageIndex(nextVal)
-    }
-  }
-
-  // 当外部切换车厢时，跳转到对应车厢的主体图纸页
-  useEffect(() => {
-    if (controlledPageIndex === undefined) {
-      const targetIdx = consistPages.findIndex((p: ConsistPageLayout) => p.carIndex === currentCarIndex && !p.isAccessoryPage)
-      if (targetIdx !== -1) {
-        setCurrentPageIndex(targetIdx)
-      }
-    }
-  }, [currentCarIndex, controlledPageIndex])
 
   // 当页数变动时，确保当前页码在合法范围内
   useEffect(() => {
     if (currentPageIndex >= consistPages.length) {
-      setCurrentPageIndex(0)
+      onSelectPageIndex(0)
     }
-  }, [consistPages.length, currentPageIndex])
+  }, [consistPages.length, currentPageIndex, onSelectPageIndex])
 
   const activePage = consistPages[currentPageIndex] || consistPages[0]
   const artworkDensity = Math.max(1, Math.min(10, Math.ceil(scale * (window.devicePixelRatio || 1))))
@@ -110,8 +91,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
     const containerH = containerRef.current.clientHeight - 48
     const scaleW = containerW / A4_WIDTH_MM
     const scaleH = containerH / A4_HEIGHT_MM
-    const fitScale = Math.max(.25, Math.min(scaleW, scaleH) * 0.95)
-    setScale(fitScale)
+    setScale(clampScale(Math.min(scaleW, scaleH) * 0.95))
     setPanOffset({ x: 0, y: 0 })
   }
 
@@ -121,11 +101,12 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
     return ()=>observer.disconnect()
   }, [])
 
+  const zoomBy = (factor: number) => setScale(scale => clampScale(scale * factor))
+
   // 鼠标滚轮缩放
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault()
-    const zoomFactor = e.deltaY < 0 ? 1.12 : 0.88
-    setScale(prev => Math.min(5.0, Math.max(0.8, prev * zoomFactor)))
+    zoomBy(e.deltaY < 0 ? 1.12 : 0.88)
   }
 
   // 拖拽平移
@@ -160,7 +141,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
             <button
               onClick={() => {
                 const nextIdx = Math.max(0, currentPageIndex - 1)
-                setCurrentPageIndex(nextIdx)
+                onSelectPageIndex(nextIdx)
                 if (consistPages[nextIdx]?.carIndex !== undefined && onSelectCar) {
                   onSelectCar(consistPages[nextIdx].carIndex!)
                 }
@@ -181,7 +162,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
             <button
               onClick={() => {
                 const nextIdx = Math.min(consistPages.length - 1, currentPageIndex + 1)
-                setCurrentPageIndex(nextIdx)
+                onSelectPageIndex(nextIdx)
                 if (consistPages[nextIdx]?.carIndex !== undefined && onSelectCar) {
                   onSelectCar(consistPages[nextIdx].carIndex!)
                 }
@@ -245,14 +226,14 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
           <div className={`h-3 w-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'} mx-0.5`} />
 
           <button
-            onClick={() => setScale(s => Math.min(5.0, s * 1.2))}
+            onClick={() => zoomBy(1.2)}
             className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800"
             title={t('viewer2D.zoomIn')}
           >
             <ZoomIn className="w-3 h-3" />
           </button>
           <button
-            onClick={() => setScale(s => Math.max(0.8, s / 1.2))}
+            onClick={() => zoomBy(1 / 1.2)}
             className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800"
             title={t('viewer2D.zoomOut')}
           >

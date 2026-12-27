@@ -2,7 +2,6 @@ import { packConsistToA4Pages } from '../unfoldEngine'
 // 动态模型资产仓库与加载器 (Model Repository & Dynamic ZIP/JSON Loader)
 import { TrainModelConsist } from '../schema/consistSchema'
 import {
-  PapercraftPackage,
   validatePapercraftPackage,
   packageToTrainConsist,
   buildPapercraftZipPackage,
@@ -21,15 +20,11 @@ export interface ModelManifestItem {
   difficulty: string
   description?: string
   descriptionEn?: string
-  fileName?: string
   isCustom?: boolean
-  pkg?: PapercraftPackage
-  hasBundledLiveries?: boolean
 }
 
 export class ModelRepository {
   private loadedConsists: Map<string, TrainModelConsist> = new Map()
-  private customPackages: Map<string, PapercraftPackage> = new Map()
   // 动态导入的涂装资产存储 (Key: consistId, Value: TextureTheme[])
   private dynamicLiveries: Map<string, TextureTheme[]> = new Map()
 
@@ -52,8 +47,7 @@ export class ModelRepository {
       difficulty: consist.difficulty,
       description: consist.description,
       descriptionEn: consist.descriptionEn,
-      isCustom: !CONSIST_REGISTRY.includes(consist),
-      hasBundledLiveries: (this.dynamicLiveries.get(consist.id)?.length || 0) > 0
+      isCustom: !CONSIST_REGISTRY.includes(consist)
     }))
   }
 
@@ -143,58 +137,10 @@ export class ModelRepository {
       const consist = packageToTrainConsist(pkg)
       packConsistToA4Pages(buildTrainConsistCars(consist, 1))
       this.loadedConsists.set(consist.id, consist)
-      this.customPackages.set(consist.id, pkg)
 
       return { success: true, consist }
     } catch (e: any) {
       return { success: false, error: `解析失败: ${e.message || '文件格式不正确'}` }
-    }
-  }
-
-  /**
-   * 从 URL 异步加载 .papercraft 资产
-   */
-  public async loadFromUrl(url: string): Promise<{
-    success: boolean
-    consist?: TrainModelConsist
-    bundledThemes?: TextureTheme[]
-    error?: string
-  }> {
-    try {
-      const resp = await fetch(url)
-      if (!resp.ok) {
-        return { success: false, error: `网络请求失败: HTTP ${resp.status}` }
-      }
-
-      const buffer = await resp.arrayBuffer()
-
-      // 优先尝试作为 ZIP 容器包解析
-      const zipRes = await parsePapercraftZipPackage(buffer)
-      if (zipRes.success && zipRes.consist) {
-        const consist = zipRes.consist
-        packConsistToA4Pages(buildTrainConsistCars(consist, 1))
-      this.loadedConsists.set(consist.id, consist)
-        if (zipRes.bundledThemes) {
-          this.registerDynamicLiveries(consist.id, zipRes.bundledThemes)
-        }
-        return { success: true, consist, bundledThemes: zipRes.bundledThemes }
-      }
-
-      // 降级为 JSON
-      const textDecoder = new TextDecoder('utf-8')
-      const text = textDecoder.decode(buffer)
-      const json = JSON.parse(text)
-      const { valid, error, pkg } = validatePapercraftPackage(json)
-      if (!valid || !pkg) {
-        return { success: false, error: error || '文件校验未通过' }
-      }
-
-      const consist = packageToTrainConsist(pkg)
-      packConsistToA4Pages(buildTrainConsistCars(consist, 1))
-      this.loadedConsists.set(consist.id, consist)
-      return { success: true, consist }
-    } catch (e: any) {
-      return { success: false, error: `加载失败: ${e.message}` }
     }
   }
 
