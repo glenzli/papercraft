@@ -1,4 +1,5 @@
 import { BUILDING_CONSISTS } from './buildings'
+import { cutworkSwallow } from './animals/paperSwallow'
 import { waterfrontAquarium } from './buildings/waterfrontAquarium'
 import { OBJECT_CONSISTS } from './objects'
 import { desktopPrinter } from './objects/desktopPrinter'
@@ -10,7 +11,7 @@ import { marsRotorScout } from './transport/expanded/marsRotorScout'
 import { twinPodFreighter } from './transport/expanded/twinPodFreighter'
 
 export const COLLECTION_CONSISTS = [
-  ...[hydrofoilFerry, marsRotorScout, twinPodFreighter, desktopPrinter, waterfrontAquarium]
+  ...[hydrofoilFerry, marsRotorScout, twinPodFreighter, desktopPrinter, waterfrontAquarium, cutworkSwallow]
     .map(schema => singleTransport(schema, `${schema.id}-consist`, `${schema.id}-paper`)),
   ...EXPANDED_TRANSPORT_CONSISTS,
   ...WATERCRAFT_CONSISTS,

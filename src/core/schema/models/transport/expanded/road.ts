@@ -1,5 +1,6 @@
 import type { PapercraftModelSchema } from '../../../papercraftSchema'
 import { profilePrism } from '../paperShapes'
+import { rollWheelArches, underframe, wheelArchProfile, wheelPart } from '../physicalParts'
 import { decoratedBox, fixedWheelPair } from './vehicleParts'
 
 const camperRoof = profilePrism('camper-pop-top', '升顶帆布舱 / Raised pop-top', 17,
@@ -14,9 +15,33 @@ tractorHood.faces[0].slotName = 'tractor_hood_left'
 tractorHood.faces[1].slotName = 'tractor_hood_right'
 
 const wheelAssembly = {
-  text: '每只车轮先围合胎面，再粘外轮片，最后封上带字母的内轮片。轴盒封好后，将两端分别粘到同字母内轮片中心；胎面平边朝下。所有车轮为固定结构。',
-  textEn: 'Close each tyre belt, fit the outer disc, then close with the lettered inner disc. Glue each end of the closed axle cage to the centre of its matching inner disc. Keep each flat tread face down. The wheels are fixed.'
+  text: '先把胎带轻卷成圆，再接好接口，封上内外两张轮片。把轴盒两端粘到同字母的内轮片中心，胎带平边朝下。',
+  textEn: 'Pre-curve the tyre belt, close its seam, and fit both discs. Glue each axle end to its lettered inner disc with the flat tread facing down.'
 }
+
+const archWheelAssembly = {
+  text: '把轮拱围带和胎带轻卷出圆弧。闭合胎带并装内外轮片；底架顶面贴在车壳的平直底面。按 FL、FR、RL、RR 把轮片与底架支臂配对，让轮顶进入轮拱，四轮同时落地。',
+  textEn: 'Pre-curve the arch liners and tyre belts. Close each belt and fit its discs. Glue the underframe to the flat underside and match FL, FR, RL and RR so each tyre sits inside its arch and all four wheels rest level.',
+}
+
+function insetWheels(inner: number, rear: number, front: number) {
+  return ['fl','fr','rl','rr'].map(label=>wheelPart(label,label.endsWith('l')?-1:1,inner,label.startsWith('f')?front:rear,true))
+}
+
+const truckLower = wheelArchProfile(138,[-44,48],-1,14)
+const truckFrame = profilePrism('truck-frame','圆弧轮拱纵梁 / Recessed truck chassis',23,[...truckLower,[68,27],[-70,27]])
+for (const face of truckFrame.faces) face.slotName='truck_frame'
+const truckDeck = truckFrame.faces.at(-2)!
+truckDeck.slotName='truck_frame_top'
+truckDeck.uvCoords=truckDeck.vertices3D.map(([x,,z])=>[(x+23)/46,(z+70)/138])
+rollWheelArches(truckFrame,2)
+
+const camperLower = wheelArchProfile(124,[-40,41],0,14)
+const camperBody = profilePrism('camper-body','带圆弧轮拱的车壳 / Recessed camper shell',21,
+  [...camperLower,[62,33],[51,37],[35,54],[22,60],[-49,60],[-62,46]],
+  [...Array(camperLower.length-1).fill('camper_floor'),'camper_front','camper_hood','camper_windshield','camper_header',
+    'camper_roof','camper_rear_window','camper_rear'])
+rollWheelArches(camperBody,2)
 
 export const boxTruck: PapercraftModelSchema = {
   version: '2.0',
@@ -27,25 +52,22 @@ export const boxTruck: PapercraftModelSchema = {
   difficulty: 'medium',
   recommendedAge: '12+',
   estimatedTime: '60–85 分钟',
-  description: '直立驾驶室、画有卷帘货门的独立货厢，以及四只装在轴盒上的实体纸轮。',
-  descriptionEn: 'Upright cab, separate cargo box with a printed roll-up door, and four paper wheels on axle cages.',
+  description: '直立驾驶室、卷帘货门和四只嵌入圆弧轮拱的纸轮。',
+  descriptionEn: 'Upright cab, a printed roll-up door and four paper tyres set into recessed, rounded arches.',
   dimensions: { length: 138, width: 50, height: 68 },
   parts: [
-    decoratedBox('truck-frame', '纵梁 / Truck frame', [-13,13,14,22,-70,68], 'truck_frame',
-      { top: 'truck_frame_top', bottom: 'truck_frame_bottom' }),
-    profilePrism('truck-cab', '驾驶室 / Cab', 22, [[25,22],[68,22],[68,38],[61,53],[53,57],[25,57]],
+    truckFrame,
+    profilePrism('truck-cab', '驾驶室 / Cab', 22, [[25,27],[68,27],[68,38],[61,53],[53,57],[25,57]],
       ['truck_cab_base','truck_front','truck_windshield','truck_visor','truck_cab_roof','truck_cab_back']),
-    decoratedBox('truck-box', '卷帘货厢 / Roll-door cargo box', [-24,24,22,68,-70,21], 'truck_box',
+    decoratedBox('truck-box', '卷帘货厢 / Roll-door cargo box', [-24,24,27,68,-70,21], 'truck_box',
       { top: 'truck_box_top', bottom: 'truck_box_base', 'wall-0': 'truck_box_doors', 'wall-1': 'truck_box_side', 'wall-3': 'truck_box_side' }),
-    ...fixedWheelPair('f',48,17,20,8),
-    ...fixedWheelPair('r',-44,17,20,8)
+    underframe('truck-underframe',12,17,[-44,48],62,8),
+    ...insetWheels(17,-44,48)
   ],
   assemblySteps: [
     { text: '分别闭合纵梁、驾驶室和货厢。驾驶室底面贴纵梁顶面的 CAB 区，货厢底面贴 BOX 区。卷帘货门朝后，驾驶室和货厢之间留 4 mm。',
       textEn: 'Build frame, cab and cargo box separately. Glue the cab floor over CAB and the cargo floor over BOX. Face the roll door to the rear and leave 4 mm between the cab and box.' },
-    wheelAssembly,
-    { text: '前轴、后轴分别粘在纵梁底面 F 和 R 横带上，再把四个轮胎平边放在桌面上校正。胶干后拿起。',
-      textEn: 'Glue the front and rear axle cages onto F and R under the longitudinal frame. Align all four flat treads on a table before the glue sets.' }
+    archWheelAssembly,
   ]
 }
 
@@ -58,27 +80,21 @@ export const popTopCamper: PapercraftModelSchema = {
   difficulty: 'medium',
   recommendedAge: '12+',
   estimatedTime: '55–80 分钟',
-  description: '斜风挡、高顶帆布舱和侧面露营窗，配独立底架与纸轮。车顶为固定升起状态。',
-  descriptionEn: 'Sloping windshield, raised canvas sleeping roof, camping windows, and a separate wheeled chassis. The roof is fixed open.',
+  description: '斜风挡、高顶帆布舱和带圆弧轮拱的独立底架。车顶固定升起。',
+  descriptionEn: 'Sloping windscreen, fixed raised canvas roof and curved wheel arches with separately fitted tyres.',
   dimensions: { length: 124, width: 48, height: 71 },
   parts: [
-    profilePrism('camper-body', '折面车壳 / Faceted camper shell', 21,
-      [[-62,22],[62,22],[62,33],[51,37],[35,54],[22,60],[-49,60],[-62,46]],
-      ['camper_floor','camper_front','camper_hood','camper_windshield','camper_header',
-        'camper_roof','camper_rear_window','camper_rear']),
+    camperBody,
     camperRoof,
-    decoratedBox('camper-frame', '底架 / Camper frame', [-13,13,14,22,-58,58], 'camper_frame', { bottom: 'camper_frame_bottom' }),
-    ...fixedWheelPair('f',41,17,20,7),
-    ...fixedWheelPair('r',-40,17,20,7)
+    underframe('camper-frame',11,16,[-40,41],56,8),
+    ...insetWheels(16,-40,41)
   ],
   assemblySteps: [
-    { text: '沿折线压折风挡和车顶边角，按接缝号闭合车壳。将底架上表面居中粘到车壳底面，前后各留 4 mm。',
-      textEn: 'Score the windshield and roof corners, then close the camper shell by seam number. Centre the frame on the bottom, leaving 4 mm at each end.' },
+    { text: '沿折线压折风挡和车顶边角，按接缝号闭合车壳。将底架上表面居中粘到车壳底面，前后各留 6 mm。',
+      textEn: 'Score the windshield and roof corners, then close the camper shell by seam number. Centre the frame on the bottom, leaving 6 mm at each end.' },
     { text: '闭合升顶舱，将其整个底面粘到车顶 POP-TOP 区。短斜端朝车头，顶部保持固定升起。',
       textEn: 'Close the pop-top and glue its whole floor to the marked roof pad. Face the short sloped end forward. The roof stays fixed open.' },
-    wheelAssembly,
-    { text: '将两只轴盒粘在底架底面 F、R 横带上，轮胎平边贴桌面对齐。',
-      textEn: 'Glue the two axle cages to F and R under the frame and align their flat treads on a table.' }
+    archWheelAssembly,
   ]
 }
 
@@ -101,8 +117,8 @@ export const farmTractor: PapercraftModelSchema = {
     profilePrism('tractor-cab', '高顶驾驶室 / Tractor cab', 15, [[-40,28],[-6,28],[-6,56],[-12,65],[-35,65],[-40,57]],
       ['tractor_cab_floor','tractor_cab_front','tractor_cab_windshield','tractor_cab_roof','tractor_cab_chamfer','tractor_cab_back']),
     decoratedBox('tractor-exhaust', '排气管 / Exhaust stack', [-3,3,44,59,10,18], 'tractor_exhaust', { top:'tractor_exhaust_top' }),
-    ...fixedWheelPair('f',34,13,20,7),
-    ...fixedWheelPair('r',-30,16,34,11,5)
+    ...fixedWheelPair('f',34,13,20,7,4,true),
+    ...fixedWheelPair('r',-30,16,34,11,5,true)
   ],
   assemblySteps: [
     { text: '闭合阶梯底盘，较低的一段在前。发动机罩贴在底盘顶部 HOOD 区，高顶驾驶室贴 CAB 区。排气管底部粘到发动机罩顶的小方格。',

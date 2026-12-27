@@ -14,10 +14,10 @@ sheet. Print at 100% / Actual size and measure both sides of the 50 × 10 mm cal
 | 救援直升机 / Rescue helicopter | 195 long, 156 rotor span, 64 high | 29 | 3 |
 | 双浮筒水上飞机 / Twin-float seaplane | 165 long, 184 span, 67 high | 44 | 3 |
 
-两厢车与皮卡都有真正的凹轮拱和四个独立八角纸轮。每轮由胎面带、内外两张轮片组成，平底落地，中心距地 10 mm。离地底架最低处为 6 mm，四个一体支臂以 7×7 mm 端面粘对应 FL / FR / RL / RR 内轮片；无旋转轴。轮拱与胎面有几何间隙，皮卡拱顶到顶板保留 4 mm。先试合四轮水平再粘接。货斗真正开放，图案朝内，外侧为白纸背。
+两厢车与皮卡都有真正的凹轮拱和四个独立圆弧纸轮。每轮由无压痕的卷胎带和内外两张轮片组成，平底落地，中心距地 10 mm。离地底架最低处为 6 mm，四个一体支臂以 7×7 mm 端面粘对应 FL / FR / RL / RR 内轮片；无旋转轴。轮拱与胎面有几何间隙，皮卡拱顶到顶板保留 4 mm。先试合四轮水平再粘接。货斗真正开放，图案朝内，外侧为白纸背。
 
-Hatchback and pickup have real recessed wheel arches and four separate octagonal wheels. Each
-wheel has a tread belt and two closing discs, with a flat ground face and centre 10 mm above ground.
+Hatchback and pickup have real recessed wheel arches and four separate paper wheels with rounded treads. Each
+wheel has a continuous unscored tread strip and two closing discs, with a flat ground face and centre 10 mm above ground.
 The integral underframe clears the ground by 6 mm; four arms glue to matching FL / FR / RL / RR
 inner discs through 7×7 mm pads. Wheels are fixed without axles. Arches clear the tyres and the pickup
 retains a 4 mm web above each arch. Dry-fit four-wheel alignment. The open bed prints inside,

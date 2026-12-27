@@ -73,7 +73,7 @@ function grille(ctx: CanvasRenderingContext2D, c: Colors, x: number, y: number, 
 }
 
 function wheelArtwork(slot: string, ctx: CanvasRenderingContext2D, c: Colors, diameter = 20, height = 8): boolean {
-  if (slot === 'wheel_tread') {
+  if (slot === 'wheel_tread' || slot === 'wheel_tread_axial') {
     fill(ctx,c.frame)
     for (const shift of [-.3,0,.3]) {
       shape(ctx,c.window,[[0,shift+.17],[.5,shift+.3],[1,shift+.17],[1,shift+.31],[.5,shift+.44],[0,shift+.31]])
@@ -92,9 +92,9 @@ function wheelArtwork(slot: string, ctx: CanvasRenderingContext2D, c: Colors, di
     disc(ctx,c.window,.5,.5,.36)
     const w=8/diameter, h=height/diameter
     pad(ctx,c,(1-w)/2,(1-h)/2,w,h,slot.slice(-2).toUpperCase())
-  } else if (slot.startsWith('axle_end_') || slot.startsWith('axle_top_')) {
+  } else if (slot.startsWith('axle_end_') || slot.startsWith('axle_top_') || slot.startsWith('wheel_mount_')) {
     pad(ctx,c,.04,.04,.92,.92,slot.slice(slot.lastIndexOf('_')+1).toUpperCase(),.23)
-  } else if (slot === 'expanded_axle') {
+  } else if (slot === 'expanded_axle' || slot === 'frame') {
     fill(ctx,c.frame)
   } else {
     return false

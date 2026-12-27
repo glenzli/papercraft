@@ -8,6 +8,7 @@ export interface TriangleInput {
   name: string
   textureSlot: string
   unfoldRegion?: { id: string; name: string }
+  rollGroup?: string
   vertices: Triple<Point3D>
   uvs: Triple<Point2D>
   layoutHint?: Triple<Point2D>

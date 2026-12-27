@@ -19,6 +19,24 @@ export const COLLECTION_STOCK_LABELS: Partial<Record<string, Label>> = {
   'city-rail-viaduct-consist': blueTransit,
   'city-bus-stop-consist': blueTransit,
   'city-footbridge-consist': blueTransit,
+  'district-commuter-railcar-consist': blueTransit,
+  'district-shuttle-minibus-consist': blueTransit,
+  'district-corner-bookshop-consist': {
+    name: '暖砖与深红', nameEn: 'Warm brick & red',
+    description: '暖砖墙和深红条纹雨檐，橱窗里能看见木色书架。', descriptionEn: 'Warm brick and a striped red canopy over the recessed wooden shelves.',
+  },
+  'district-pocket-park-consist': {
+    name: '初夏树影', nameEn: 'Early summer',
+    description: '低饱和青绿树冠、青灰铺装和木色坐凳。', descriptionEn: 'Muted green crowns above gray-green paving and timber benches.',
+  },
+  'eight-panel-paper-parasol-consist': {
+    name: '杏白朱花', nameEn: 'Apricot white & vermilion',
+    description: '杏白伞面，隔瓣绘朱花，边缘印一道卷水纹。', descriptionEn: 'Apricot paper with vermilion blossoms in alternating panels and wave lines at the hem.',
+  },
+  'cutwork-paper-swallow-consist': {
+    name: '月蓝剪影', nameEn: 'Moon-blue swallow',
+    description: '钴蓝羽背、乳白胸腹和少量赭红喉羽。', descriptionEn: 'Cobalt feathers, a cream breast and a small rust-colored throat patch.',
+  },
 }
 
 // The four street components share a line color so alternate builds still make one district.
@@ -168,5 +186,35 @@ export const COLLECTION_LIVERY_PRESETS: Partial<Record<string, readonly Preset[]
     id: 'city-footbridge-brick-line', name: '赤砖线', nameEn: 'Brick line',
     description: '暖砖色电梯井、陶红桁架和蓝灰窗带。', descriptionEn: 'Warm elevator shafts with a terracotta truss and blue-gray glazing.',
     colors: brickTransit,
+  }],
+  'district-commuter-railcar-consist': [{
+    id: 'district-train-brick-line',name: '赤砖线',nameEn: 'Brick line',
+    description: '陶红腰线和暖白车壳，与赤砖线车站同一套配色。', descriptionEn: 'Terracotta belt and warm-white shell, matched to the Brick line station.',
+    colors: brickTransit,
+  }],
+  'district-shuttle-minibus-consist': [{
+    id: 'district-bus-brick-line',name: '赤砖线',nameEn: 'Brick line',
+    description: '陶红车身识别条、烟蓝侧窗和浅砖色顶盖。', descriptionEn: 'Terracotta route stripes, smoky glazing and a pale brick-toned roof.',
+    colors: brickTransit,
+  }],
+  'district-corner-bookshop-consist': [{
+    id: 'district-bookshop-cobalt',name: '冰灰与钴蓝',nameEn: 'Pale gray & cobalt',
+    description: '冰灰砖墙与钴蓝招牌，黄铜色窗框衬暖色书脊。', descriptionEn: 'Pale gray brick and cobalt signage, with brass-toned window trim over the warm bookshelf.',
+    colors:{primary:'#dce3e9',secondary:'#fff4e0',accent:'#42658d',roof:'#94a7b3',window:'#5e7d94',frame:'#324454'},
+  }],
+  'district-pocket-park-consist': [{
+    id: 'district-park-autumn',name: '金秋树影',nameEn: 'Autumn crowns',
+    description: '秋金色树冠点缀赭叶，换成暖灰铺地与深色花池。', descriptionEn: 'Golden crowns with rust leaf accents, warm stone paving and a dark planter.',
+    colors:{primary:'#d8b585',secondary:'#fbedd2',accent:'#a95c45',roof:'#a99c8e',window:'#bc884f',frame:'#5c5149'},
+  }],
+  'eight-panel-paper-parasol-consist': [{
+    id: 'parasol-indigo-rain',name: '靛蓝雨纹',nameEn: 'Indigo rain',
+    description: '靛蓝伞面让淡金花纹和伞缘的波线更显眼。', descriptionEn: 'Indigo panels bring out the pale gold blossoms and rippling hem.',
+    colors:{primary:'#305a7f',secondary:'#5b7794',accent:'#ecd2a1',roof:'#69788b',window:'#41546f',frame:'#29364e'},
+  }],
+  'cutwork-paper-swallow-consist': [{
+    id: 'swallow-rust-throat',name: '朱喉春燕',nameEn: 'Rust-throated swallow',
+    description: '炭黑羽背衬出朱喉，羽缝沿边有暖灰筋线与淡金色点缀。', descriptionEn: 'Charcoal wings highlight the rust throat, with warm-gray ribs and fine gold accents around the cutouts.',
+    colors:{primary:'#514c5c',secondary:'#fff1dc',accent:'#d47954',roof:'#b8a8ab',window:'#6b7180',frame:'#323642'},
   }],
 }

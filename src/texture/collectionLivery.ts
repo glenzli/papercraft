@@ -2,6 +2,7 @@ import { COLLECTION_CONSISTS } from '../core/schema/models/collections'
 import { ANIMAL_ARTWORK } from './animalArtwork'
 import { BUILDING_ARTWORK } from './buildingArtwork'
 import { COLLECTION_LIVERY_PRESETS, COLLECTION_STOCK_LABELS } from './collectionLiveryPresets'
+import { CITY_VEHICLE_ARTWORK } from './cityVehiclesArtwork'
 import { DESKTOP_PRINTER_ARTWORK } from './desktopPrinterArtwork'
 import { EXPANDED_TRANSPORT_ARTWORK } from './expandedTransportArtwork'
 import { FUTURE_DISPLAY_ARTWORK } from './futureDisplayArtwork'
@@ -13,8 +14,10 @@ import { MARS_ROTOR_SCOUT_ARTWORK } from './marsRotorScoutArtwork'
 import { OBJECT_ARTWORK } from './objectArtwork'
 import { ORBITAL_STRUCTURE_ARTWORK } from './orbitalStructureArtwork'
 import { PAPER_DECOR_ARTWORK } from './paperDecorArtwork'
+import { PAPER_FORMS_ARTWORK } from './paperFormsArtwork'
 import { ROVER_DETAIL_ARTWORK } from './roverDetailArtwork'
 import { SPACE_EXPLORER_ARTWORK } from './spaceExplorerArtwork'
+import { STATION_DISTRICT_ARTWORK } from './stationDistrictArtwork'
 import { SUBSEA_ARTWORK } from './subseaArtwork'
 import { TWIN_POD_FREIGHTER_ARTWORK } from './twinPodFreighterArtwork'
 import { WATERCRAFT_ARTWORK } from './watercraftArtwork'
@@ -42,12 +45,15 @@ const artwork = new Map<string, CollectionArtwork>(Object.entries({
   ...ROVER_DETAIL_ARTWORK,
   ...SPACE_EXPLORER_ARTWORK,
   ...WATERCRAFT_ARTWORK,
+  ...CITY_VEHICLE_ARTWORK,
   ...SUBSEA_ARTWORK,
   ...LARGE_SHIP_ARTWORK,
   ...BUILDING_ARTWORK,
+  ...STATION_DISTRICT_ARTWORK,
   ...OBJECT_ARTWORK,
   ...WHALE_LILY_ARTWORK,
   ...PAPER_DECOR_ARTWORK,
+  ...PAPER_FORMS_ARTWORK,
   ...ANIMAL_ARTWORK,
 }))
 

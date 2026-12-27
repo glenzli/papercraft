@@ -35,6 +35,8 @@ export interface SchemaFace {
   tabs?: SchemaGlueTab[]
   // 顶点索引指定的强制切口；跨面 UV 接缝不自动等于物理切口。
   cutEdges?: [number, number][]
+  /** Adjacent facets in one rolled strip bend continuously without printed scores. */
+  rollGroup?: string
   // 面内部的实体切槽，以 3D 毫米坐标指定，随展开变换。
   cuts3D?: [[number, number, number], [number, number, number]][]
 }

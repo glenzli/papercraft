@@ -7,6 +7,7 @@ import { cityBusStop, cityElevatedStation, cityFootbridge, cityRailViaduct } fro
 import { coffeeKiosk } from './coffeeKiosk'
 import { fanStayFootbridge } from './fanStayFootbridge'
 import { setbackSkyscraper } from './setbackSkyscraper'
+import { districtBookshop, districtPocketPark } from './stationDistrict'
 import { twinCanopyArena } from './twinCanopyArena'
 
 type Profile = [x: number, y: number][]
@@ -367,6 +368,7 @@ const observatory = building({
 
 export const BUILDING_CONSISTS = [
   coffeeKiosk, cottage, barn, cabin, lighthouse, observatory,
-  ...[airportTower,twinCanopyArena,setbackSkyscraper,fanStayFootbridge,archedGlasshouse,cityElevatedStation,cityRailViaduct,cityBusStop,cityFootbridge]
+  ...[airportTower,twinCanopyArena,setbackSkyscraper,fanStayFootbridge,archedGlasshouse,cityElevatedStation,cityRailViaduct,cityBusStop,cityFootbridge,
+    districtBookshop,districtPocketPark]
     .map(schema=>singleTransport(schema,`${schema.id}-consist`,`${schema.id}-paper`)),
 ]

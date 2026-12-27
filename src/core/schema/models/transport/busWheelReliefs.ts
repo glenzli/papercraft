@@ -9,9 +9,6 @@ export const BUS_WHEEL_RADIUS = 8.3
 export const BUS_WHEEL_AXLE_Y = 3.8
 export const BUS_WHEEL_RELIEF = 1.6
 const foldHalfSpan = 4.3
-const wheelTop = BUS_WHEEL_AXLE_Y + Math.sqrt(BUS_WHEEL_RADIUS ** 2 - foldHalfSpan ** 2)
-const padTop = wheelTop - 3.4
-const padBottom = 1.8
 
 export type BusWheelLayout = {
   length: number
@@ -53,19 +50,40 @@ export function busWheelDimensions(layout: BusWheelLayout, bodyTop = layout.body
   }
 }
 
-function wheelRelief(halfWidth: number, sign: -1 | 1, { z, label }: BusWheelLayout['axles'][number]): SchemaPart {
+interface WheelRelief {
+  radius: number
+  axleY: number
+  relief: number
+  hingeHalfWidth: number
+  bridgeDrop: number
+  padBottom: number
+  wheelSlot: string
+  padSlot: string
+  partPrefix: string
+}
+
+const standardWheel: WheelRelief = {
+  radius: BUS_WHEEL_RADIUS, axleY: BUS_WHEEL_AXLE_Y, relief: BUS_WHEEL_RELIEF,
+  hingeHalfWidth: foldHalfSpan, bridgeDrop: 3.4, padBottom: 1.8,
+  wheelSlot: BUS_WHEEL_FACE_SLOT, padSlot: BUS_WHEEL_PAD_SLOT, partPrefix: 'bus-relief',
+}
+
+export function foldedWheelRelief(halfWidth: number, sign: -1 | 1, z: number, label: string, geometry = standardWheel): SchemaPart {
   const partLabel = `${label}${sign < 0 ? 'L' : 'R'}`
   const name = `轮片 ${partLabel} / Wheel ${partLabel}`
+  const {radius,axleY,relief,hingeHalfWidth,bridgeDrop,padBottom,wheelSlot,padSlot,partPrefix}=geometry
   const contactX = sign * halfWidth
-  const rimX = contactX + sign * BUS_WHEEL_RELIEF
-  const z0 = z - foldHalfSpan
-  const z1 = z + foldHalfSpan
-  const start = Math.acos(foldHalfSpan / BUS_WHEEL_RADIUS)
+  const rimX = contactX + sign * relief
+  const z0 = z - hingeHalfWidth
+  const z1 = z + hingeHalfWidth
+  const wheelTop = axleY + Math.sqrt(radius**2-hingeHalfWidth**2)
+  const padTop = wheelTop-bridgeDrop
+  const start = Math.acos(hingeHalfWidth / radius)
   const profile: Vertex[] = Array.from({ length: 19 }, (_, index) => {
     if (index === 0) return [rimX, wheelTop, z1]
     if (index === 18) return [rimX, wheelTop, z0]
     const angle = start - (Math.PI + 2 * start) * index / 18
-    return [rimX, BUS_WHEEL_AXLE_Y + BUS_WHEEL_RADIUS * Math.sin(angle), z + BUS_WHEEL_RADIUS * Math.cos(angle)]
+    return [rimX, axleY + radius * Math.sin(angle), z + radius * Math.cos(angle)]
   })
   // The broad bridge folds down behind the wheel to create relief with two scores.
   const bridge: Vertex[] = [
@@ -81,25 +99,25 @@ function wheelRelief(halfWidth: number, sign: -1 | 1, { z, label }: BusWheelLayo
     bridge.reverse()
     pad.reverse()
   }
-  const wheel = mappedPanel('wheel', BUS_WHEEL_FACE_SLOT, profile, name)
+  const wheel = mappedPanel('wheel', wheelSlot, profile, name)
   wheel.uvCoords = profile.map(([, y, wheelZ]) => [
-    .5 + (wheelZ - z) / (2 * BUS_WHEEL_RADIUS),
-    .5 + (y - BUS_WHEEL_AXLE_Y) / (2 * BUS_WHEEL_RADIUS),
+    .5 + (wheelZ - z) / (2 * radius),
+    .5 + (y - axleY) / (2 * radius),
   ])
   return {
-    id: `bus-relief-${partLabel.toLowerCase()}`, name, isAccessory: true,
+    id: `${partPrefix}-${partLabel.toLowerCase()}`, name, isAccessory: true,
     faces: [
       wheel,
-      mappedPanel('bridge', BUS_WHEEL_PAD_SLOT, bridge, '内折立边 / Relief fold'),
-      mappedPanel('mount', BUS_WHEEL_PAD_SLOT, pad, '背贴翼 / Mounting tab'),
+      mappedPanel('bridge', padSlot, bridge, '内折立边 / Relief fold'),
+      mappedPanel('mount', padSlot, pad, '背贴翼 / Mounting tab'),
     ]
   }
 }
 
 export function busWheelReliefs(layout: BusWheelLayout): SchemaPart[] {
-  return layout.axles.flatMap(axle => [
-    wheelRelief(layout.halfWidth, -1, axle),
-    wheelRelief(layout.halfWidth, 1, axle),
+  return layout.axles.flatMap(({z,label}) => [
+    foldedWheelRelief(layout.halfWidth, -1, z, label),
+    foldedWheelRelief(layout.halfWidth, 1, z, label),
   ])
 }
 

@@ -44,6 +44,8 @@ const structureCutLoops = new Map([
   ['footbridge-fan-1',7], ['footbridge-fan-2',7],
   ['glasshouse-vault',17], ['glasshouse-portal-front',3], ['glasshouse-portal-rear',4],
   ['city-stop-screen',4], ['city-footbridge-rail-R1',7], ['city-footbridge-rail-R2',7],
+  ['district-shop-cutfacade',4], ['district-plaza-tree-T1',3], ['district-plaza-tree-T2',3],
+  ['cutwork-swallow-wing-C1',4], ['cutwork-swallow-wing-C2',4],
 ])
 
 function hasContact(a: PaperTriangle, b: PaperTriangle): boolean {
@@ -103,13 +105,13 @@ function checkAssemblyClearance(surfaces: PaperSurface[]) {
   }
 }
 
-function citySurfaces(id: string, x: number, z: number): PaperSurface[] {
+function citySurfaces(id: string, x: number, z: number, y = 0): PaperSurface[] {
   const consist = COLLECTION_CONSISTS.find(model => model.id === `${id}-consist`)!
   return buildTrainConsistCars(consist,0)[0].modelData.paperModel!.surfaces.map(surface => ({
     ...surface,
     triangles: surface.triangles.map(triangle => ({
       ...triangle,
-      vertices: triangle.vertices.map(vertex => ({x:vertex.x+x,y:vertex.y,z:vertex.z+z})) as PaperTriangle['vertices'],
+      vertices: triangle.vertices.map(vertex => ({x:vertex.x+x,y:vertex.y+y,z:vertex.z+z})) as PaperTriangle['vertices'],
     })),
   }))
 }
@@ -128,6 +130,10 @@ checkAssemblyClearance([
   ...citySurfaces('city-rail-viaduct',0,CITY_TRANSIT.moduleLength),
   ...citySurfaces('city-bus-stop',108,0),
   ...citySurfaces('city-footbridge',108,44),
+  ...citySurfaces('district-commuter-railcar',-11,0,CITY_TRANSIT.railDeckY),
+  ...citySurfaces('district-shuttle-minibus',118.5,-9,CITY_TRANSIT.roadSurfaceY),
+  ...citySurfaces('district-corner-bookshop',183,-31),
+  ...citySurfaces('district-pocket-park',177,98),
 ])
 
 function checkCanopyMounts(surfaces: PaperSurface[]) {
@@ -328,7 +334,8 @@ try {
     const joints = structureJoints[schema.id]
     const ship = extendedWatercraft[schema.id]
     if (ship) checkExtendedWatercraft(schema, ship)
-    if (joints || ship || [LILY_OF_THE_VALLEY_ID,AIRPORT_TOWER_ID,TWIN_CANOPY_ARENA_ID,DETAILED_RESCUE_LAUNCH_ID].includes(schema.id)) {
+    if (joints || ship || [LILY_OF_THE_VALLEY_ID,AIRPORT_TOWER_ID,TWIN_CANOPY_ARENA_ID,DETAILED_RESCUE_LAUNCH_ID,
+      'cutwork-paper-swallow','eight-panel-paper-parasol'].includes(schema.id)) {
       checkAssemblyClearance(paper.surfaces)
     }
     if (joints) for (const [attached,support] of joints) {

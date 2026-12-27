@@ -38,13 +38,15 @@ export const ROAD_WHEEL_SIZE = {
   pad: 7
 } as const
 
-/** Eight-sided tyre with a flat ground-contact tread and two real closing discs. */
-export function wheelPart(label:string,sign:number,inner:number,cz:number):SchemaPart {
+/** A tyre with a ground-contact strip and two closing discs. */
+export function wheelPart(label:string,sign:number,inner:number,cz:number,rolled=false):SchemaPart {
   const { diameter, width } = ROAD_WHEEL_SIZE
+  const sideCount=rolled?12:8
   const center = diameter / 2
-  const radius = center / Math.cos(Math.PI / 8)
-  const ring = (x: number): Vertex[] => Array.from({ length: 8 }, (_, i) => {
-    const a = Math.PI / 8 + i * Math.PI / 4
+  const halfStep=Math.PI/sideCount
+  const radius = center / Math.cos(halfStep)
+  const ring = (x: number): Vertex[] => Array.from({ length: sideCount }, (_, i) => {
+    const a = halfStep + i * 2 * halfStep
     return [x, center + radius * Math.cos(a), cz + radius * Math.sin(a)]
   })
   const innerRing = ring(sign * inner)
@@ -62,6 +64,7 @@ export function wheelPart(label:string,sign:number,inner:number,cz:number):Schem
       ? [vertex, innerRing[j], outerRing[j], outerRing[i]]
       : [innerRing[j], vertex, outerRing[i], outerRing[j]]
     const face = mappedPanel(`tread-${i}`, 'wheel_tread_axial', corners)
+    if(rolled)face.rollGroup='tyre-belt'
     // U crosses the tyre from its inner edge to its outer shoulder on every facet.
     face.uvCoords = [[0, 1], [0, 0], [1, 0], [1, 1]]
     return face
@@ -76,8 +79,7 @@ export function wheelPart(label:string,sign:number,inner:number,cz:number):Schem
     ]
   }
 }
-export function underframe(id:string,half:number,mount:number,centres:number[],length:number):SchemaPart {
-  const { pad } = ROAD_WHEEL_SIZE
+export function underframe(id:string,half:number,mount:number,centres:number[],length:number,pad:number=ROAD_WHEEL_SIZE.pad):SchemaPart {
   const halfPad = pad / 2
   const groundClearance = 6
   const right:[number,number][]=[[half,-length]]
@@ -96,10 +98,26 @@ export function underframe(id:string,half:number,mount:number,centres:number[],l
   }
   return result
 }
-export function wheelArchProfile(length:number,centres:number[]):[number,number][] {
-  const p:[number,number][]=[[-length/2,13]]
-  for(const z of [...centres].sort((a,b)=>a-b))p.push([z-13,13],[z-10,19],[z,23],[z+10,19],[z+13,13])
-  p.push([length/2,13]);return p
+const archSegments=7
+export function wheelArchProfile(length:number,centres:number[],midpoint=0,sill=13):[number,number][] {
+  const centre=10,radius=12.7,limit=Math.asin((sill-centre)/radius)
+  const result:[number,number][]=[[midpoint-length/2,sill]]
+  for(const z of [...centres].sort((a,b)=>a-b)) {
+    for(let i=0;i<=archSegments;i++) {
+      const angle=Math.PI-limit-(Math.PI-2*limit)*i/archSegments
+      const y=i===0||i===archSegments?sill:centre+radius*Math.sin(angle)
+      result.push([z+radius*Math.cos(angle),y])
+    }
+  }
+  result.push([midpoint+length/2,sill])
+  return result
+}
+
+export function rollWheelArches(shell: SchemaPart, count: number) {
+  for(let arch=0;arch<count;arch++) {
+    const start=3+arch*(archSegments+1)
+    for(const face of shell.faces.slice(start,start+archSegments))face.rollGroup=`wheel-arch-${arch+1}`
+  }
 }
 export function translated(part:SchemaPart,dy:number):SchemaPart {
   return {...part,faces:part.faces.map(f=>({...f,vertices3D:f.vertices3D.map(([x,y,z])=>[x,y+dy,z])}))}

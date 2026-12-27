@@ -23,13 +23,13 @@ export function decoratedBox(id: string, name: string, bounds: BoxBounds, slot: 
 }
 
 /** A fixed axle cage with matching flat end caps and a separate closing disc for each tyre. */
-export function fixedWheelPair(label: 'f' | 'm' | 'r', z: number, inner: number, diameter: number, depth: number, padHalfHeight = 4): SchemaPart[] {
+export function fixedWheelPair(label: 'f' | 'm' | 'r', z: number, inner: number, diameter: number, depth: number, padHalfHeight = 4, rolled = false): SchemaPart[] {
   const row = label.toUpperCase(), centreY = diameter / 2
   const axle = decoratedBox(`axle-${label}`, `车轴盒 ${row} / Axle cage ${row}`,
     [-inner, inner, centreY-padHalfHeight, centreY+padHalfHeight, z-4, z+4], 'expanded_axle',
     { top: `axle_top_${label}`, 'wall-1': `axle_end_${label}r`, 'wall-3': `axle_end_${label}l` })
   const wheels = ([-1, 1] as const).map(side => {
-    const wheel = wheelPart(`${label}${side < 0 ? 'l' : 'r'}`, side, inner, z)
+    const wheel = wheelPart(`${label}${side < 0 ? 'l' : 'r'}`, side, inner, z, rolled)
     const mountX = side * inner
     for (const face of wheel.faces) {
       face.vertices3D = face.vertices3D.map(([x, y, vz]) => [mountX+(x-mountX)*depth/8, y*diameter/20, z+(vz-z)*diameter/20])

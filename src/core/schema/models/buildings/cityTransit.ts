@@ -27,7 +27,7 @@ type Bounds = [left: number, right: number, underside: number, top: number, rear
 type Finish = { walls: string | [string, string, string, string]; top?: string; bottom?: string }
 
 /** Top and bottom artwork use the same plan coordinates on every city module. */
-function finishedBox(id: string, name: string, [x0,x1,y0,y1,z0,z1]: Bounds, finish: Finish): SchemaPart {
+export function finishedBox(id: string, name: string, [x0,x1,y0,y1,z0,z1]: Bounds, finish: Finish): SchemaPart {
   const part = boxPart(id,name,x0,x1,y0,y1,z0,z1)
   for (const face of part.faces) {
     if (face.id === 'top' || face.id === 'bottom') {
@@ -75,8 +75,8 @@ function platformShelter(side: -1 | 1, code: string) {
 
 export const cityElevatedStation = model({
   id: 'city-elevated-station', name: '新城高架火车站', nameEn: 'Junction elevated station',
-  description: '约 1:160 的街区组件。两侧有折坡雨棚和候车站台，中间双线轨道与拼接高架同高同距。',
-  descriptionEn: 'An approximately 1:160 district module with two canopied platforms and twin tracks aligned to the matching viaduct.',
+  description: `站前街区的主站，约 1:${modules.scale}。双侧雨棚下是候车站台，中间双线与高架同高同距。`,
+  descriptionEn: `The station district hub at approximately 1:${modules.scale}, with two canopied platforms and tracks aligned to the matching viaduct.`,
   difficulty: 'hard', recommendedAge: '13+', estimatedTime: '70–105 分钟',
   parts: [railDeck(true),stationHall,stationEntry,...platformShelter(-1,'D'),...platformShelter(1,'E')],
   assemblySteps: [
@@ -99,8 +99,8 @@ function pier(z: number, index: number) {
 
 export const cityRailViaduct = model({
   id: 'city-rail-viaduct', name: '双线拼接铁路高架', nameEn: 'Modular rail viaduct',
-  description: '每跨 144 毫米，双轨距和梁面高度与新城站匹配。连续端面和平底外展桥墩适合多跨拼接。',
-  descriptionEn: 'A 144 mm repeatable twin-track span with flared piers and square ends, aligned to the Junction station deck.',
+  description: '站前街区的双线高架，每跨 144 毫米。轨距与轨面高度对齐新城站，两端都可续接。',
+  descriptionEn: 'A repeatable 144 mm twin-track span for the station district, with flared piers and square ends aligned to the Junction station deck.',
   difficulty: 'medium', recommendedAge: '11+', estimatedTime: '35–55 分钟',
   parts: [railDeck(false),...modules.pierCenters.map(pier)],
   assemblySteps: [
@@ -132,8 +132,8 @@ const busShelterBack: SchemaPart = {
 
 export const cityBusStop = model({
   id: 'city-bus-stop', name: '站前公交站', nameEn: 'Station Square bus stop',
-  description: '有公交停靠线、人行横道、带开窗的候车亭和独立站牌，可和跨街天桥组合。',
-  descriptionEn: 'A street tile with a bus bay, crosswalk, cutwork shelter, seating and a separate route sign, sized for the lift footbridge.',
+  description: '站前街区的公交路板，带停靠线、斑马线、镂空候车亭和独立站牌，可与天桥并摆。',
+  descriptionEn: 'A station district street tile with a bus bay, crosswalk, cutwork shelter, seating and a separate route sign.',
   difficulty: 'medium', recommendedAge: '11+', estimatedTime: '40–60 分钟',
   parts: [
     finishedBox('city-road-tile','A 路面和站台底座 / Street tile',[-modules.streetHalfWidth,modules.streetHalfWidth,0,shelterFootY,-halfLength,halfLength],
@@ -189,8 +189,8 @@ function lift(side: -1 | 1, code: string) {
 
 export const cityFootbridge = model({
   id: 'city-footbridge', name: '玻璃电梯跨街天桥', nameEn: 'Glass-lift footbridge',
-  description: '两座玻璃电梯井托起镂空桁架步道，能跨过同系列 68 毫米路板。',
-  descriptionEn: 'An open truss walkway with twin glazed lifts, spanning the matching 68 mm street tile.',
+  description: '两座玻璃电梯井托起镂空桁架步道，跨过站前街区 68 毫米宽的路板。',
+  descriptionEn: 'An open truss walkway with twin glazed lifts, spanning the station district’s 68 mm street tile.',
   difficulty: 'hard', recommendedAge: '12+', estimatedTime: '50–75 分钟',
   parts: [
     finishedBox('city-footbridge-deck','A 跨街梁 / Walkway deck',[-bridgeHalfSpan,bridgeHalfSpan,modules.footbridgeUndersideY,bridgeTop,-9,9],

@@ -9,6 +9,7 @@ export interface PaperTriangle {
   name: string
   textureSlot: string
   unfoldRegion?: { id: string; name: string }
+  rollGroup?: string
   vertexIds: Triple<number>
   vertices: Triple<Point3D>
   uvs: Triple<Point2D>

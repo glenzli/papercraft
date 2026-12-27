@@ -40,7 +40,7 @@ function faceTriangles(face:SchemaFace,partId:string,offset:Point3D,diagnostics:
     let uvs=ids.map(id=>face.uvCoords?.[id]?point2(face.uvCoords[id]):{x:NaN,y:NaN}) as Triple<Point2D>
     if(uvs.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y))||Math.abs(signedArea(uvs))<1e-10){uvs=projectedUvs(vertices);repairedUv=true}
     const layoutHint=face.vertices2D?.length===face.vertices3D.length?ids.map(id=>point2(face.vertices2D[id])) as Triple<Point2D>:undefined
-    result.push({id:`${partId}/${face.id}/${i/3}`,sourceFaceId:face.id,name:face.name,textureSlot:face.slotName,vertices,uvs,layoutHint})
+    result.push({id:`${partId}/${face.id}/${i/3}`,sourceFaceId:face.id,name:face.name,textureSlot:face.slotName,vertices,uvs,layoutHint,rollGroup:face.rollGroup})
   }
   if(repairedUv)diagnostics.push({code:'generated-uv',severity:'info',partId,faceId:face.id,message:'Generated corner UVs for a missing or degenerate legacy mapping.'})
   return result

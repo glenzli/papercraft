@@ -9,6 +9,7 @@ import { foldwingButterfly } from './foldwingButterfly'
 import { lilyOfTheValley } from './lilyOfTheValley'
 import { marbleTower } from './marbleTower'
 import { orrery } from './orrery'
+import { paperParasol } from './paperForms'
 import { PORTABLE_TECH } from './portableTech'
 import { portableRadio } from './radio'
 import { SMART_DEVICES } from './smartDevices'
@@ -56,6 +57,6 @@ const lantern: PapercraftModelSchema = {
   ]
 }
 
-export const OBJECT_CONSISTS = [crankWhale, lilyOfTheValley, foldwingButterfly, spiralNautilus, clawMachine, marbleTower, orrery, ...PORTABLE_TECH, ...SMART_DEVICES, rangefinderCamera, twinLensCamera, portableRadio, ...DESK_OBJECTS, lantern].map(schema =>
+export const OBJECT_CONSISTS = [crankWhale, lilyOfTheValley, paperParasol, foldwingButterfly, spiralNautilus, clawMachine, marbleTower, orrery, ...PORTABLE_TECH, ...SMART_DEVICES, rangefinderCamera, twinLensCamera, portableRadio, ...DESK_OBJECTS, lantern].map(schema =>
   singleTransport(schema, `${schema.id}-consist`, `${schema.id}-paper`)
 )

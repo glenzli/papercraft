@@ -20,22 +20,48 @@ function contact(face:SchemaFace,target:PaperSurface) {
   for(const p of [centre,...points,...points.map((p,i)=>p.clone().lerp(points[(i+1)%points.length],.5))])assert.ok(onSurface(p,target),`${face.id} misses ${target.id} at ${p.toArray()}`)
   pads++
 }
-for(const id of ['compact-hatchback-consist','utility-pickup-consist']) {
-  const m=model(id),pickup=id.startsWith('utility'),body=m.part(pickup?'pickup-chassis':'hatchback-body'),frame=m.part(pickup?'pickup-frame':'hatchback-frame')
+const archedCars=[
+  {id:'compact-hatchback-consist',bodyId:'hatchback-body',frameId:'hatchback-frame',sill:13,pad:7},
+  {id:'utility-pickup-consist',bodyId:'pickup-chassis',frameId:'pickup-frame',sill:13,pad:7},
+  {id:'city-box-truck-consist',bodyId:'truck-frame',frameId:'truck-underframe',sill:14,pad:8},
+  {id:'pop-top-camper-consist',bodyId:'camper-body',frameId:'camper-frame',sill:14,pad:8},
+]
+for(const {id,bodyId,frameId,sill,pad} of archedCars) {
+  const m=model(id),body=m.part(bodyId),frame=m.part(frameId)
   const profile=body.faces[0].vertices3D.map(([,y,z])=>[z,y]),inside=(z:number,y:number)=>{let yes=false;for(let i=0,j=profile.length-1;i<profile.length;j=i++){const a=profile[i],b=profile[j];if((a[1]>y)!==(b[1]>y)&&z<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes}return yes}
   const wheels=m.schema.parts.filter(p=>p.id.startsWith('wheel-'));assert.equal(wheels.length,4)
   for(const wheel of wheels) {
     const cap=wheel.faces.find(f=>f.id==='inner')!,ring=cap.vertices3D
     near(Math.min(...ring.map(p=>p[1])),0);near(Math.max(...ring.map(p=>p[1])),20)
     assert.ok(m.surface(wheel.id).edges.every(e=>e.faces.length===2),'Wheel is a closed physical cylinder')
+    assert.ok(ring.length>=12&&Math.max(...ring.map(p=>p[1]))>sill,`${wheel.id}: the tyre extends into the side opening`)
+    const rolledFaces=new Set(m.surface(wheel.id).triangles.filter(t=>t.rollGroup).map(t=>t.id))
+    const wheelNets=m.paper.parts.filter(part=>part.sourcePartId===wheel.id&&part.kind==='surface')
+    const belt=wheelNets.filter(part=>part.faces.some(face=>rolledFaces.has(face.id)))
+    assert.equal(belt.length,1,`${wheel.id}: one continuous tread to roll`)
+    assert.ok(belt[0].faces.flatMap(face=>face.creases).every(c=>c.type==='cut'||c.seamId),`${wheel.id}: no score between tread facets`)
     for(let i=0;i<ring.length;i++)for(let t=0;t<=20;t++){const p=v(ring[i]).lerp(v(ring[(i+1)%ring.length]),t/20);assert.ok(!inside(p.z,p.y),`${wheel.id}: tyre enters body at ${p.toArray()}`)}
     const mount=frame.faces.find(f=>f.slotName===`wheel_mount_${wheel.id.slice(6)}`)!
-    assert.ok(mount);near(Math.max(...mount.vertices3D.map(p=>p[1]))-Math.min(...mount.vertices3D.map(p=>p[1])),7)
+    assert.ok(mount);near(Math.max(...mount.vertices3D.map(p=>p[1]))-Math.min(...mount.vertices3D.map(p=>p[1])),pad)
     contact(mount,m.surface(wheel.id))
   }
   assert.ok(frame.faces.flatMap(f=>f.vertices3D).every(p=>p[1]>=6),'Underframe has real ground clearance')
-  assert.ok(body.faces.flatMap(f=>f.vertices3D).every(p=>p[1]>=13),'Body is supported above ground')
-  if(pickup){const deck=body.faces.find(f=>f.slotName==='pickup_deck')!;assert.ok(deck.vertices3D.every(p=>p[1]===27));contact(m.part('pickup-cab').faces.find(f=>f.slotName==='bottom')!,m.surface('pickup-chassis'));contact(m.part('pickup-bed').faces.find(f=>f.id==='floor')!,m.surface('pickup-chassis'))}
+  assert.ok(body.faces.flatMap(f=>f.vertices3D).every(p=>p[1]>=sill),'Body is supported above ground')
+  if(id==='utility-pickup-consist'){const deck=body.faces.find(f=>f.slotName==='pickup_deck')!;assert.ok(deck.vertices3D.every(p=>p[1]===27));contact(m.part('pickup-cab').faces.find(f=>f.slotName==='bottom')!,m.surface('pickup-chassis'));contact(m.part('pickup-bed').faces.find(f=>f.id==='floor')!,m.surface('pickup-chassis'))}
+}
+
+const shuttle=model('district-shuttle-minibus-consist')
+const shuttleBody=shuttle.surface('district-bus-shell')
+const shuttleSill=Math.min(...shuttleBody.vertices.map(p=>p.y))
+const shuttleWheels=shuttle.schema.parts.filter(part=>part.id.startsWith('district-shuttle-wheel-'))
+assert.equal(shuttleWheels.length,4)
+for(const wheel of shuttleWheels) {
+  const rim=wheel.faces.find(face=>face.id==='wheel')!
+  const xyz=rim.vertices3D
+  assert.ok(Math.max(...xyz.map(p=>p[1]))-shuttleSill>=3,'Shuttle tyres rise into the side-panel arch')
+  assert.ok(xyz.every(p=>Math.abs(p[0])>8),'Shuttle tyre faces are outboard of the shell')
+  near(Math.min(...xyz.map(p=>p[1])),0)
+  contact(wheel.faces.find(face=>face.id==='mount')!,shuttleBody)
 }
 function crossSection(surface: PaperSurface, z: number) {
   const points = surface.vertices.filter(vertex => Math.abs(vertex.z - z) < 1e-5)
@@ -197,8 +223,9 @@ for (const [id, style] of detailedTrains) {
 console.log(`PASS detailed-train bogies: ${detailedBogiePanels} panels make full flange contact and unfold with one score`)
 
 const railCategories = new Set(['commuter', 'shinkansen', 'steam'])
-const roofChecked = new Set<string>()
+const checkedMounts = new Set<string>()
 let roofMounts = 0
+let underfloorMounts = 0
 let railLinks = 0
 for (const consist of CONSIST_REGISTRY) {
   if (!railCategories.has(consist.category) && consist.id !== 'city-bus-consist') continue
@@ -208,12 +235,14 @@ for (const consist of CONSIST_REGISTRY) {
     const cars = buildTrainConsistCars(consist, count)
     for (const [index, car] of cars.entries()) {
       const [body, ...accessories] = car.modelData.paperModel!.surfaces
+      const floor = Math.min(...body.vertices.map(vertex=>vertex.y))
       for (const accessory of accessories) {
-        if (accessory.id === RAIL_COUPLER_ID || roofChecked.has(accessory.id)) continue
-        roofChecked.add(accessory.id)
+        if (accessory.id === RAIL_COUPLER_ID || checkedMounts.has(accessory.id)) continue
+        checkedMounts.add(accessory.id)
+        const underfloor = accessory.vertices.every(vertex=>vertex.y <= floor + 1e-6)
         const flanges = accessory.triangles.filter(t => t.sourceFaceId === 'mount')
-        const bottom = flanges.length ? flanges : accessory.triangles.filter(t => t.normal.y < -.99)
-        const samples = bottom.flatMap(t => {
+        const contactFaces = flanges.length ? flanges : accessory.triangles.filter(t => underfloor ? t.normal.y > .99 : t.normal.y < -.99)
+        const samples = contactFaces.flatMap(t => {
           const vertices = t.vertices.map(p => new Vector3(p.x, p.y, p.z))
           const center = vertices.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(3)
           return [...vertices, center]
@@ -229,12 +258,13 @@ for (const consist of CONSIST_REGISTRY) {
           }
         }
         assert.ok(samples.length >= 3, `${accessory.id}: accessory needs a supporting edge or face`)
-        assert.ok(samples.every(p => onSurface(p, body)), `${accessory.id}: roof attachment must lie on the shell`)
+        assert.ok(samples.every(p => onSurface(p, body)), `${accessory.id}: attachment must lie on the shell`)
         if (accessory.id === 'tram-pantograph' || accessory.id === 'hk-tram-trolley-pole') {
           assert.equal(flanges.length, 2)
           assert.equal(accessory.edges.filter(edge => Math.abs(edge.foldAngle) > 1e-5).length, 1)
         }
-        roofMounts++
+        if (underfloor) underfloorMounts++
+        else roofMounts++
       }
 
       const next = cars[index + 1]
@@ -262,4 +292,4 @@ for (const consist of CONSIST_REGISTRY) {
     }
   }
 }
-console.log(`PASS legacy attachments: ${roofMounts} roof mounts and ${railLinks} fitted underfloor links across min/default/max consists`)
+console.log(`PASS train attachments: ${roofMounts} roof mounts, ${underfloorMounts} underfloor mounts and ${railLinks} fitted links across min/default/max consists`)

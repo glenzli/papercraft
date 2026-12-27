@@ -1,8 +1,8 @@
 # 模型与涂装组织 / Models and liveries
 
-主工具栏显示当前模型名。点击旁边的「模型库」按钮，再选择卡片切换模型。内置模型库提供轨道、公路、飞机、航天、船舶、建筑和物品分类，可同时按名称、描述和难度筛选。基础版与精细版使用不同模型 ID，已分发模型包与涂装的 ID 保持稳定。导入同一 ID 的模型包更新已有条目，已导出的动物纸模也可作为自定义模型导入。
+主工具栏显示当前模型名。点击旁边的「模型库」按钮，再选择卡片切换模型。内置模型库提供轨道、公路、飞机、航天、船舶、建筑、物品和动物分类，可同时按名称、描述和难度筛选。基础版与精细版使用不同模型 ID，已分发模型包与涂装的 ID 保持稳定。导入同一 ID 的模型包更新已有条目，已导出的动物纸模也可作为自定义模型导入。
 
-The toolbar shows the current model name beside the Library button. Open the library and select a card to switch models. The built-in library groups models into rail, road, aircraft, spacecraft, boats and ships, buildings, and objects. Search by name or description and filter by difficulty. Basic and detailed variants have distinct model IDs, and published package and livery IDs stay stable. Imports with an existing ID update that entry. Previously exported animal packages can be imported as custom models.
+The toolbar shows the current model name beside the Library button. Open the library and select a card to switch models. The built-in library groups models into rail, road, aircraft, spacecraft, boats and ships, buildings, objects, and animals. Search by name or description and filter by difficulty. Basic and detailed variants have distinct model IDs, and published package and livery IDs stay stable. Imports with an existing ID update that entry. Previously exported animal packages can be imported as custom models.
 
 涂装面板分为预设、调色与文字、贴图。预设列表只显示当前模型绑定的涂装；多于四项时提供搜索。借用其他车型配色的条目称为“风格”，不会更改几何外形。选择预设会替换自定义颜色和上传贴图，保留文字与编组数量。
 
@@ -20,9 +20,11 @@ The [existing-model audit](existing-model-audit.md) covers the first 24 models. 
 
 | 分类 / Category | 模型 / Model | 纸片 / Pieces | A4 裁切页 / Cut sheets |
 | --- | --- | ---: | ---: |
-| 公路 | 城市厢式货车 / City box truck | 17 | 3 |
+| 公路 | 城市厢式货车 / City box truck | 23 | 3 |
 | 公路 | 农场拖拉机 / Farm tractor | 19 | 2 |
-| 公路 | 升顶露营车 / Pop-top camper | 18 | 2 |
+| 公路 | 升顶露营车 / Pop-top camper | 24 | 2 |
+| 轨道 | 站前双端通勤电车 / Junction commuter railcar | 3 | 1 |
+| 公路 | 街区接驳小巴 / District shuttle minibus | 7 | 1 |
 | 飞机 | 鹭翼高速试验机 / Swiftwing fictional test aircraft | 43 | 3 |
 | 飞机 | 夜鳐飞翼展示机 / Night Manta flying-wing display | 41 | 3 |
 | 航天 | 月面勘察车 / Lunar survey rover | 44 | 2 |
@@ -62,6 +64,10 @@ The [existing-model audit](existing-model-audit.md) covers the first 24 models. 
 | 建筑 | 双线拼接铁路高架 / Modular rail viaduct | 3 | 2 |
 | 建筑 | 站前公交站 / Station Square bus stop | 5 | 1 |
 | 建筑 | 玻璃电梯跨街天桥 / Glass-lift footbridge | 7 | 1 |
+| 建筑 | 站前转角书店 / Station corner bookshop | 8 | 2 |
+| 建筑 | 站前口袋公园 / Station pocket park | 6 | 1 |
+| 物品 | 八瓣油纸伞 / Eight-panel paper parasol | 24 | 1 |
+| 动物 | 掠水镂空纸燕 / Cutwork swallow over water | 14 | 1 |
 | 物品 | 双摇杆掌机 / Twin-stick handheld console | 33 | 3 |
 | 物品 | 无线头戴式耳机 / Wireless over-ear headphones | 52 | 4 |
 | 物品 | 扫地机器人与充电座 / Robot vacuum with dock | 24 | 3 |
@@ -109,6 +115,10 @@ The 187 mm setback tower has a separate lantern inside its eight-window crown. E
 站前四件组件采用约 1:160 的街景尺度，统一使用 100% 实际大小打印。高架和车站的轨面同高，长 144 毫米的高架跨可沿车站任一端续接。天桥的两座电梯放在 68 毫米路板之外。四件都提供站前蓝线和赤砖线涂装，选同一套即可拼成一组。
 
 Print the four station-district modules at 100% for an approximately 1:160 streetscape. The repeatable 144 mm viaduct span matches the station's rail height and track alignment. Both footbridge lifts stand outside the 68 mm road tile. Choose the Junction Blue or Brick Line finish for any module.
+
+在模型库搜索「站前街区」即可找到这八件。通勤电车和小巴可以直接摆在轨道和公交站旁，转角书店与口袋公园可沿人行道接着摆。书店三扇裁空橱窗与书架内墙之间留有真实进深，公园两株树从叶片中脊折出前后两个面。
+
+Search for “station district” to find all eight pieces. The matching commuter car and shuttle fit the tracks and stop. Add the bookshop and pocket park along the sidewalk. The shop has recessed shelves behind three cut-through windows. Each park tree folds along a central crease.
 
 折返弹珠塔的装配页标出投珠口、两处折返和接珠盘。桌面行星仪的每颗球由十二张纵向球瓣围合，再贴到两翼托座上。三根纸臂各有独立转套，从长到短套入同一根纸轴。
 

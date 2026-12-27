@@ -141,7 +141,9 @@ export function buildNets(surface:PaperSurface,partNumber:number,diagnostics:Pap
       return [f.polygon2D[ref.edgeIndex],f.polygon2D[(ref.edgeIndex+1)%3]] as [Point2D,Point2D]
     }
     if(b&&sharedInPlane(surface,edge,la.island.faces)) {
-      if(Math.abs(edge.foldAngle)>1e-5) {
+      const group=surface.triangles[a.faceIndex].rollGroup
+      const rolled=group && group===surface.triangles[b.faceIndex].rollGroup
+      if(!rolled&&Math.abs(edge.foldAngle)>1e-5) {
         const [p1,p2]=segment(a)
         la.face.creases.push({type:edge.foldAngle>0?'mountain':'valley',p1,p2,edgeId:edge.id})
       }
