@@ -64,6 +64,10 @@ The [existing-model audit](existing-model-audit.md) covers the first 24 models. 
 | 物品 | 双盘电影放映机 / Twin-reel film projector | 19 | 2 |
 | 物品 | 手摇咖啡磨 / Hand-crank coffee grinder | 47 | 3 |
 | 物品 | 六角桌灯 / Hexagonal table lantern | 7 | 2 |
+| 物品 | 手摇跃鲸 / Crank whale | 30 | 3 |
+| 物品 | 一页铃兰 / One-sheet lily of the valley | 27 | 1 |
+| 物品 | 拉杆展翼蝶 / Pull-tab cutwork butterfly | 26 | 2 |
+| 物品 | 纸雕鹦鹉螺 / Layered nautilus cutaway | 21 | 2 |
 | 物品 | 迷你抓物机 / Mini claw machine | 40 | 4 |
 | 物品 | 折返弹珠塔 / Switchback marble tower | 42 | 3 |
 | 物品 | 桌面行星仪 / Desk orrery | 80 | 2 |
@@ -88,6 +92,14 @@ Building eaves, recessed windows, porches and the lantern gallery are formed in 
 折返弹珠塔的装配页标出投珠口、两处折返和接珠盘。桌面行星仪的每颗球由十二张纵向球瓣围合，再贴到两翼托座上。三根纸臂各有独立转套，从长到短套入同一根纸轴。
 
 The marble tower’s guide marks its inlet, two turns and catch tray. Join twelve longitudinal gores for each orrery globe and fit it to its folded cradle. Stack the arm sleeves on the common spindle from the longest arm to the shortest.
+
+手摇跃鲸的方轴穿过两片浪的圆孔，偏心轮推动滑杆起伏约 13 毫米。3D 视口的「转动摇柄」可查看一圈行程。一页铃兰的四朵开口铃花、三片折脉叶和青瓷瓶排在同一张裁切页。两款模型各附一页装配说明。
+
+The crank whale's eccentric cam rides on a square spindle within the two round wave bearings and lifts the whale about 13 mm. Use **Turn the crank** in 3D to preview a full cycle. The four open bells, three folded leaves and celadon vase fit one lily cutting sheet. Each model has a separate assembly page.
+
+拉杆展翼蝶的两根镜像连杆各有两道纸铰链。3D 视口的「推拉蝶翼」可查看从约 8° 到 62° 的翅角，双翼共十二处真实裁切窗。纸雕鹦鹉螺的正面有十一扇裁切窗，背面通过十道弧形舱隔和七条围带撑出 21 毫米纵深。两款的裁切页各两张，另附装配页。纸铰链松紧、舱窗纸筋强度和胶合手感仍待手工试装。
+
+The pull-tab butterfly uses two mirrored links with two scored paper hinges each. **Move the wing pull-tab** previews wing angles from about 8° to 62°, with twelve cut-through windows across both wings. The nautilus has eleven front windows, ten folded septa and seven curved bands supporting its 21 mm depth. Each model has two cutting sheets and an assembly page. Hinge feel, window-bridge strength and glue joints still need a hand assembly trial.
 
 双助推器火箭的侧筒分别剪折。空间站用通长镂空桁架连接八片太阳翼与四片浅色散热翼，节点舱前后与左右各接独立舱段。火箭、卫星、望远镜、放映机和智能手表直接靠本体摆放。扫地机的独立充电座与机尾平面对接。
 

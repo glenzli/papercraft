@@ -42,7 +42,10 @@ export function App() {
 
   // 1. 动态模型资产清单与当前编组
   const [modelManifest, setModelManifest] = useState<ModelManifestItem[]>(() => modelRepository.getManifest())
-  const [currentConsist, setCurrentConsist] = useState<TrainModelConsist>(CONSIST_REGISTRY[0])
+  const [currentConsist, setCurrentConsist] = useState<TrainModelConsist>(() => {
+    const model = new URLSearchParams(window.location.search).get('model')
+    return (model && modelRepository.getConsist(model)) || CONSIST_REGISTRY[0]
+  })
   const {draft,update: updateDraft,selectTheme,reset: resetDraft} = useModelDrafts(currentConsist)
   const {theme:currentTheme,colors:customColors,useCustomColors,text:customText,middleCarCount,texture:customTexture} = draft
   const setMiddleCarCount = (count:number) => updateDraft('middleCarCount',Math.max(0,Math.min(currentConsist.assembly?.maxMiddleCars??5,count)))
@@ -263,7 +266,6 @@ export function App() {
                 cars={cars}
                 currentPageIndex={current2dPageIndex}
                 onSelectPageIndex={setCurrent2dPageIndex}
-                currentCarIndex={focusedCarIndex === -1 ? 0 : focusedCarIndex}
                 onSelectCar={(idx) => setFocusedCarIndex(idx)}
                 baker={baker}
                 bakeTick={bakeTick}

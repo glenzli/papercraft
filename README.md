@@ -14,7 +14,7 @@ A browser-based papercraft studio for choosing models, customizing liveries, and
 
 ### 选模型、改涂装、做纸模
 
-1. 打开模型库，从 **72 款内置模型**中挑选。轨道、公路、飞机、航天、船舶、建筑和物品都可按名称、类别或制作难度筛选。
+1. 打开模型库，从 **76 款内置模型**中挑选。轨道、公路、飞机、航天、船舶、建筑和物品都可按名称、类别或制作难度筛选。
 2. 选择预设涂装，调整颜色和文字，或上传插画与贴图。支持编组的列车可以增减中间车厢。3D、2D 和分屏视图共用当前模型与涂装。
 3. 在图纸上查看裁切线、山折、谷折和胶舌。需要配对时，打开图纸上的「编号」，或在「指南」里下载同版面的装配编号参考。
 4. 导出 A4 PDF，按 **100% / 实际大小** 打印。核对校准框的 **50 mm 横边**和 **10 mm 竖边**，再剪裁和压折。带专属步骤的模型会另附装配页。
@@ -35,7 +35,7 @@ A browser-based papercraft studio for choosing models, customizing liveries, and
 
 ### From model to paper
 
-1. Open the library to browse **72 built-in models** across rail, road, aviation, spacecraft, ships, buildings, and objects. Filter by name, category, or crafting difficulty. [View the model library](docs/model-library.png).
+1. Open the library to browse **76 built-in models** across rail, road, aviation, spacecraft, ships, buildings, and objects. Filter by name, category, or crafting difficulty. [View the model library](docs/model-library.png).
 2. Choose a livery preset, edit its colors and lettering, or upload your own artwork. Add or remove middle cars on supported trains. Inspect the result in 3D, 2D, or split view.
 3. Check the cut lines, mountain and valley folds, and glue tabs. Turn on **Numbers** in the sheet viewer or download a matching seam reference from **Guide** when you need the edge pairs.
 4. Export the A4 PDF and print at **100% / Actual size**. Measure the **50 mm horizontal edge** and **10 mm vertical edge** on the calibration box before cutting and scoring. Models with dedicated instructions include an assembly page.

@@ -3,13 +3,17 @@ import type { Vertex } from '../transport/paperShapes'
 import { singleTransport } from '../transport/physicalParts'
 import { rangefinderCamera, twinLensCamera } from './cameras'
 import { clawMachine } from './clawMachine'
+import { crankWhale } from './crankWhale'
 import { DESK_OBJECTS } from './deskObjects'
+import { foldwingButterfly } from './foldwingButterfly'
+import { lilyOfTheValley } from './lilyOfTheValley'
 import { marbleTower } from './marbleTower'
 import { orrery } from './orrery'
 import { PORTABLE_TECH } from './portableTech'
 import { portableRadio } from './radio'
 import { SMART_DEVICES } from './smartDevices'
 import { ringSolid } from './solids'
+import { spiralNautilus } from './spiralNautilus'
 
 function hexRing(y: number, depthRadius: number): Vertex[] {
   const halfWidth = depthRadius * 13 / 15
@@ -52,6 +56,6 @@ const lantern: PapercraftModelSchema = {
   ]
 }
 
-export const OBJECT_CONSISTS = [clawMachine, marbleTower, orrery, ...PORTABLE_TECH, ...SMART_DEVICES, rangefinderCamera, twinLensCamera, portableRadio, ...DESK_OBJECTS, lantern].map(schema =>
+export const OBJECT_CONSISTS = [crankWhale, lilyOfTheValley, foldwingButterfly, spiralNautilus, clawMachine, marbleTower, orrery, ...PORTABLE_TECH, ...SMART_DEVICES, rangefinderCamera, twinLensCamera, portableRadio, ...DESK_OBJECTS, lantern].map(schema =>
   singleTransport(schema, `${schema.id}-consist`, `${schema.id}-paper`)
 )

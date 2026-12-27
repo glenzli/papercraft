@@ -158,6 +158,8 @@ export interface TranslationSchema {
   viewer3D: {
     autoRotateTitle: string
     wireframeTitle: string
+    crankLabel: string
+    wingLabel: string
   }
   guide: {
     title: string

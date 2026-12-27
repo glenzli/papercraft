@@ -11,12 +11,14 @@ import { LAUNCH_ARTWORK } from './launchArtwork'
 import { MARS_ROTOR_SCOUT_ARTWORK } from './marsRotorScoutArtwork'
 import { OBJECT_ARTWORK } from './objectArtwork'
 import { ORBITAL_STRUCTURE_ARTWORK } from './orbitalStructureArtwork'
+import { PAPER_DECOR_ARTWORK } from './paperDecorArtwork'
 import { ROVER_DETAIL_ARTWORK } from './roverDetailArtwork'
 import { SPACE_EXPLORER_ARTWORK } from './spaceExplorerArtwork'
 import { SUBSEA_ARTWORK } from './subseaArtwork'
 import { TWIN_POD_FREIGHTER_ARTWORK } from './twinPodFreighterArtwork'
 import { WATERCRAFT_ARTWORK } from './watercraftArtwork'
 import { WATERFRONT_AQUARIUM_ARTWORK } from './waterfrontAquariumArtwork'
+import { WHALE_LILY_ARTWORK } from './whaleLilyArtwork'
 import type { BakeOptions } from './textureBaker'
 import type { TextureTheme } from './types'
 
@@ -43,6 +45,8 @@ const artwork = new Map<string, CollectionArtwork>(Object.entries({
   ...LARGE_SHIP_ARTWORK,
   ...BUILDING_ARTWORK,
   ...OBJECT_ARTWORK,
+  ...WHALE_LILY_ARTWORK,
+  ...PAPER_DECOR_ARTWORK,
   ...ANIMAL_ARTWORK,
 }))
 

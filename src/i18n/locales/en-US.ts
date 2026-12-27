@@ -157,7 +157,9 @@ export const enUS: TranslationSchema = {
   },
   viewer3D: {
     autoRotateTitle: 'Auto 360° Rotate',
-    wireframeTitle: 'Creases & Polygon Topology Wireframe'
+    wireframeTitle: 'Creases & Polygon Topology Wireframe',
+    crankLabel: 'Turn the crank',
+    wingLabel: 'Move the wing pull-tab'
   },
   guide: {
     title: 'Papercraft Assembly & Crafting Guide',

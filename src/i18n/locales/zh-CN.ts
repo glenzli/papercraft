@@ -157,7 +157,9 @@ export const zhCN: TranslationSchema = {
   },
   viewer3D: {
     autoRotateTitle: '自动 360° 旋转展示',
-    wireframeTitle: '折痕与多边形拓扑线框'
+    wireframeTitle: '折痕与多边形拓扑线框',
+    crankLabel: '转动摇柄',
+    wingLabel: '推拉蝶翼'
   },
   guide: {
     title: '纸模手工拼装全流程指南',
