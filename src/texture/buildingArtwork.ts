@@ -1,5 +1,9 @@
+import { AIRPORT_TOWER_ARTWORK } from './airportTowerArtwork'
+import { ARENA_ARTWORK } from './arenaArtwork'
+import { CITY_STRUCTURES_ARTWORK } from './cityStructuresArtwork'
 import { COFFEE_KIOSK_ARTWORK } from './coffeeKioskArtwork'
 import type { TextureTheme } from './types'
+import { CITY_TRANSIT_ARTWORK } from './cityTransitArtwork'
 
 type Palette = TextureTheme['colors']
 type Paint = (slot: string, ctx: CanvasRenderingContext2D, colors: Palette) => void
@@ -449,6 +453,10 @@ const observatory: Paint = (slot, ctx, c) => {
 }
 
 export const BUILDING_ARTWORK: Record<string, { colors: Palette; paint: Paint }> = {
+  ...CITY_TRANSIT_ARTWORK,
+  ...AIRPORT_TOWER_ARTWORK,
+  ...ARENA_ARTWORK,
+  ...CITY_STRUCTURES_ARTWORK,
   ...COFFEE_KIOSK_ARTWORK,
   'gable-cottage-consist': {
     colors: { primary: '#ead9b7', secondary: '#f9ebd3', accent: '#426b5d', roof: '#a85c49', window: '#7c9d9c', frame: '#55443b' },
@@ -467,7 +475,7 @@ export const BUILDING_ARTWORK: Record<string, { colors: Palette; paint: Paint }>
     paint: lighthouse
   },
   'hilltop-observatory-consist': {
-    colors: { primary: '#cabda5', secondary: '#ecdfc7', accent: '#8e6849', roof: '#76a492', window: '#344d54', frame: '#4b4941' },
+    colors: { primary: '#e2d7cb', secondary: '#f7eee3', accent: '#ab6856', roof: '#cf9078', window: '#6b627b', frame: '#514658' },
     paint: observatory
   }
 }

@@ -4,7 +4,22 @@ import { AIRCRAFT_THEMES, bakeAircraftLivery } from './aircraftLivery'
 import { paintRoadWheels } from './roadWheelArtwork'
 export const TRANSPORT_THEMES:TextureTheme[]=[
   {id:'hatchback-coral',name:'珊瑚橙',nameEn:'Coral',category:'custom',liveryStyle:'custom',compatibleCategories:['vehicle'],targetConsistIds:['compact-hatchback-consist'],description:'珊瑚橙车壳与深色车顶。',descriptionEn:'Coral shell and dark roof.',colors:{primary:'#ea7056',secondary:'#ffe6c9',accent:'#f6bd60',roof:'#334155',window:'#16334a',frame:'#475569'},stripes:{style:'none',width:0}},
+  {
+    id: 'hatchback-lilac-silver', name: '银顶雾紫', nameEn: 'Lilac & silver',
+    category: 'custom', liveryStyle: 'custom', compatibleCategories: ['vehicle'], targetConsistIds: ['compact-hatchback-consist'],
+    description: '雾紫车壳、冰银车顶和深蓝车窗。', descriptionEn: 'A mist-lilac body with an ice-silver roof and deep-blue windows.',
+    colors: { primary: '#9a82ad', secondary: '#efdfea', accent: '#ebb788', roof: '#dbe2ec', window: '#314c68', frame: '#4b4660' },
+    stripes: { style: 'none', width: 0 },
+  },
   {id:'pickup-forest',name:'森林绿',nameEn:'Forest',category:'custom',liveryStyle:'custom',compatibleCategories:['vehicle'],targetConsistIds:['utility-pickup-consist'],description:'深绿车身与原木色开放货斗。',descriptionEn:'Forest body with a wood-colored open bed.',colors:{primary:'#397568',secondary:'#bed8c5',accent:'#e2b575',roof:'#e4e6df',window:'#173445',frame:'#334155'},stripes:{style:'none',width:0}},
+  {
+    id: 'pickup-mist-violet', name: '雾紫银顶', nameEn: 'Mist violet',
+    category: 'custom', liveryStyle: 'custom', compatibleCategories: ['vehicle'], targetConsistIds: ['utility-pickup-consist'],
+    description: '雾紫车身、冰银车顶与浅木开放货斗。',
+    descriptionEn: 'A mist-violet body, silver roof and light wood open bed.',
+    colors: { primary: '#9e88bc', secondary: '#efe6f1', accent: '#e9ba8b', roof: '#f0edf2', window: '#3a4264', frame: '#514e65' },
+    stripes: { style: 'none', width: 0 },
+  },
   ...AIRCRAFT_THEMES
 ]
 const canvas=(w:number,h:number,fill:string,paint:(ctx:CanvasRenderingContext2D)=>void)=>{

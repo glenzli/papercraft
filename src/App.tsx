@@ -17,6 +17,7 @@ import {
 } from './core/models/consistManager'
 import { modelRepository, ModelManifestItem } from './core/models/modelRepository'
 import { TrainModelConsist } from './core/schema/consistSchema'
+import { packConsistToA4Pages } from './core/unfoldEngine'
 import { Layers, Palette } from 'lucide-react'
 import { useI18n } from './i18n'
 
@@ -49,27 +50,33 @@ export function App() {
   const {draft,update: updateDraft,selectTheme,reset: resetDraft} = useModelDrafts(currentConsist)
   const {theme:currentTheme,colors:customColors,useCustomColors,text:customText,middleCarCount,texture:customTexture} = draft
   const setMiddleCarCount = (count:number) => updateDraft('middleCarCount',Math.max(0,Math.min(currentConsist.assembly?.maxMiddleCars??5,count)))
-  const [focusedCarIndex, setFocusedCarIndex] = useState<number>(-1)
-  const [current2dPageIndex, setCurrent2dPageIndex] = useState<number>(0)
+  const [selectedSheetIndex, setSelectedSheetIndex] = useState<number>()
 
   // 2. 动态生成整列火车的车厢实例列表 (自适应中英多语言)
   const cars: ConsistCarItem[] = useMemo(() => {
     return buildTrainConsistCars(currentConsist, middleCarCount, locale)
   }, [currentConsist, middleCarCount, locale])
   const surfaceSlots = useMemo(() => {
-    if (!hasCollectionArtwork(currentConsist.id)) return undefined
+    if (currentConsist.category !== 'aircraft' && !hasCollectionArtwork(currentConsist.id)) return undefined
     return new Set(cars.flatMap(car =>
       car.modelData.paperModel?.surfaces.flatMap(surface => surface.triangles.map(triangle => triangle.textureSlot)) ?? []
     ))
-  }, [cars, currentConsist.id])
+  }, [cars, currentConsist.category, currentConsist.id])
 
   // 3. 视口与交互状态
   const [viewMode, setViewMode] = useState<'3d' | '2d' | 'split'>('split')
   const [sidebarTab, setSidebarTab] = useState<'models' | 'texture'>('models')
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
+  const sheetPages = viewMode !== '3d' || selectedSheetIndex !== undefined ? packConsistToA4Pages(cars) : []
+  const selectedSheet = selectedSheetIndex === undefined ? undefined : sheetPages[selectedSheetIndex]
+  const focusedCarIndex = cars.length > 1 ? selectedSheet?.car?.carIndex ?? -1 : -1
+
+  useEffect(() => {
+    if (selectedSheetIndex !== undefined && !selectedSheet) setSelectedSheetIndex(undefined)
+  }, [selectedSheetIndex, selectedSheet])
 
   // 5. 纹理烘焙器
-  const baker = useMemo(() => new TextureBaker(1024), [])
+  const baker = useMemo(() => new TextureBaker(), [])
   const bakeRevision = useRef(0)
 
   // 6. UI 弹窗与导出状态
@@ -161,8 +168,7 @@ export function App() {
     const found = modelRepository.getConsist(id)
     if (found) {
       setCurrentConsist(found)
-      setFocusedCarIndex(-1)
-      setCurrent2dPageIndex(0)
+      setSelectedSheetIndex(undefined)
     }
   }
 
@@ -172,8 +178,7 @@ export function App() {
     if (res.success && res.consist) {
       setModelManifest(modelRepository.getManifest())
       setCurrentConsist(res.consist)
-      setFocusedCarIndex(-1)
-      setCurrent2dPageIndex(0)
+      setSelectedSheetIndex(undefined)
 
       resetDraft(res.consist.id)
 
@@ -199,10 +204,10 @@ export function App() {
         import('./export/pdfExporter'),
         seamReference ? null : baker.getPendingArtwork()
       ])
-      // The shared baker may change while the export module or artwork loads.
-      const needsSnapshot = !seamReference && (pendingArtworkReady || revisionAtExport !== bakeRevision.current)
-      const exportBaker = needsSnapshot ? new TextureBaker(1024) : baker
-      if (exportBaker !== baker) bakeDesign(exportBaker)
+      // Retain the click-time design while loading the exporter and encoding its pages.
+      const needsBake = !seamReference && (pendingArtworkReady || revisionAtExport !== bakeRevision.current)
+      const exportBaker = needsBake ? new TextureBaker() : baker.snapshot()
+      if (needsBake) bakeDesign(exportBaker)
       await exportConsistToPdf({
         consistName: consistDisplayName,
         cars,
@@ -227,9 +232,9 @@ export function App() {
       <Header
         currentConsist={currentConsist}
         onOpenModelLibrary={() => setIsModelLibraryOpen(true)}
-        cars={cars}
-        current2dPageIndex={current2dPageIndex}
-        onSelect2dPageIndex={setCurrent2dPageIndex}
+        sheetPages={sheetPages}
+        current2dPageIndex={selectedSheet?.pageIndex ?? 0}
+        onSelect2dPageIndex={setSelectedSheetIndex}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onOpenGuide={() => setIsGuideOpen(true)}
@@ -263,10 +268,9 @@ export function App() {
           {viewMode !== '3d' && (
             <div className={viewMode === 'split' ? 'w-full h-1/2 md:w-1/2 md:h-full' : 'w-full h-full'}>
               <NetViewer2D
-                cars={cars}
-                currentPageIndex={current2dPageIndex}
-                onSelectPageIndex={setCurrent2dPageIndex}
-                onSelectCar={(idx) => setFocusedCarIndex(idx)}
+                consistPages={sheetPages}
+                currentPageIndex={selectedSheet?.pageIndex ?? 0}
+                onSelectPageIndex={setSelectedSheetIndex}
                 baker={baker}
                 bakeTick={bakeTick}
                 artworkReady={artworkReady}

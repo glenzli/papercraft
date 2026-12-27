@@ -427,7 +427,7 @@ export const EXPANDED_TRANSPORT_ARTWORK: Record<string, Artwork> = {
     colors: { primary:'#4a783f',secondary:'#e9e5c6',accent:'#edbf47',roof:'#efeade',window:'#253f43',frame:'#292e2d' }, paint: tractor
   },
   'pop-top-camper-consist': {
-    colors: { primary:'#12746f',secondary:'#f7e5c7',accent:'#d97545',roof:'#e7dfcc',window:'#243c48',frame:'#2f3a3d' }, paint: camper
+    colors: { primary:'#b76c7c',secondary:'#fff2e1',accent:'#eeae7f',roof:'#f6ebdc',window:'#475773',frame:'#564856' }, paint: camper
   },
   'lunar-survey-rover-consist': {
     colors: { primary:'#e3d9c4',secondary:'#f4eee2',accent:'#dc8734',roof:'#c5cbd0',window:'#254784',frame:'#292d3b' }, paint: rover

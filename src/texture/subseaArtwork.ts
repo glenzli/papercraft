@@ -207,7 +207,7 @@ export const SUBSEA_ARTWORK: Record<string, { colors: Colors; paint: Painter }> 
     paint: submarine
   },
   'deep-sea-rov-consist': {
-    colors: { primary: '#e6ab3e', secondary: '#a6cdd1', accent: '#337872', roof: '#f4cb75', window: '#15262d', frame: '#374c55' },
+    colors: { primary: '#f5c342', secondary: '#dbe3ed', accent: '#777fae', roof: '#ffe08b', window: '#332f44', frame: '#5a586b' },
     paint: rov
   }
 }

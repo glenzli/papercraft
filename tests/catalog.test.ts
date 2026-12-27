@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { CONSIST_REGISTRY } from '../src/core/models/consistManager'
 import { PRESET_THEMES } from '../src/texture/presetThemes'
+import { COLLECTION_LIVERY_PRESETS } from '../src/texture/collectionLiveryPresets'
 import { matchesCatalogQuery, modelCategoryGroup, modelCategoryLabel } from '../src/core/models/catalog'
 import { isLiveryCompatible } from '../src/core/schema/liverySchema'
 import { ModelRepository } from '../src/core/models/modelRepository'
@@ -31,6 +32,24 @@ const future={...CONSIST_REGISTRY[0],id:'future-spacecraft',category:'spacecraft
 assert.equal(createModelDraft(future).theme.id,'plain-paper','Unknown models do not inherit an unrelated bus livery')
 assert.equal(new Set(CONSIST_REGISTRY.map(m=>m.id)).size,CONSIST_REGISTRY.length)
 assert.equal(new Set(PRESET_THEMES.map(t=>t.id)).size,PRESET_THEMES.length)
+for (const [modelId, presets] of Object.entries(COLLECTION_LIVERY_PRESETS)) {
+  assert.ok(repo.getConsist(modelId), `Unregistered livery target ${modelId}`)
+  const available = repo.getAllLiveriesForConsist(modelId)
+  for (const preset of presets ?? []) {
+    const livery = available.find(theme => theme.id === preset.id)
+    assert.deepEqual(livery?.targetConsistIds, [modelId])
+    assert.deepEqual(livery?.colors,preset.colors)
+    assert.ok(livery?.nameEn && livery.descriptionEn)
+  }
+}
+const beginnerRescue = repo.getConsist('coast-rescue-launch-consist')!
+const rescueLiveries = repo.getAllLiveriesForConsist(beginnerRescue.id)
+assert.equal(rescueLiveries.length,3)
+const rescuePackage = await buildPapercraftZipPackage(beginnerRescue,rescueLiveries)
+const rescueImport = await new ModelRepository().loadFromFile({arrayBuffer:()=>rescuePackage.arrayBuffer()} as File)
+assert.ok(rescueImport.success,rescueImport.error)
+assert.deepEqual(rescueImport.bundledThemes?.map(({id,colors})=>({id,colors})),rescueLiveries.map(({id,colors})=>({id,colors})))
+
 const original=CONSIST_REGISTRY.find(model=>model.assembly?.type==='single')!
 const renamed={...original,name:'更新后的模型',description:'Imported metadata'}
 const modelBlob=await buildPapercraftZipPackage(renamed)
@@ -39,4 +58,13 @@ assert.ok(imported.success,imported.error)
 assert.equal(repo.getManifest().filter(model=>model.id===original.id).length,1)
 assert.equal(repo.getManifest().find(model=>model.id===original.id)?.name,renamed.name)
 assert.equal(repo.getManifest().find(model=>model.id===original.id)?.isCustom,true)
-console.log('PASS catalog: search, future categories, explicit livery bindings, replacement imports and model defaults')
+
+const retiredWatchId = 'sport-smartwatch-dock-consist'
+const retiredWatch = repo.getConsist(retiredWatchId)
+assert.ok(retiredWatch, 'Existing links still resolve to the watch')
+assert.ok(!repo.getManifest().some(model => model.id === retiredWatchId), 'The preset watch is hidden from the library')
+const watchPackage = await buildPapercraftZipPackage(retiredWatch)
+const watchImport = await repo.loadFromFile({ arrayBuffer: () => watchPackage.arrayBuffer() } as File)
+assert.ok(watchImport.success, watchImport.error)
+assert.equal(repo.getManifest().find(model => model.id === retiredWatchId)?.isCustom, true)
+console.log('PASS catalog: search, future categories, explicit livery bindings, replacement imports, retired presets and model defaults')

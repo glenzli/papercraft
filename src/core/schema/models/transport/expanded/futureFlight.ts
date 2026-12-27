@@ -117,7 +117,7 @@ function aircraft(model: Omit<PapercraftModelSchema,'version'|'dimensions'>): Pa
 
 const trialSections: HullSection[] = [
   [-87,14,8,28,4],[-62,16,4,30,4.5],[-45,16,0,30,5],
-  [42,16,0,30,5],[78,9,6,26,4],[108,6.5,10,23,3.4],
+  [42,16,0,30,5],[99,9,6,26,4],[151,6.5,10,23,3.4],
 ]
 const trialWing: Point[] = [
   [16,20],[38,34],[83,58],[88,39],[64,3],[45,-11],
@@ -136,8 +136,8 @@ const swiftwing=aircraft({
   difficulty:'hard',
   recommendedAge:'13+',
   estimatedTime:'100–140 分钟',
-  description:'前挑折翼、长楔形机鼻、低座舱和外倾双垂尾，尾部带两个内凹展示口。',
-  descriptionEn:'Fictional test aircraft with cranked forward-swept wings, a long wedge nose, a low canopy, canted twin tails and two recessed display ports.',
+  description:'全长 252 毫米，长楔形机鼻从低座舱向前收窄，配前挑折翼、外倾双垂尾和两个内凹尾口。',
+  descriptionEn:'252 mm fictional test aircraft with a long tapered wedge nose, cranked forward-swept wings, canted twin tails and two recessed display ports.',
   parts:[
     hull('swiftwing','长楔形试验机机身 / Wedge-shaped fuselage',trialSections),
     canopy('swiftwing','swiftwing-canopy','多折面座舱 / Multi-panel canopy',trialCanopy),
@@ -155,9 +155,10 @@ const swiftwing=aircraft({
   ],
 })
 
+const shuttleAft = -99
 const shuttleSections: HullSection[] = [
-  [-76,16,9,34,4.5],[-60,21,5,38,5.5],[-49,25,0,42,6],
-  [38,25,0,42,6],[68,18,8,36,5.5],[91,11,12,31,4.4],
+  [shuttleAft,16,9,34,4.5],[-74,21,5,38,5.5],[-49,25,0,42,6],
+  [38,25,0,42,6],[88,18,8,36,5.5],[128,11,12,31,4.4],
 ]
 const shuttleWing: Point[] = [[25,35],[54,29],[70,19],[79,2],[75,-31],[58,-52],[42,-48],[25,-43]]
 const shuttleBridge: HullSection[] = [[1,15,42,54,3.3],[15,14.5,42,56,3.5],[36,11.5,42,54,3.4]]
@@ -175,8 +176,8 @@ const dawnShuttle=aircraft({
   difficulty:'hard',
   recommendedAge:'13+',
   estimatedTime:'110–155 分钟',
-  description:'宽钝机头、分立驾驶舱与内凹对接舱、折面宽翼和外倾翼梢，机尾有双凹口。',
-  descriptionEn:'A broad-nosed fictional shuttle with a separate bridge and recessed docking cabin, thick wings, swept winglets and twin aft recesses.',
+  description:'全长 247 毫米的轨道穿梭机，带宽钝机头、分立驾驶舱、内凹对接舱和双凹尾口。',
+  descriptionEn:'A 247 mm fictional orbital shuttle with a broad nose, separate bridge, recessed docking cabin and twin aft recesses.',
   parts:[
     hull('dawn','阶梯宽体机身 / Stepped wide hull',shuttleSections),
     canopy('dawn','dawn-observation-cabin','前部驾驶舱 / Forward bridge',shuttleBridge),
@@ -186,7 +187,8 @@ const dawnShuttle=aircraft({
     ...sides.flatMap(side=>[
       wing('dawn',side,shuttleWing,15,22),
       cantedFin('dawn',side,65,3.4,22,.24,winglet),
-      rearPort('dawn',side,8.7,21,[[-90,3.15,2.9],[-96,3.55,3.1],[-96,8.3,7.8],[-76,6.2,5.5]]),
+      rearPort('dawn',side,8.7,21,[[shuttleAft-14,3.15,2.9],[shuttleAft-20,3.55,3.1],
+        [shuttleAft-20,8.3,7.8],[shuttleAft,6.2,5.5]]),
     ]),
   ],
   assemblySteps:[

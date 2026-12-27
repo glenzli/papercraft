@@ -133,4 +133,4 @@ export const jetAirlinerSchema:PapercraftModelSchema={
     {text:'使用 200–220 g/m² 纸。发动机重量、翼面下垂与胶合强度仍需实物试装验证；固定展示模型不可投掷飞行。',textEn:'Use 200–220 gsm stock. Engine weight, wing sag and glue strength require a physical trial. This fixed display model must not be thrown or flown.'}
   ]
 }
-export const jetAirlinerConsist=singleTransport(jetAirlinerSchema,'twin-engine-airliner-consist','jet-ocean')
+export const jetAirlinerConsist=singleTransport(jetAirlinerSchema,'twin-engine-airliner-consist','jet-sunset')

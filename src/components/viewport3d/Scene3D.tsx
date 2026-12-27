@@ -38,17 +38,25 @@ function setCameraRange(camera: THREE.PerspectiveCamera, controls: OrbitControls
 }
 
 function disposeTree(root: THREE.Object3D) {
-  const materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>(), geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  const geometries = new Set<THREE.BufferGeometry>()
   root.traverse(object => {
     const mesh = object as THREE.Mesh
     if (mesh.geometry) geometries.add(mesh.geometry)
-    if (mesh.material) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      materials.add(material)
-      const map = (material as THREE.MeshStandardMaterial).map
-      if (map) textures.add(map)
+    if (mesh.material) {
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        materials.add(material)
+      }
     }
   })
-  geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose())
+  geometries.forEach(geometry => geometry.dispose())
+  materials.forEach(material => material.dispose())
+}
+
+interface PaperMaterial {
+  material: THREE.MeshStandardMaterial
+  car: ConsistCarItem
+  slot: string
 }
 
 interface Scene3DProps {
@@ -77,6 +85,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   const trainRootGroupRef = useRef<THREE.Group | null>(null)
   const requestRenderRef = useRef<(() => void) | null>(null)
   const frameRadiusRef = useRef<number>()
+  const renderedModelRef = useRef<{ cars: ConsistCarItem[]; focusedCarIndex: number; artwork: PaperMaterial[] }>()
+  const artworkTextures = useRef(new Map<HTMLCanvasElement, THREE.CanvasTexture>())
   const motionRef = useRef<PaperModelMotion>()
   const motionValues = useRef(new Map<string,number>())
 
@@ -217,6 +227,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       controls.removeEventListener('change', requestRender)
       controls.dispose()
       disposeTree(scene)
+      artworkTextures.current.forEach(texture => texture.dispose())
+      artworkTextures.current.clear()
+      renderedModelRef.current = undefined
+      frameRadiusRef.current = undefined
       renderer.dispose()
       container.innerHTML = ''
     }
@@ -241,7 +255,9 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   }, [isLight])
 
   useEffect(() => {
-    if (!artworkReady || !sceneRef.current || !trainRootGroupRef.current) return
+    if (!artworkReady || !trainRootGroupRef.current) return
+    const renderedModel = renderedModelRef.current
+    if (renderedModel?.cars === cars && renderedModel.focusedCarIndex === focusedCarIndex) return
 
     const trainRoot = trainRootGroupRef.current
     disposeTree(trainRoot)
@@ -266,7 +282,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       leftRail.position.x = -halfGauge
       rightRail.position.x = halfGauge
     }
-    const textures = new Map<HTMLCanvasElement, THREE.CanvasTexture>()
+    const artwork: PaperMaterial[] = []
     for (const car of cars) {
       if (focusedCarIndex !== -1 && focusedCarIndex !== car.carIndex) continue
       const carGroup = new THREE.Group()
@@ -291,18 +307,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           geometry.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap(f => f.vertices.flatMap(p => [p.x * scale, p.y * scale, p.z * scale])), 3))
           geometry.setAttribute('uv', new THREE.Float32BufferAttribute(faces.flatMap(f => f.uvs.flatMap(p => [p.x, p.y])), 2))
           geometry.computeVertexNormals()
-          const canvas = baker.getSurfaceCanvas(slot, car.carType, car.carIndex)
-          let texture: THREE.CanvasTexture | undefined
-          if (canvas) {
-            texture = textures.get(canvas)
-            if (!texture) {
-              texture = new THREE.CanvasTexture(canvas)
-              texture.colorSpace = THREE.SRGBColorSpace
-              texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() || 1
-              textures.set(canvas, texture)
-            }
-          }
-          const material = new THREE.MeshStandardMaterial({ map: texture, side: openSheet?THREE.FrontSide:THREE.DoubleSide, roughness: 0.65, metalness: 0, wireframe: isWireframe })
+          const material = new THREE.MeshStandardMaterial({ side: openSheet ? THREE.FrontSide : THREE.DoubleSide, roughness: 0.65, metalness: 0 })
+          artwork.push({ material, car, slot })
           const mesh = new THREE.Mesh(geometry, material)
           mesh.userData = { carIndex: car.carIndex, surfaceId: surface.id, faces }
           mesh.castShadow = true
@@ -310,7 +316,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           parent.add(mesh)
           if(openSheet){
             // Single-sided paper has an unprinted back; do not mirror artwork onto it.
-            const back=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#f8fafc',side:THREE.BackSide,roughness:.8,wireframe:isWireframe}))
+            const back=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#f8fafc',side:THREE.BackSide,roughness:.8}))
             back.userData=mesh.userData;back.castShadow=true;back.receiveShadow=true;parent.add(back)
           }
         }
@@ -331,8 +337,44 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       controls.update()
     }
     if (motionControl) motionRef.current?.setValue(motionValues.current.get(modelId) ?? motionControl.rest)
+    renderedModelRef.current = { cars, focusedCarIndex, artwork }
+  }, [cars, focusedCarIndex, artworkReady, modelId, motionControl])
+
+  useEffect(() => {
+    if (!artworkReady || !renderedModelRef.current) return
+    const previousTextures = artworkTextures.current
+    const textures = new Map<HTMLCanvasElement, THREE.CanvasTexture>()
+    for (const { material, car, slot } of renderedModelRef.current.artwork) {
+      const canvas = baker.getSurfaceCanvas(slot, car.carType, car.carIndex)
+      let texture: THREE.CanvasTexture | null = null
+      if (canvas) {
+        texture = textures.get(canvas) ?? previousTextures.get(canvas) ?? null
+        if (!texture) {
+          texture = new THREE.CanvasTexture(canvas)
+          texture.colorSpace = THREE.SRGBColorSpace
+          texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1
+        }
+        textures.set(canvas, texture)
+      }
+      if (Boolean(material.map) !== Boolean(texture)) material.needsUpdate = true
+      material.map = texture
+    }
+    for (const [canvas, texture] of previousTextures) {
+      if (!textures.has(canvas)) texture.dispose()
+    }
+    artworkTextures.current = textures
     requestRenderRef.current?.()
-  }, [cars, focusedCarIndex, baker, bakeTick, artworkReady, isWireframe, modelId, motionControl])
+  }, [cars, focusedCarIndex, baker, bakeTick, artworkReady])
+
+  useEffect(() => {
+    if (!artworkReady) return
+    trainRootGroupRef.current?.traverse(object => {
+      if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) {
+        object.material.wireframe = isWireframe
+      }
+    })
+    requestRenderRef.current?.()
+  }, [cars, focusedCarIndex, artworkReady, isWireframe])
 
   // 自动 360° 旋转展示
   useEffect(() => {
@@ -384,7 +426,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
           <RotateCw className={`w-3.5 h-3.5 ${autoRotate ? 'animate-spin' : ''}`} />
         </button>
         <button
-          onClick={() => setIsWireframe(!isWireframe)}
+          onClick={() => setIsWireframe(enabled => !enabled)}
+          aria-pressed={isWireframe}
           className={`p-1.5 rounded-lg border backdrop-blur-md transition-all ${
             isWireframe
               ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'

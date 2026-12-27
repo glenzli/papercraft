@@ -1,7 +1,7 @@
 import type { TextureTheme } from './types'
 import type { BakeOptions } from './textureBaker'
 import { JET_LAYOUT } from '../core/schema/models/transport/jetAirliner'
-import { PROPELLER_WING_SPAN } from '../core/schema/models/transport/travelPlane'
+import { PROPELLER_TAIL_MOUNT, PROPELLER_WING_SPAN } from '../core/schema/models/transport/travelPlane'
 
 type Colors = TextureTheme['colors']
 type Context = CanvasRenderingContext2D
@@ -308,8 +308,12 @@ function bakeHelicopter(put: Store, c: Colors, options: BakeOptions) {
 function bakePropellerPlane(put: Store, c: Colors, options: BakeOptions) {
   const sea = options.consistId === floatId
   const mark = aircraftMark(options, sea ? 'LAKE SERVICE' : options.theme.id === 'plane-rescue' ? 'ALPINE' : 'AERO CLUB')
+  const tapered = !options.surfaceSlots || options.surfaceSlots.has('plane_tapered_roof')
+  const bodySlot = tapered ? 'plane_tapered_' : 'plane_'
+  const tail = tapered ? PROPELLER_TAIL_MOUNT : { rear: -44, front: -28 }
+  const fin = tapered ? PROPELLER_TAIL_MOUNT : { rear: -48, front: -26 }
   for(const side of ['left','right']) {
-    put('plane_' + side,160,24,c.primary,ctx => {
+    put(bodySlot + side,160,24,c.primary,ctx => {
       const pos = (z: number) => side === 'left' ? z+80 : 80-z
       const shape = (points: Point[], fill: string) => polygon(ctx,points.map(([z,y])=>[pos(z),y]),fill)
       shape([[-80,12],[-39,14],[8,17.1],[44,16.7],[70,13],[80,11.7],[80,24],[-80,24]],c.secondary)
@@ -322,18 +326,18 @@ function bakePropellerPlane(put: Store, c: Colors, options: BakeOptions) {
       line(ctx,pos(25.5),13.45,pos(29.2),13.45,c.frame,.48)
       text(ctx,mark,pos(-17.5),21.35,2.6,c.primary,49)
       fitting(ctx,'WING',Math.min(pos(-18),pos(20)),6,38,6)
-      fitting(ctx,'TAIL',Math.min(pos(-44),pos(-28)),6,16,6)
+      fitting(ctx,'TAIL',Math.min(pos(tail.rear),pos(tail.front)),tapered?6.6:6,tail.front-tail.rear,tapered?5.4:6)
       for(let z=62;z<74;z+=2.5) line(ctx,pos(z),8.45,pos(z-.85),10.6,c.frame,.38)
     })
   }
-  put('plane_roof',24,160,c.roof,ctx => {
+  put(bodySlot + 'roof',24,160,c.roof,ctx => {
     polygon(ctx,[[3,35.8],[4.9,27],[7.4,22.45],[16.6,22.45],[19.1,27],[21,35.8]],'#849ca5')
     const pane: Point[]=[[4.0,34.95],[5.75,27.2],[8,23.4],[11.55,23.4],[11.55,34.95]]
     glass(ctx,pane,c)
     glass(ctx,pane.map(([x,y])=>[24-x,y]),c)
     polygon(ctx,[[11.1,1],[12.9,1],[13.3,13.5],[12,19],[10.7,13.5]],c.accent)
     line(ctx,8,15.8,16,15.8,c.frame,.23)
-    fitting(ctx,'FIN',7,106,5,22)
+    fitting(ctx,'FIN',tapered?7.5:7,80-fin.front,tapered?4.5:5,fin.front-fin.rear)
   })
   put('plane_cowl_cap',15.2,12.2,c.primary,ctx => {
     for(const x of [1.6,10.1]) {
@@ -402,7 +406,8 @@ export function bakeAircraftLivery(options: BakeOptions): Map<string, HTMLCanvas
   const propellerPlane = id === propId || id === floatId
   if (!propellerPlane && id !== jetId && id !== helicopterId) return null
   // Earlier exported propeller models use the original side and roof slots.
-  if (propellerPlane && options.surfaceSlots?.has('side_left') && !options.surfaceSlots.has('plane_left')) return null
+  const slots = options.surfaceSlots
+  if (propellerPlane && slots?.has('side_left') && !slots.has('plane_left') && !slots.has('plane_tapered_left')) return null
 
   const colors = { ...options.theme.colors, ...(options.useCustomColors ? options.customColors : {}) }
   const textures = new Map<string, HTMLCanvasElement>()

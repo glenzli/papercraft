@@ -74,8 +74,8 @@ function detailWing(ctx: Canvas, c: Colors, left: boolean, shuttle: boolean) {
     polygon(ctx,c.secondary,pts([[.31,.11],[1,.09],[1,.73],[.73,.89],[.47,.67],[.38,.49]]))
     polygon(ctx,c.roof,pts([[.12,.85],[.52,.76],[.75,.64],[1,.67],[1,.84],[.83,.98],[.37,.99]]))
     polygon(ctx,c.accent,pts([[.24,.32],[.94,.45],[1,.49],[1,.57],[.23,.398]]))
-    line(ctx,'#b4c9c5',.012,pts([[.25,.18],[.68,.18],[.91,.24]]))
-    line(ctx,'#253e4855',.010,pts([[.20,.641],[.55,.651],[.83,.75]]))
+    line(ctx,'#cbdaf0',.012,pts([[.25,.18],[.68,.18],[.91,.24]]))
+    line(ctx,'#35476a55',.010,pts([[.20,.641],[.55,.651],[.83,.75]]))
     mark(ctx,c.frame,pts([[36.6/54,30/87],[43.4/54,30/87],[43.4/54,65/87],[36.6/54,65/87]]))
     return
   }
@@ -189,13 +189,13 @@ function newAirframeDetail(slot: string,ctx: Canvas,c: Colors,shuttle: boolean):
       return true
     }
     case 'port-shell':
-      rect(ctx,shuttle?'#83958f':'#526c7d')
+      rect(ctx,shuttle?c.secondary:'#526c7d')
       rect(ctx,c.accent,0,.68,1,.134)
-      rect(ctx,'#b7c8c65e',0,.21,1,.055)
+      rect(ctx,shuttle?'#d3dff15e':'#b7c8c65e',0,.21,1,.055)
       return true
     case 'port-rim':
-      rect(ctx,shuttle?'#a69d89':'#8fa1a8')
-      rect(ctx,'#54686d',0,.56,1,.17)
+      rect(ctx,shuttle?c.roof:'#8fa1a8')
+      rect(ctx,shuttle?c.window:'#54686d',0,.56,1,.17)
       return true
     case 'port-well':
       rect(ctx,c.frame)
@@ -207,7 +207,7 @@ function newAirframeDetail(slot: string,ctx: Canvas,c: Colors,shuttle: boolean):
       return true
     case 'dock-guide':
       rect(ctx,c.roof)
-      ellipse(ctx,'#7b8b80',.5,.5,9.4/28,9.4/26)
+      ellipse(ctx,c.window,.5,.5,9.4/28,9.4/26)
       ellipse(ctx,c.primary,.5,.5,.31,.333)
       return true
     case 'dock-outer':
@@ -216,13 +216,13 @@ function newAirframeDetail(slot: string,ctx: Canvas,c: Colors,shuttle: boolean):
       rect(ctx,c.secondary,0,.77,1,.072)
       return true
     case 'dock-rim':
-      rect(ctx,'#9ea8a1')
-      rect(ctx,'#758c88',0,.56,1,.15)
+      rect(ctx,c.roof)
+      rect(ctx,c.secondary,0,.56,1,.15)
       return true
     case 'dock-shadow':
       rect(ctx,c.frame)
-      line(ctx,'#6f8e89',.019,[[.21,.14],[.21,.86]])
-      line(ctx,'#6f8e89',.019,[[.78,.14],[.78,.86]])
+      line(ctx,c.secondary,.019,[[.21,.14],[.21,.86]])
+      line(ctx,c.secondary,.019,[[.78,.14],[.78,.86]])
       return true
     default:
       return false
@@ -316,7 +316,7 @@ export const FICTIONAL_FLIGHT_ARTWORK: Record<string, { colors: Colors; paint: P
     paint: paintSwiftwing
   },
   'orbital-shuttle-display-consist': {
-    colors: { primary: '#ece5d1', secondary: '#5b867e', accent: '#d58c53', roof: '#a8a5a1', window: '#516a70', frame: '#344348' },
+    colors: { primary: '#f4f2ef', secondary: '#7990bb', accent: '#ed777f', roof: '#bfcee3', window: '#54688d', frame: '#414a65' },
     paint: paintShuttle
   }
 }

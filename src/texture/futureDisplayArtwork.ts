@@ -253,11 +253,11 @@ const paintAurora: Painter = (slot, ctx, c) => {
 
 export const FUTURE_DISPLAY_ARTWORK: Record<string, { colors: Colors; paint: Painter }> = {
   'night-manta-flying-wing-consist': {
-    colors: { primary: '#536d79', secondary: '#a9c5c7', accent: '#db9874', roof: '#8299a4', window: '#395260', frame: '#273943' },
+    colors: { primary: '#6d657d', secondary: '#d7cfe7', accent: '#f0b775', roof: '#a59ab4', window: '#5a516b', frame: '#40384d' },
     paint: paintManta
   },
   'aurora-ring-craft-consist': {
-    colors: { primary: '#e8e3d4', secondary: '#5c9a95', accent: '#e5a461', roof: '#afc7bd', window: '#476c78', frame: '#2f4852' },
+    colors: { primary: '#f5f0f0', secondary: '#988bc9', accent: '#eebe86', roof: '#d7cfe9', window: '#6b608f', frame: '#4d4364' },
     paint: paintAurora
   }
 }

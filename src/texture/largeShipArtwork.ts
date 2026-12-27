@@ -1,5 +1,6 @@
 import { deckArtworkPosition, WATERCRAFT_DECK_GUIDES } from '../core/schema/models/watercraft'
 import { ellipse, line, mark, rect, type Colors, type Painter } from './objectPaint'
+import { paintShipSectionJoint } from './watercraftArtwork'
 
 function deck(ctx: CanvasRenderingContext2D, c: Colors, slot: string, research: boolean) {
   rect(ctx, c.roof)
@@ -15,11 +16,11 @@ function deck(ctx: CanvasRenderingContext2D, c: Colors, slot: string, research: 
   if (!layout) return
   for (const pad of layout.pads) {
     const outline = pad.outline.map(point => deckArtworkPosition(layout.outline, point))
-    mark(ctx, research ? c.accent : c.frame, outline)
+    mark(ctx, c.frame, outline)
     const x = outline.reduce((value, point) => value + point[0], 0) / outline.length
     const y = outline.reduce((value, point) => value + point[1], 0) / outline.length
     const width = Math.max(...outline.map(point => point[0])) - Math.min(...outline.map(point => point[0]))
-    ctx.fillStyle = research ? c.secondary : c.frame
+    ctx.fillStyle = c.frame
     ctx.font = '600 .054px sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -61,7 +62,9 @@ function windows(ctx: CanvasRenderingContext2D, c: Colors, count: number, top: n
 }
 
 const paintResearch: Painter = (slot, ctx, c) => {
-  if (slot === 'hull_broadside' || slot === 'hull_end') {
+  if (slot === 'ship-section-joint') {
+    paintShipSectionJoint(ctx, c)
+  } else if (slot === 'hull_broadside' || slot === 'hull_end') {
     hull(ctx, c, true, slot === 'hull_broadside')
   } else if (slot === 'hull_keel') {
     rect(ctx, c.frame)
@@ -91,7 +94,9 @@ const paintResearch: Painter = (slot, ctx, c) => {
 }
 
 const paintLiner: Painter = (slot, ctx, c) => {
-  if (slot === 'hull_broadside' || slot === 'hull_end') {
+  if (slot === 'ship-section-joint') {
+    paintShipSectionJoint(ctx, c)
+  } else if (slot === 'hull_broadside' || slot === 'hull_end') {
     hull(ctx, c, false, slot === 'hull_broadside')
   } else if (slot === 'hull_keel') {
     rect(ctx, c.frame)
@@ -105,7 +110,7 @@ const paintLiner: Painter = (slot, ctx, c) => {
   } else if (slot === 'liner_pool') {
     rect(ctx, c.roof)
     rect(ctx, c.secondary, .11, .135, .78, .73)
-    rect(ctx, c.window, .169, .195, .662, .61)
+    rect(ctx, '#76b3d7', .169, .195, .662, .61)
     ctx.save()
     ctx.globalAlpha = .34
     for (let i = 0; i < 8; i++) line(ctx, c.secondary, .013, [[.221, .281 + i * .062], [.509, .272 + i * .062], [.767, .29 + i * .062]])
@@ -117,11 +122,13 @@ const paintLiner: Painter = (slot, ctx, c) => {
   } else if (slot.startsWith('liner-')) {
     rect(ctx, c.secondary)
     const broad = slot.endsWith('_side')
-    const promenade = slot.startsWith('liner-promenade')
-    const upper = slot.startsWith('liner-cabins')
+    const long = slot.startsWith('liner-long-')
+    const promenade = slot.startsWith('liner-promenade') || slot.startsWith('liner-long-promenade')
+    const upper = slot.startsWith('liner-cabins') || slot.startsWith('liner-long-cabins')
+    const windowCount = promenade ? (long ? 38 : 20) : upper ? (long ? 28 : 18) : 8
     rect(ctx, c.roof, 0, .857, 1, .086)
-    windows(ctx, c, broad ? (promenade ? 20 : upper ? 18 : 8) : 4, .204, promenade ? .22 : .36, true)
-    if (promenade && broad) windows(ctx, c, 20, .603, .161)
+    windows(ctx, c, broad ? windowCount : 4, .204, promenade ? .22 : .36, true)
+    if (promenade && broad) windows(ctx, c, windowCount, .603, .161)
   } else {
     rect(ctx, c.secondary)
   }
@@ -129,11 +136,11 @@ const paintLiner: Painter = (slot, ctx, c) => {
 
 export const LARGE_SHIP_ARTWORK = {
   'ocean-research-vessel-consist': {
-    colors: { primary: '#254d60', secondary: '#eff2e5', accent: '#e5ab50', roof: '#596d72', window: '#223b4b', frame: '#263337' },
+    colors: { primary: '#435b89', secondary: '#f7f5ef', accent: '#ef9158', roof: '#a3b2c9', window: '#536b91', frame: '#343e54' },
     paint: paintResearch,
   },
   'ocean-cruise-liner-consist': {
-    colors: { primary: '#e4e1d8', secondary: '#faf5e6', accent: '#c75848', roof: '#b69b79', window: '#376e7f', frame: '#213942' },
+    colors: { primary: '#f2eee8', secondary: '#fffbf6', accent: '#ed7c68', roof: '#ddcab8', window: '#615f87', frame: '#443e59' },
     paint: paintLiner,
   },
 }

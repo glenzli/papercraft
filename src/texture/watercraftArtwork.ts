@@ -1,8 +1,10 @@
 import { deckArtworkPosition, WATERCRAFT_DECK_GUIDES } from '../core/schema/models/watercraft'
+import { BEGINNER_RESCUE_COLORS, paintBeginnerRescue } from './beginnerRescueArtwork'
+import { RESCUE_LAUNCH_DETAIL_ARTWORK } from './rescueLaunchDetailArtwork'
 import type { TextureTheme } from './types'
 
 type Colors = TextureTheme['colors']
-type Artwork = { colors: Colors; paint: (slot: string, ctx: CanvasRenderingContext2D, colors: Colors) => void }
+type Artwork = { colors: Colors; paint: (slot: string, ctx: CanvasRenderingContext2D, colors: Colors, theme: TextureTheme) => void }
 
 function fill(ctx: CanvasRenderingContext2D, color: string, x = 0, y = 0, w = 1, h = 1) {
   ctx.fillStyle = color
@@ -19,6 +21,13 @@ function plaque(ctx: CanvasRenderingContext2D, text: string, x: number, y: numbe
   ctx.textBaseline = 'middle'
   ctx.fillText(text, 0, 0, width * 1000)
   ctx.restore()
+}
+
+export function paintShipSectionJoint(ctx: CanvasRenderingContext2D, colors: Colors) {
+  fill(ctx, colors.secondary)
+  fill(ctx, colors.frame, .495, .08, .01, .29)
+  fill(ctx, colors.frame, .495, .63, .01, .29)
+  plaque(ctx, 'JOIN', .5, .5, .47, colors.frame)
 }
 
 function hullBands(ctx: CanvasRenderingContext2D, colors: Colors, broadside: boolean, kind: string) {
@@ -38,17 +47,6 @@ function hullBands(ctx: CanvasRenderingContext2D, colors: Colors, broadside: boo
       ctx.fillStyle = colors.primary
       ctx.fill()
     }
-  } else if (kind === 'rescue') {
-    ctx.fillStyle = colors.secondary
-    for (const x of [0.18, 0.28, 0.38]) {
-      ctx.beginPath()
-      ctx.moveTo(x, 0.27)
-      ctx.lineTo(x + 0.045, 0.27)
-      ctx.lineTo(x + 0.10, 0.60)
-      ctx.lineTo(x + 0.055, 0.60)
-      ctx.closePath()
-      ctx.fill()
-    }
   }
 }
 
@@ -62,7 +60,7 @@ function planking(ctx: CanvasRenderingContext2D, base: string, line: string) {
 
 function paintDeck(ctx: CanvasRenderingContext2D, slot: string, colors: Colors) {
   if (slot.endsWith('_roof')) fill(ctx, colors.roof)
-  else if (slot === 'rescue_deck' || slot === 'cargo_deck') {
+  else if (slot === 'cargo_deck' || slot === 'cargo-long-deck') {
     fill(ctx, colors.frame)
     for (let y = 0.13; y < 1; y += 0.14) fill(ctx, colors.roof, 0, y, 1, 0.004)
   } else planking(ctx, colors.roof, colors.frame)
@@ -76,14 +74,10 @@ function paintDeck(ctx: CanvasRenderingContext2D, slot: string, colors: Colors) 
     ctx.ellipse(0.5, 0.79, 0.045, 0.024, 0, 0, 2 * Math.PI)
     ctx.stroke()
   }
-  if (slot === 'rescue_deck') {
-    ctx.strokeStyle = colors.secondary
-    ctx.lineWidth = 0.012
-    ctx.strokeRect(0.19, 0.68, 0.62, 0.21)
-    fill(ctx, colors.accent, 0.19, 0.78, 0.62, 0.028)
-    fill(ctx, colors.accent, 0.46, 0.68, 0.08, 0.21)
-  }
+  paintDeckPads(ctx, slot)
+}
 
+function paintDeckPads(ctx: CanvasRenderingContext2D, slot: string) {
   const guide = WATERCRAFT_DECK_GUIDES[slot]
   for (const pad of guide.pads) {
     const points = pad.outline.map(point => deckArtworkPosition(guide.outline, point))
@@ -134,6 +128,9 @@ function paintBoat(kind: string): Artwork['paint'] {
       return
     }
     switch (slot) {
+      case 'ship-section-joint':
+        paintShipSectionJoint(ctx, colors)
+        break
       case 'hull_keel':
       case 'cabin_floor':
         fill(ctx, colors.frame)
@@ -152,8 +149,16 @@ function paintBoat(kind: string): Artwork['paint'] {
       case 'ferry-upper_side':
         cabinWindows(ctx, colors, 6)
         break
+      case 'ferry-long-lower_side':
+        cabinWindows(ctx, colors, 12, true)
+        break
+      case 'ferry-long-upper_side':
+        cabinWindows(ctx, colors, 9)
+        break
       case 'ferry-lower_end':
       case 'ferry-upper_end':
+      case 'ferry-long-lower_end':
+      case 'ferry-long-upper_end':
         cabinWindows(ctx, colors, 4)
         break
       case 'tug_stack':
@@ -177,26 +182,6 @@ function paintBoat(kind: string): Artwork['paint'] {
         fill(ctx, colors.secondary)
         fill(ctx, slot === 'main-sail' ? colors.primary : colors.accent, 0, 0.62, 1, 0.38)
         fill(ctx, colors.accent, 0, 0.60, 1, 0.02)
-        break
-      case 'rescue_cabin_side':
-        cabinWindows(ctx, colors, 2, true)
-        break
-      case 'rescue_bulkhead':
-        fill(ctx, colors.secondary)
-        fill(ctx, colors.frame, 0.25, 0.15, 0.5, 0.72)
-        fill(ctx, colors.window, 0.3, 0.20, 0.4, 0.54)
-        break
-      case 'rescue_windshield':
-        fill(ctx, colors.secondary)
-        fill(ctx, colors.frame, 0.09, 0.12, 0.82, 0.72)
-        fill(ctx, colors.window, 0.13, 0.16, 0.74, 0.62)
-        fill(ctx, colors.frame, 0.48, 0.12, 0.04, 0.71)
-        fill(ctx, colors.roof, 0.13, 0.23, 0.74, 0.06)
-        break
-      case 'rescue_beacon':
-        fill(ctx, colors.window)
-        fill(ctx, colors.accent, 0.06, 0.13, 0.88, 0.58)
-        fill(ctx, colors.secondary, 0.15, 0.22, 0.70, 0.12)
         break
       case 'ferry_roof':
         fill(ctx, colors.roof)
@@ -224,24 +209,28 @@ function paintBoat(kind: string): Artwork['paint'] {
 }
 
 export const WATERCRAFT_ARTWORK: Record<string, Artwork> = {
+  ...RESCUE_LAUNCH_DETAIL_ARTWORK,
   'harbor-tug-consist': {
-    colors: { primary: '#3d5763', secondary: '#f3e9d4', accent: '#bc5035', roof: '#bd9c73', window: '#477c8a', frame: '#192d34' },
+    colors: { primary: '#c35658', secondary: '#fff4e5', accent: '#df8567', roof: '#e5caab', window: '#7191b1', frame: '#424452' },
     paint: paintBoat('tug')
   },
   'day-sailer-consist': {
-    colors: { primary: '#3f7775', secondary: '#fbf1d8', accent: '#c45649', roof: '#d6ad7b', window: '#507383', frame: '#294b50' },
+    colors: { primary: '#648bd4', secondary: '#fff8ee', accent: '#f1ad67', roof: '#e7cdae', window: '#6586b0', frame: '#415477' },
     paint: paintBoat('sailer')
   },
   'coast-rescue-launch-consist': {
-    colors: { primary: '#ee613b', secondary: '#f6f4e9', accent: '#fac748', roof: '#b3cbd1', window: '#23505f', frame: '#303e4a' },
-    paint: paintBoat('rescue')
+    colors: BEGINNER_RESCUE_COLORS,
+    paint(slot, ctx, colors, theme) {
+      paintBeginnerRescue(slot, ctx, colors, theme.id)
+      if (slot === 'rescue_deck' || slot === 'rescue_roof') paintDeckPads(ctx, slot)
+    },
   },
   'harbor-ferry-consist': {
-    colors: { primary: '#177993', secondary: '#f7f3dd', accent: '#e2ab47', roof: '#d1b685', window: '#34748c', frame: '#254953' },
+    colors: { primary: '#efb841', secondary: '#fff7e9', accent: '#fae0aa', roof: '#dce0e9', window: '#637ba0', frame: '#4a5166' },
     paint: paintBoat('ferry')
   },
   'feeder-container-ship-consist': {
-    colors: { primary: '#274c6a', secondary: '#e9ddba', accent: '#bf6443', roof: '#bbb7a2', window: '#467b78', frame: '#213544' },
+    colors: { primary: '#5f81b0', secondary: '#f5ebda', accent: '#d78168', roof: '#c2ccdb', window: '#9397c6', frame: '#49566f' },
     paint: paintBoat('cargo')
   }
 }

@@ -174,7 +174,6 @@ export interface ConsistPageLayout {
   pageIndex: number       // 全局页码 0, 1, 2, 3...
   pageTitle: string       // 如 "1号车 (先头车) 车身主体展开图"
   subTitle: string        // 如 "全编组第 1/3 节 | 制作耗时: ~20-25 分钟"
-  carIndex?: number       // 对应车厢索引 (如果是车身页)
   car?: ConsistCarItem
   isAccessoryPage: boolean
   placements: ConsistPartPlacement[]
@@ -509,7 +508,9 @@ export function packConsistToA4Pages(cars:ConsistCarItem[]):ConsistPageLayout[] 
     const bodies=parts.filter(p=>!p.isAccessory).sort((a,b)=>b.bounds.width*b.bounds.height-a.bounds.width*a.bounds.height)
     const primary=bodies[0]
     if(primary) {
-      const sheet = emptyPage({pageIndex:sheets.length,pageTitle:`${car.carNumberText} · ${car.modelData.name}`,subTitle:'',carIndex:car.carIndex,car,isAccessoryPage:false})
+      const modelName=car.modelData.name
+      const pageTitle=car.carNumberText===modelName?modelName:`${car.carNumberText} · ${modelName}`
+      const sheet = emptyPage({pageIndex:sheets.length,pageTitle,subTitle:'',car,isAccessoryPage:false})
       if(!tryPlace({ part: primary, car },sheet))throw new Error(`${primary.name}: exceeds the printable A4 area; reduce the whole model scale`)
       sheets.push(sheet)
     }
@@ -534,7 +535,7 @@ export function packConsistToA4Pages(cars:ConsistCarItem[]):ConsistPageLayout[] 
       page.pageTitle=`组合零件 / Shared parts · ${members.map(c=>c.carIndex+1).join(', ')} 号车 / Cars`
       page.car=undefined // Export must not label a mixed page as belonging to only one car.
     } else if(!page.car&&members.length===1) {
-      page.car=members[0];page.carIndex=members[0].carIndex
+      page.car=members[0]
       page.pageTitle=`${members[0].carNumberText} · 补充零件 / Additional parts`
     }
   }

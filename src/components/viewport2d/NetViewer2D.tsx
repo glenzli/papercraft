@@ -2,9 +2,8 @@ import { getPrintMarks, lineStyle, PRINT_SCALE_BOX, shortPartTitle } from '../..
 import { AffineTextureProjector } from '../../core/unfolder/AffineTextureProjector'
 // 2D 展开图与工程排版预览器 (双语支持、无顶栏堆叠、右上方浮动微型工具胶囊、大幅放大与平移)
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import { ConsistCarItem } from '../../core/models/consistManager'
 import { TextureBaker } from '../../texture/textureBaker'
-import { packConsistToA4Pages, A4_WIDTH_MM, A4_HEIGHT_MM, getTabPolygon, ConsistPageLayout, ConsistPartPlacement } from '../../core/unfoldEngine'
+import { A4_WIDTH_MM, A4_HEIGHT_MM, getTabPolygon, ConsistPageLayout, ConsistPartPlacement } from '../../core/unfoldEngine'
 import { ZoomIn, ZoomOut, Maximize2, Scissors, Compass, Move } from 'lucide-react'
 import { useI18n } from '../../i18n'
 
@@ -13,10 +12,9 @@ function clampScale(scale: number) {
 }
 
 interface NetViewer2DProps {
-  cars: ConsistCarItem[]
+  consistPages: ConsistPageLayout[]
   currentPageIndex: number
   onSelectPageIndex: (idx: number) => void
-  onSelectCar?: (idx: number) => void
   baker: TextureBaker
   bakeTick: number
   artworkReady: boolean
@@ -24,10 +22,9 @@ interface NetViewer2DProps {
 }
 
 export const NetViewer2D: React.FC<NetViewer2DProps> = ({
-  cars,
+  consistPages,
   currentPageIndex,
   onSelectPageIndex,
-  onSelectCar,
   baker,
   bakeTick,
   artworkReady,
@@ -47,14 +44,6 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
   const [showCreases, setShowCreases] = useState(true)
   const [showTabs, setShowTabs] = useState(true)
   const [showFaceLabels, setShowFaceLabels] = useState(false)
-  const consistPages: ConsistPageLayout[] = packConsistToA4Pages(cars)
-
-  // 当页数变动时，确保当前页码在合法范围内
-  useEffect(() => {
-    if (currentPageIndex >= consistPages.length) {
-      onSelectPageIndex(0)
-    }
-  }, [consistPages.length, currentPageIndex, onSelectPageIndex])
 
   const activePage = consistPages[currentPageIndex] || consistPages[0]
   const artworkDensity = Math.max(1, Math.min(10, Math.ceil(scale * (window.devicePixelRatio || 1))))
@@ -139,13 +128,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
             isLight ? 'bg-white/95 border-zinc-200 text-zinc-800' : 'bg-zinc-900/95 border-zinc-700 text-zinc-200'
           }`}>
             <button
-              onClick={() => {
-                const nextIdx = Math.max(0, currentPageIndex - 1)
-                onSelectPageIndex(nextIdx)
-                if (consistPages[nextIdx]?.carIndex !== undefined && onSelectCar) {
-                  onSelectCar(consistPages[nextIdx].carIndex!)
-                }
-              }}
+              onClick={() => onSelectPageIndex(currentPageIndex - 1)}
               disabled={currentPageIndex === 0}
               className="p-0.5 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
               title={t('viewer2D.prevPage')}
@@ -160,13 +143,7 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
               })}
             </span>
             <button
-              onClick={() => {
-                const nextIdx = Math.min(consistPages.length - 1, currentPageIndex + 1)
-                onSelectPageIndex(nextIdx)
-                if (consistPages[nextIdx]?.carIndex !== undefined && onSelectCar) {
-                  onSelectCar(consistPages[nextIdx].carIndex!)
-                }
-              }}
+              onClick={() => onSelectPageIndex(currentPageIndex + 1)}
               disabled={currentPageIndex === consistPages.length - 1}
               className="p-0.5 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
               title={t('viewer2D.nextPage')}

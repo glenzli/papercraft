@@ -21,12 +21,12 @@ function cargo(slot: string, ctx: CanvasRenderingContext2D, c: Colors) {
   if (!match) return
   const [,key,plate] = match
   const port = key==='A'
-  const finish = port ? c.accent : '#548d92'
-  const dense = port ? '#9e573c' : '#345963'
+  const finish = port ? c.accent : '#5f88c9'
+  const dense = port ? '#aa6344' : '#385786'
   rect(ctx,c.primary)
   switch(plate) {
     case 'outer':
-      rect(ctx,'#5c6463',0,.035,1,.06)
+      rect(ctx,c.frame,0,.035,1,.06)
       rect(ctx,finish,.04,.13,.92,.72)
       rect(ctx,dense,.04,.812,.92,.038)
       rect(ctx,'#f5e7c6b0',.047,.138,.906,.017)
@@ -84,8 +84,8 @@ const freighter: Painter = (slot,ctx,c) => {
   switch(slot) {
     case 'freighter-web':
       rect(ctx,c.frame)
-      rect(ctx,'#758988',0,.045,1,.053)
-      rect(ctx,'#627974',0,.911,1,.039)
+      rect(ctx,c.roof,0,.045,1,.053)
+      rect(ctx,'#7e879d',0,.911,1,.039)
       for (const z of [-37,12]) {
         const start=(z+50)/98
         mountingBox(ctx,c.secondary,start,.024,20/98,.24)
@@ -94,22 +94,22 @@ const freighter: Painter = (slot,ctx,c) => {
       break
     case 'freighter-spine-deck':
       rect(ctx,c.frame)
-      rect(ctx,'#618081',.19,.019,.62,.962)
-      rect(ctx,'#354958',.24,0,.52,1)
+      rect(ctx,'#8593ae',.19,.019,.62,.962)
+      rect(ctx,'#4c5873',.24,0,.52,1)
       for (const x of [.27,.73]) rect(ctx,c.accent,x,.08,.022,.84)
-      for (const y of [.15,.29,.43,.57,.71,.85]) rect(ctx,'#6f888b',.40,y,.2,.021)
+      for (const y of [.15,.29,.43,.57,.71,.85]) rect(ctx,c.roof,.40,y,.2,.021)
       break
     case 'freighter-saddle':
       rect(ctx,c.frame)
-      rect(ctx,'#768786',.07,.16,.86,.29)
+      rect(ctx,c.roof,.07,.16,.86,.29)
       rect(ctx,c.accent,.09,.48,.82,.17)
       hazard(ctx,.24,.53,.5,'#241d2b')
       break
     case 'freighter-bridge-visor':
     case 'freighter-fore-visor':
-      rect(ctx,'#153039')
+      rect(ctx,c.frame)
       rect(ctx,c.window,.045,.09,.91,.75)
-      line(ctx,'#b2ceba9e',.04,[[.061,.22],[.82,.114],[.94,.13]])
+      line(ctx,'#c9d7f19e',.04,[[.061,.22],[.82,.114],[.94,.13]])
       line(ctx,'#363e49',.024,[[.19,.12],[.11,.83]])
       line(ctx,'#363e49',.022,[[.64,.11],[.72,.9]])
       rect(ctx,c.accent,.12,.9,.76,.06)
@@ -117,14 +117,14 @@ const freighter: Painter = (slot,ctx,c) => {
     case 'freighter-bridge-shell':
       rect(ctx,c.primary)
       rect(ctx,'#d7aa87',.11,.085,.77,.053)
-      rect(ctx,'#57696c',.632,.56,.15,.052)
+      rect(ctx,c.roof,.632,.56,.15,.052)
       break
     case 'freighter-engine-plate':
       rect(ctx,c.roof)
       rect(ctx,c.frame,0,.1,1,.784)
       for (const x of [.25,.75]) {
-        ellipse(ctx,'#648b8a',x,.52,.174,.38)
-        ellipse(ctx,'#273944',x,.52,.16,.36)
+        ellipse(ctx,'#829cc1',x,.52,.174,.38)
+        ellipse(ctx,'#39445e',x,.52,.16,.36)
       }
       break
     case 'freighter-engine-shell':
@@ -135,37 +135,37 @@ const freighter: Painter = (slot,ctx,c) => {
       break
     case 'freighter-vent':
       rect(ctx,c.frame)
-      rect(ctx,'#526871',.09,.13,.82,.74)
-      for (let x=.13;x<.84;x+=.1) rect(ctx,'#283846',x,.24,.062,.49)
+      rect(ctx,'#77839b',.09,.13,.82,.74)
+      for (let x=.13;x<.84;x+=.1) rect(ctx,'#3a445a',x,.24,.062,.49)
       rect(ctx,c.accent,.091,.153,.818,.047)
       break
     case 'freighter-nozzle':
-      rect(ctx,'#51646b')
+      rect(ctx,'#727e96')
       rect(ctx,'#af9d89',.16,0,.087,1)
-      rect(ctx,'#334852',.63,0,.16,1)
+      rect(ctx,c.frame,.63,0,.16,1)
       rect(ctx,'#bc9b76',0,.78,1,.105)
       break
     case 'freighter-exhaust-lip':
-      rect(ctx,'#293941')
+      rect(ctx,c.frame)
       rect(ctx,'#cda378',0,.34,1,.18)
       break
     case 'freighter-exhaust-inner':
-      rect(ctx,'#192a32')
-      rect(ctx,'#678988',.334,.09,.068,.77)
+      rect(ctx,'#373f54')
+      rect(ctx,'#8da8cb',.334,.09,.068,.77)
       break
     case 'freighter-exhaust-core':
-      rect(ctx,'#263843')
-      ellipse(ctx,'#82a9a3',.5,.5,.41)
-      ellipse(ctx,'#334c51',.5,.5,.36)
+      rect(ctx,c.frame)
+      ellipse(ctx,'#9ebada',.5,.5,.41)
+      ellipse(ctx,'#50668c',.5,.5,.36)
       for (let i=0;i<8;i++) {
         const a=i*Math.PI/4
-        line(ctx,'#95bcb9',.021,[[.5+.17*Math.cos(a),.5+.17*Math.sin(a)],[.5+.32*Math.cos(a+.2),.5+.32*Math.sin(a+.2)]])
+        line(ctx,'#bfd4ec',.021,[[.5+.17*Math.cos(a),.5+.17*Math.sin(a)],[.5+.32*Math.cos(a+.2),.5+.32*Math.sin(a+.2)]])
       }
-      ellipse(ctx,'#435f65',.5,.5,.125)
+      ellipse(ctx,'#657ea6',.5,.5,.125)
       break
     case 'freighter-keel':
       rect(ctx,c.frame)
-      rect(ctx,'#86958b',.08,.24,.84,.1)
+      rect(ctx,c.roof,.08,.24,.84,.1)
       rect(ctx,c.accent,.66,.63,.18,.09)
       break
     default:
@@ -175,7 +175,7 @@ const freighter: Painter = (slot,ctx,c) => {
 
 export const TWIN_POD_FREIGHTER_ARTWORK = {
   'twin-pod-deep-space-freighter-consist': {
-    colors: { primary:'#e4d5ba', secondary:'#f4e9d2', accent:'#ce8056', roof:'#7b8c90', frame:'#334752', window:'#3b646b' },
+    colors: { primary:'#e6e3e3', secondary:'#f8f0e8', accent:'#de8c59', roof:'#949eb2', frame:'#4b5268', window:'#58719a' },
     paint: freighter,
   },
 } satisfies Record<string, { colors: Colors; paint: Painter }>

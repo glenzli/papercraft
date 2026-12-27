@@ -23,6 +23,9 @@ export interface ModelManifestItem {
   isCustom?: boolean
 }
 
+// Keep these presets addressable by existing links and projects.
+const unlistedPresetIds = new Set(['sport-smartwatch-dock-consist'])
+
 export class ModelRepository {
   private loadedConsists: Map<string, TrainModelConsist> = new Map()
   // 动态导入的涂装资产存储 (Key: consistId, Value: TextureTheme[])
@@ -36,19 +39,23 @@ export class ModelRepository {
   }
 
   /**
-   * 获取所有可用模型列表清单
+   * 获取模型库内可选的预置模型及用户导入模型
    */
   public getManifest(): ModelManifestItem[] {
-    return [...this.loadedConsists.values()].map(consist => ({
-      id: consist.id,
-      name: consist.name,
-      nameEn: consist.nameEn,
-      category: consist.category,
-      difficulty: consist.difficulty,
-      description: consist.description,
-      descriptionEn: consist.descriptionEn,
-      isCustom: !CONSIST_REGISTRY.includes(consist)
-    }))
+    return [...this.loadedConsists.values()].flatMap(consist => {
+      const isCustom = !CONSIST_REGISTRY.includes(consist)
+      if (!isCustom && unlistedPresetIds.has(consist.id)) return []
+      return [{
+        id: consist.id,
+        name: consist.name,
+        nameEn: consist.nameEn,
+        category: consist.category,
+        difficulty: consist.difficulty,
+        description: consist.description,
+        descriptionEn: consist.descriptionEn,
+        isCustom
+      }]
+    })
   }
 
   /**

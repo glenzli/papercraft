@@ -116,8 +116,8 @@ ventHousing.faces.slice(0, 2).forEach(face => { face.slotName = 'hydro-vent-edge
 export const hydrofoilFerry: PapercraftModelSchema = {
   version: '2.0', id: 'hydrofoil-express-ferry', name: '水翼高速客船', nameEn: 'Hydrofoil express ferry',
   category: 'watercraft', difficulty: 'hard', recommendedAge: '13+', estimatedTime: '75–110 分钟',
-  description: '蓝绿色流线客船。两片独立折成的扫掠水翼和三根倾斜支柱将船体架高，斜玻璃客舱前后留有露天甲板。',
-  descriptionEn: 'A teal express ferry with a raked passenger cabin. Two swept paper foils and three raked struts carry the hull above the tabletop.',
+  description: '蓝白流线客船。两片独立折成的扫掠水翼和三根倾斜支柱将船体架高，斜玻璃客舱前后留有露天甲板。',
+  descriptionEn: 'A blue-and-white express ferry with a raked passenger cabin. Two swept paper foils and three raked struts carry the hull above the tabletop.',
   dimensions: { length: 169, width: 64, height: 57.5 },
   parts: [hull, passengerCabin, ventHousing, foil('fore', 32, foilForeZ), foil('aft', 26, foilAftZ), ...struts.map(rootedStrut)],
   assemblySteps: [

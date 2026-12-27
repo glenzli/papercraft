@@ -42,7 +42,7 @@ function screenArtwork(ctx: Canvas, c: Colors) {
   ctx.globalAlpha = .46
   ellipse(ctx, c.secondary, .7, .328, .11, .184)
   ctx.restore()
-  polygon(ctx, '#496d7b', [[0, .629], [.131, .439], [.217, .59], [.302, .472], [.446, .65], [.52, .541], [.669, .699], [.827, .573], [1, .704], [1, 1], [0, 1]])
+  polygon(ctx, '#696db0', [[0, .629], [.131, .439], [.217, .59], [.302, .472], [.446, .65], [.52, .541], [.669, .699], [.827, .573], [1, .704], [1, 1], [0, 1]])
   polygon(ctx, c.primary, [[0, .811], [.2, .65], [.328, .705], [.47, .805], [.685, .697], [.82, .738], [1, .642], [1, 1], [0, 1]])
   polygon(ctx, c.frame, [[0, .892], [.195, .752], [.347, .838], [.464, .915], [.688, .829], [.805, .872], [1, .771], [1, 1], [0, 1]])
   ctx.save()
@@ -315,7 +315,7 @@ const paintHeadphones: Painter = (slot, ctx, c) => {
 
 export const PORTABLE_TECH_ARTWORK: Record<string, { colors: Colors; paint: Painter }> = {
   'modern-handheld-console-consist': {
-    colors: { primary: '#537e89', secondary: '#e0ebe4', accent: '#efa472', roof: '#a0c5c0', window: '#244758', frame: '#192f40' },
+    colors: { primary: '#8674b6', secondary: '#fff6ed', accent: '#ffb798', roof: '#cbc1e8', window: '#505b9c', frame: '#32305b' },
     paint: paintHandheld
   },
   'wireless-over-ear-headphones-consist': {

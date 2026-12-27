@@ -5,7 +5,6 @@ import { bakeBusWheelArt, bakeD51DriverArt, drawBusWheelLocators } from './trans
 import { BUS_WHEEL_FACE_SLOT, busWheelLayout } from '../core/schema/models/transport/busWheelReliefs'
 import { D51_DRIVER_FACE_SLOT } from '../core/schema/models/pro/d51DriverReliefs'
 // 纹理烘焙器 (支持通勤电车、新干线高速、大正复古蒸汽全车型真实拟真贴图)
-import * as THREE from 'three'
 import { bakeProfessionalTrainLivery } from './professionalTrainLivery'
 import { TextureTheme, CustomTextConfig, LiveryStyle } from './types'
 
@@ -26,14 +25,10 @@ export interface BakeOptions {
 }
 
 export class TextureBaker {
-  private texture: THREE.CanvasTexture | null = null
   private slotCanvases: Map<string, HTMLCanvasElement> = new Map()
-  private dataUrls = new WeakMap<HTMLCanvasElement, string>()
   private pendingArtwork: Promise<boolean> | null = null
   private static kittyImage: HTMLImageElement | null = null
   private static kittyImageRequest: Promise<boolean> | false | null = null
-
-  constructor(_resolution = 1024) {}
 
   private getKittyImage(): HTMLImageElement | null {
     if (TextureBaker.kittyImage) return TextureBaker.kittyImage
@@ -61,31 +56,8 @@ export class TextureBaker {
     return this.pendingArtwork
   }
 
-  public getTexture(): THREE.CanvasTexture {
-    if (!this.texture) {
-      const mainCanvas = this.slotCanvases.get('roof') || document.createElement('canvas')
-      this.texture = new THREE.CanvasTexture(mainCanvas)
-      this.texture.colorSpace = THREE.SRGBColorSpace
-    }
-    return this.texture
-  }
-
-  public getSlotCanvas(slotName: string): HTMLCanvasElement | null {
+  private getSlotCanvas(slotName: string): HTMLCanvasElement | null {
     return this.slotCanvases.get(slotName) || null
-  }
-
-  public getSlotDataURL(slotName: string): string {
-    const canvas = this.slotCanvases.get(slotName)
-    if (canvas) {
-      return this.canvasDataURL(canvas)
-    }
-    return ''
-  }
-
-  private canvasDataURL(canvas: HTMLCanvasElement): string {
-    let url = this.dataUrls.get(canvas)
-    if (!url) { url = canvas.toDataURL('image/png'); this.dataUrls.set(canvas, url) }
-    return url
   }
 
   /** Shared material lookup for 3D, net preview and export. */
@@ -95,9 +67,11 @@ export class TextureBaker {
       this.getSlotCanvas(`${slot}_3d`) || this.getSlotCanvas(slot)
   }
 
-  public getSurfaceDataURL(slot: string, carType: string, carIndex: number): string {
-    const canvas = this.getSurfaceCanvas(slot, carType, carIndex)
-    return canvas ? this.canvasDataURL(canvas) : ''
+  /** Retain the completed canvases while future bakes replace the live slots. */
+  public snapshot(): TextureBaker {
+    const snapshot = new TextureBaker()
+    snapshot.slotCanvases = new Map(this.slotCanvases)
+    return snapshot
   }
 
   /**
@@ -106,9 +80,6 @@ export class TextureBaker {
   public bake(options: BakeOptions): void {
     this.pendingArtwork = null
     this.slotCanvases.clear()
-    this.dataUrls = new WeakMap()
-    this.texture?.dispose()
-    this.texture = null
     const collection = bakeCollectionLivery(options)
     if (collection) {
       this.slotCanvases = collection
@@ -239,10 +210,6 @@ export class TextureBaker {
     front?: HTMLCanvasElement
     back?: HTMLCanvasElement
   }) {
-    this.dataUrls = new WeakMap()
-    this.texture?.dispose()
-    this.texture = null
-
     if (canvases.side_left) {
       this.slotCanvases.set('side_left_3d', canvases.side_left)
       for (const r of ['head', 'middle', 'middle_1', 'middle_2', 'tail', 'tender']) {

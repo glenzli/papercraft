@@ -39,4 +39,4 @@ hatchFaces.slice(2,-6).forEach(f=>{f.slotName='bottom'})
 const chassisFaces=pickupSchema.parts[0].faces
 chassisFaces.slice(2,-3).forEach(f=>{f.slotName='bottom'})
 chassisFaces.at(-2)!.slotName='pickup_deck'
-export const pickupConsist=singleTransport(pickupSchema,'utility-pickup-consist','pickup-forest')
+export const pickupConsist=singleTransport(pickupSchema,'utility-pickup-consist','pickup-mist-violet')

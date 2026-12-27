@@ -1,6 +1,7 @@
 import { COLLECTION_CONSISTS } from '../core/schema/models/collections'
 import { ANIMAL_ARTWORK } from './animalArtwork'
 import { BUILDING_ARTWORK } from './buildingArtwork'
+import { COLLECTION_LIVERY_PRESETS, COLLECTION_STOCK_LABELS } from './collectionLiveryPresets'
 import { DESKTOP_PRINTER_ARTWORK } from './desktopPrinterArtwork'
 import { EXPANDED_TRANSPORT_ARTWORK } from './expandedTransportArtwork'
 import { FUTURE_DISPLAY_ARTWORK } from './futureDisplayArtwork'
@@ -24,7 +25,7 @@ import type { TextureTheme } from './types'
 
 type CollectionArtwork = {
   colors: TextureTheme['colors']
-  paint: (slot: string, ctx: CanvasRenderingContext2D, colors: TextureTheme['colors']) => void
+  paint: (slot: string, ctx: CanvasRenderingContext2D, colors: TextureTheme['colors'], theme: TextureTheme) => void
 }
 
 const artwork = new Map<string, CollectionArtwork>(Object.entries({
@@ -54,19 +55,26 @@ export function hasCollectionArtwork(id: string): boolean {
   return artwork.has(id)
 }
 
-export const COLLECTION_THEMES = COLLECTION_CONSISTS.map<TextureTheme>(model => ({
-  id: model.defaultThemeId!,
-  name: '原始配色',
-  nameEn: 'Original colors',
-  category: 'custom',
-  liveryStyle: 'custom',
-  compatibleCategories: [model.category],
-  targetConsistIds: [model.id],
-  description: model.name,
-  descriptionEn: model.nameEn,
-  colors: artwork.get(model.id)!.colors,
-  stripes: { style: 'none', width: 0 },
-}))
+export const COLLECTION_THEMES = COLLECTION_CONSISTS.flatMap<TextureTheme>(model => {
+  const stock = {
+    id: model.defaultThemeId!,
+    name: '原始配色',
+    nameEn: 'Original colors',
+    description: model.name,
+    descriptionEn: model.nameEn,
+    ...COLLECTION_STOCK_LABELS[model.id],
+    colors: artwork.get(model.id)!.colors,
+  }
+  const variants = COLLECTION_LIVERY_PRESETS[model.id] ?? []
+  return [stock, ...variants].map(preset => ({
+    ...preset,
+    category: 'custom',
+    liveryStyle: 'custom',
+    compatibleCategories: [model.category],
+    targetConsistIds: [model.id],
+    stripes: { style: 'none', width: 0 },
+  }))
+})
 
 export function bakeCollectionLivery(options: BakeOptions): Map<string, HTMLCanvasElement> | null {
   const painting = artwork.get(options.consistId ?? '')
@@ -83,7 +91,7 @@ export function bakeCollectionLivery(options: BakeOptions): Map<string, HTMLCanv
     context.scale(canvas.width, canvas.height)
     context.fillStyle = colors.primary
     context.fillRect(0, 0, 1, 1)
-    painting.paint(slot, context, colors)
+    painting.paint(slot, context, colors, options.theme)
     canvases.set(slot, canvas)
   }
   return canvases

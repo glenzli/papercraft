@@ -23,11 +23,12 @@ const scaleBoxLabel = `${PRINT_SCALE_BOX.width} × ${PRINT_SCALE_BOX.height} mm`
 export function renderConsistPageToCanvas(page:ConsistPageLayout,consistName:string,totalPages:number,baker:TextureBaker,isBlankTemplate=false,locale:'zh-CN'|'en-US'='zh-CN',includeMarks=true,seamReference=false):HTMLCanvasElement {
   const canvas=document.createElement('canvas')
   canvas.width=2480;canvas.height=3508
-  const ctx=canvas.getContext('2d')!,scale=canvas.width/A4_WIDTH_MM,isEn=locale==='en-US'
+  const ctx=canvas.getContext('2d',{alpha:false})!,scale=canvas.width/A4_WIDTH_MM,isEn=locale==='en-US'
   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
   ctx.scale(scale,canvas.height/A4_HEIGHT_MM)
   ctx.fillStyle='#0f172a';ctx.font=`bold 2.5px ${font}`
-  const title=`${consistName} · ${page.car?.carNumberText || page.pageTitle}`
+  const pageLabel=page.car?.carNumberText || page.pageTitle
+  const title=pageLabel===consistName?consistName:`${consistName} · ${pageLabel}`
   const referenceTitle=isEn?'Seam reference':'装配编号参考'
   ctx.fillText(seamReference?`${referenceTitle} · ${title}`:title,10,8,167)
   ctx.textAlign='right';ctx.fillText(`${page.pageIndex+1} / ${totalPages}`,200,8);ctx.textAlign='left'
@@ -122,6 +123,19 @@ export function drawPageVectors(doc:jsPDF,page:ConsistPageLayout,showFaceLabels=
   doc.rect(x,y,width,height,'S')
 }
 
+async function addPdfArtwork(doc: jsPDF, canvas: HTMLCanvasElement) {
+  // Encode the opaque print layer asynchronously and let jsPDF reuse the PNG color stream.
+  const png = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob)
+      else reject(new Error('Could not encode A4 artwork'))
+    }, 'image/png')
+  })
+  canvas.width = canvas.height = 1
+  const bytes = new Uint8Array(await png.arrayBuffer())
+  doc.addImage(bytes, 'PNG', 0, 0, A4_WIDTH_MM, A4_HEIGHT_MM, undefined, 'FAST')
+}
+
 export async function createConsistPdf(options:ExportConsistPdfOptions):Promise<jsPDF> {
   const {consistName,cars,baker,isBlankTemplate=false,seamReference=false,locale='zh-CN'}=options
   const steps=seamReference?[]:(cars[0]?.schema.assemblySteps||[])
@@ -133,15 +147,13 @@ export async function createConsistPdf(options:ExportConsistPdfOptions):Promise<
   for(const [i,page] of pages.entries()) {
     if(i)doc.addPage(a4Format,'portrait')
     const canvas=renderConsistPageToCanvas(page,consistName,totalPages,baker,isBlankTemplate,locale,false,seamReference)
-    doc.addImage(canvas,'PNG',0,0,A4_WIDTH_MM,A4_HEIGHT_MM,undefined,'FAST')
+    await addPdfArtwork(doc,canvas)
     drawPageVectors(doc,page,seamReference)
-    canvas.width=canvas.height=1
   }
   if(steps.length) {
     doc.addPage(a4Format,'portrait')
     const instructions=renderAssemblySteps(consistName,steps,locale)
-    doc.addImage(instructions,'PNG',0,0,A4_WIDTH_MM,A4_HEIGHT_MM,undefined,'FAST')
-    instructions.width=instructions.height=1
+    await addPdfArtwork(doc,instructions)
   }
   return doc
 }
@@ -163,7 +175,7 @@ export function exportConsistPageToPng(options:{page:ConsistPageLayout;consistNa
 /** Bilingual assembly instructions are an extra sheet, never laid over construction parts. */
 export function renderAssemblySteps(name:string,steps:{text:string;textEn:string}[],locale:'zh-CN'|'en-US'):HTMLCanvasElement {
   const c=document.createElement('canvas');c.width=2480;c.height=3508
-  const ctx=c.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.scale(c.width/A4_WIDTH_MM,c.height/A4_HEIGHT_MM)
+  const ctx=c.getContext('2d',{alpha:false})!;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.scale(c.width/A4_WIDTH_MM,c.height/A4_HEIGHT_MM)
   const en=locale==='en-US';ctx.fillStyle='#0f172a';ctx.font=`bold 5px ${font}`;ctx.fillText(name,12,18,186)
   ctx.font=`bold 3.5px ${font}`;ctx.fillText(en?'Assembly sequence':'装配顺序',12,28)
   ctx.font=`3px ${font}`;let y=40

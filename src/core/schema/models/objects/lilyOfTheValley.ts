@@ -36,7 +36,7 @@ const stalk: SchemaPart = {
 
 const leafOutline: [number, number][] = [[0,0],[.28,0],[.41,.08],[.67,.21],[.96,.40],[.86,.61],[.46,.80],[.15,.94],[0,1]]
 
-function leaf(id: string, root: Vertex, tip: Vertex, widths: [Vertex, Vertex]): SchemaPart {
+function leaf(id: string, label: string, root: Vertex, tip: Vertex, widths: [Vertex, Vertex]): SchemaPart {
   const faces = widths.flatMap(([x, , z], i) => {
     const slot = i ? 'lily-leaf-dark' : 'lily-leaf-light'
     const outline = i ? [...leafOutline].reverse() : leafOutline
@@ -53,21 +53,21 @@ function leaf(id: string, root: Vertex, tip: Vertex, widths: [Vertex, Vertex]): 
     ])
     return [face, foot]
   })
-  return { id: 'lily-leaf-' + id, name: 'C 叶片 / Leaf ' + id.toUpperCase(), faces, isAccessory: true }
+  return { id: 'lily-leaf-' + id, name: `C ${label} / Leaf ${id.toUpperCase()}`, faces, isAccessory: true }
 }
 
 const leaves = [
-  leaf('left', [-3.65,seat,2.3], [-31,89,1.5], [[-5,0,11.8],[8,0,-7.4]]),
-  leaf('right', [2.8,seat,2.7], [14,77,23], [[-11,0,4.5],[10,0,-3.4]]),
-  leaf('back', [1.2,seat,-3.8], [-12,96,-21], [[7,0,5.4],[-7.7,0,1.2]]),
+  leaf('left', '左叶', [-3.65,seat,2.3], [-31,89,1.5], [[-4.3,0,6.2],[8,0,-7.4]]),
+  leaf('right', '右叶', [2.15,seat,3.3], [5,70,41], [[-10.5,0,2.3],[8.5,0,-2.2]]),
+  leaf('back', '后叶', [1.2,seat,-3.8], [-12,96,-21], [[7,0,5.4],[-7.7,0,1.2]]),
 ]
 
-type Blossom = { name: string; x: number; y: number; z: number; scale: number; node: number }
+type Blossom = { name: string; x: number; y: number; z: number; scale: number; node: number; stalkSide: -1 | 1 }
 const blossoms: Blossom[] = [
-  { name: 'D1', x: 13, y: 54, z: 12, scale: 1.12, node: 68 },
-  { name: 'D2', x: 20, y: 71, z: 8, scale: 1.02, node: 85 },
-  { name: 'D3', x: 23, y: 88, z: -1, scale: .93, node: 100 },
-  { name: 'D4', x: 27, y: 101, z: -9, scale: .84, node: stalkTop },
+  { name: 'D1', x: 13, y: 54, z: 6.5, scale: 1.12, node: 68, stalkSide: 1 },
+  { name: 'D2', x: 20, y: 71, z: 8, scale: 1.02, node: 85, stalkSide: 1 },
+  { name: 'D3', x: 23, y: 88, z: -1, scale: .93, node: 100, stalkSide: 1 },
+  { name: 'D4', x: 27, y: 101, z: -9, scale: .84, node: stalkTop, stalkSide: -1 },
 ]
 
 function bloom({ name, x, y, z, scale }: Blossom): SchemaPart {
@@ -94,10 +94,9 @@ function lerp(a: Vertex, b: Vertex, t: number): Vertex {
   return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t]
 }
 
-function pedicel({ name, x, y, z, node }: Blossom): SchemaPart {
-  const blade = z >= 0 ? 1 : -1
-  const a = stalkPoint(node,blade,.1), b = stalkPoint(node,blade,.9)
-  const aFoot = stalkPoint(node-4,blade,.1), bFoot = stalkPoint(node-4,blade,.9)
+function pedicel({ name, x, y, z, node, stalkSide }: Blossom): SchemaPart {
+  const a = stalkPoint(node,stalkSide,.1), b = stalkPoint(node,stalkSide,.9)
+  const aFoot = stalkPoint(node-4,stalkSide,.1), bFoot = stalkPoint(node-4,stalkSide,.9)
   const mid = lerp(a,b,.5)
   const pair = (center: Vertex): [Vertex, Vertex] => [
     [center[0]+a[0]-mid[0],center[1],center[2]+a[2]-mid[2]],
@@ -132,9 +131,9 @@ export const lilyOfTheValley: PapercraftModelSchema = {
   assemblySteps: [
     { text: '先围合 A 瓶身，将 A2 托座贴在瓶底中央。沿中线压折 B 花茎，将胶脚贴到托座顶部。',
       textEn: 'Close vase A and glue seat A2 to the center of its bottom. Score stalk B down the middle and glue its feet on top of the seat.' },
-    { text: '沿中线压折三片 C 叶，从大到小分在花茎两侧，窄脚贴进瓶口，叶尖向外轻拨。',
-      textEn: 'Score the center of each C leaf. Fan the leaves around the stalk and glue the narrow feet inside the rim.' },
-    { text: '将 D1 到 D4 的小铃分别围合，保持六瓣下缘开口。把同号花梗的一端贴到小铃顶部，另一端依次从低到高贴到花茎，花口稍朝下。必要时先用余纸试卷最小的一朵。',
-      textEn: 'Close bells D1 to D4, leaving the six-lobed rims open. Match each bell to its stemlet and glue the free ends to the stalk, low to high. Angle the bells downward. Try shaping the smallest bell with an offcut first if needed.' },
+    { text: '沿中线压折三片 C 叶，把窄脚贴到瓶内的托座顶部。右叶向前外展，为下面两朵铃花留出空隙。',
+      textEn: 'Score the center of each C leaf and glue its narrow foot to the top of the seat. Fan the right leaf forward to clear the two lowest bells.' },
+    { text: '将 D1 到 D4 的小铃分别围合，保持六瓣下缘开口。把同号花梗的一端贴到铃花顶部，再把梗脚从低到高贴到花茎。前三朵贴右侧折面，最高一朵贴左侧。',
+      textEn: 'Close the sides of bells D1 to D4 and leave the scalloped rims open. Glue each stemlet to its matching bell top, then attach them to the stalk from low to high. Glue the first three to the right face and the highest to the left face.' },
   ],
 }

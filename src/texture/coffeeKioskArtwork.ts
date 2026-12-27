@@ -334,7 +334,7 @@ function paint(slot: string, ctx: CanvasRenderingContext2D, colors: Palette) {
 
 export const COFFEE_KIOSK_ARTWORK: Record<string, { colors: Palette; paint: typeof paint }> = {
   'corner-coffee-kiosk-consist': {
-    colors: { primary: '#ded8c9', secondary: '#f1e9d9', accent: '#866e58', roof: '#697069', window: '#bc9366', frame: '#353b38' },
+    colors: { primary: '#f2e9de', secondary: '#fcf3e6', accent: '#9f7462', roof: '#c77d6b', window: '#d6ae86', frame: '#59474d' },
     paint,
   },
 }

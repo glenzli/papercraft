@@ -2,12 +2,19 @@ import assert from 'node:assert/strict'
 import { Group, Vector3 } from 'three'
 import { createPaperModelMotion } from '../src/components/viewport3d/paperModelMotion'
 import { buildTrainConsistCars } from '../src/core/models/consistManager'
-import { dot3, intersectionArea, sub3 } from '../src/core/paper/geometry'
+import { cross3, dot3, intersectionArea, LENGTH_EPS, norm3, sub3 } from '../src/core/paper/geometry'
 import { getPrintMarks } from '../src/core/paper/printMarks'
 import type { PaperSurface, PaperTriangle } from '../src/core/paper/types'
+import { AIRPORT_TOWER_ID } from '../src/core/schema/models/buildings/airportTower'
+import { ARCHED_GLASSHOUSE_ID } from '../src/core/schema/models/buildings/archedGlasshouse'
+import { CITY_TRANSIT, cityElevatedStation, cityRailViaduct } from '../src/core/schema/models/buildings/cityTransit'
+import { FAN_STAY_FOOTBRIDGE_ID } from '../src/core/schema/models/buildings/fanStayFootbridge'
+import { SETBACK_SKYSCRAPER_ID } from '../src/core/schema/models/buildings/setbackSkyscraper'
+import { TWIN_CANOPY_ARENA_ID } from '../src/core/schema/models/buildings/twinCanopyArena'
 import { COLLECTION_CONSISTS } from '../src/core/schema/models/collections'
 import { CRANK_WHALE_ID, WHALE_AXLE, WHALE_GUIDE, WHALE_SHOE_Y, crankWhaleLift, crankWhaleMotionPart } from '../src/core/schema/models/objects/crankWhale'
 import { LILY_OF_THE_VALLEY_ID } from '../src/core/schema/models/objects/lilyOfTheValley'
+import { DETAILED_RESCUE_LAUNCH_ID } from '../src/core/schema/models/watercraft/rescueLaunchDetail'
 import { BUTTERFLY_ANGLE, BUTTERFLY_GUIDE, FOLDWING_BUTTERFLY_ID } from '../src/core/schema/models/objects/foldwingButterfly'
 import { SPIRAL_NAUTILUS_ID } from '../src/core/schema/models/objects/spiralNautilus'
 import type { PapercraftModelSchema } from '../src/core/schema/papercraftSchema'
@@ -16,6 +23,28 @@ import type { Point2D, Point3D, UnfoldedPart } from '../src/core/types'
 import { packConsistToA4Pages } from '../src/core/unfoldEngine'
 import { COLLECTION_THEMES } from '../src/texture/collectionLivery'
 import { TextureBaker } from '../src/texture/textureBaker'
+
+const structureJoints: Record<string, [string,string][]> = {
+  [SETBACK_SKYSCRAPER_ID]: [
+    ['skyscraper-crown','skyscraper-upper'], ['skyscraper-crown','skyscraper-roof'],
+    ['skyscraper-lantern','skyscraper-roof'],
+  ],
+  [FAN_STAY_FOOTBRIDGE_ID]: [
+    ['footbridge-fan-1','footbridge-deck'], ['footbridge-fan-1','footbridge-crossbeam'],
+    ['footbridge-fan-2','footbridge-deck'], ['footbridge-fan-2','footbridge-crossbeam'],
+  ],
+  [ARCHED_GLASSHOUSE_ID]: [
+    ['glasshouse-vault','glasshouse-base'], ['glasshouse-vault','glasshouse-portal-front'],
+    ['glasshouse-vault','glasshouse-portal-middle'], ['glasshouse-vault','glasshouse-portal-rear'],
+  ],
+}
+
+const structureCutLoops = new Map([
+  ['skyscraper-crown',9],
+  ['footbridge-fan-1',7], ['footbridge-fan-2',7],
+  ['glasshouse-vault',17], ['glasshouse-portal-front',3], ['glasshouse-portal-rear',4],
+  ['city-stop-screen',4], ['city-footbridge-rail-R1',7], ['city-footbridge-rail-R2',7],
+])
 
 function hasContact(a: PaperTriangle, b: PaperTriangle): boolean {
   if (Math.abs(dot3(a.normal, b.normal)) < 1 - 1e-6) return false
@@ -35,6 +64,109 @@ function checkAttachmentGraph(surfaces: PaperSurface[], id: string) {
     }
   }
   assert.deepEqual(surfaces.filter(part => !connected.has(part)).map(part => part.id), [], `${id}: detached component or zero-area glue contact`)
+}
+
+function interiorSlice(triangle: PaperTriangle, plane: PaperTriangle, axis: Point3D): number[] {
+  const distances = triangle.vertices.map(vertex => dot3(plane.normal, sub3(vertex, plane.vertices[0])))
+  if (Math.min(...distances) >= -LENGTH_EPS || Math.max(...distances) <= LENGTH_EPS) return []
+
+  const projected = triangle.vertices.map(vertex => dot3(vertex, axis))
+  const crossings: number[] = []
+  for (const [index, start] of distances.entries()) {
+    const next = (index + 1) % 3
+    const end = distances[next]
+    if (Math.abs(start) <= LENGTH_EPS) crossings.push(projected[index])
+    else if (Math.abs(end) > LENGTH_EPS && start * end < 0) {
+      crossings.push(projected[index] + (projected[next] - projected[index]) * start / (start - end))
+    }
+  }
+  return crossings
+}
+
+function checkAssemblyClearance(surfaces: PaperSurface[]) {
+  // A proper crossing passes through both face interiors. Glue overlaps and edge joins are allowed.
+  for (const [index, first] of surfaces.entries()) {
+    for (const second of surfaces.slice(index + 1)) {
+      for (const a of first.triangles) for (const b of second.triangles) {
+        const axis = cross3(a.normal, b.normal)
+        const length = norm3(axis)
+        if (length <= LENGTH_EPS) continue
+        const sliceA = interiorSlice(a, b, axis)
+        const sliceB = interiorSlice(b, a, axis)
+        if (sliceA.length < 2 || sliceB.length < 2) continue
+        const start = Math.max(Math.min(...sliceA), Math.min(...sliceB))
+        const end = Math.min(Math.max(...sliceA), Math.max(...sliceB))
+        assert.ok(end - start <= LENGTH_EPS * length,
+          `${first.id}/${a.sourceFaceId} crosses ${second.id}/${b.sourceFaceId}`)
+      }
+    }
+  }
+}
+
+function citySurfaces(id: string, x: number, z: number): PaperSurface[] {
+  const consist = COLLECTION_CONSISTS.find(model => model.id === `${id}-consist`)!
+  return buildTrainConsistCars(consist,0)[0].modelData.paperModel!.surfaces.map(surface => ({
+    ...surface,
+    triangles: surface.triangles.map(triangle => ({
+      ...triangle,
+      vertices: triangle.vertices.map(vertex => ({x:vertex.x+x,y:vertex.y,z:vertex.z+z})) as PaperTriangle['vertices'],
+    })),
+  }))
+}
+
+const stationDeck = cityElevatedStation.parts[0].faces.find(face => face.id === 'top')!
+const viaductDeck = cityRailViaduct.parts[0].faces.find(face => face.id === 'top')!
+for (const deck of [stationDeck,viaductDeck]) {
+  assert.deepEqual([...new Set(deck.vertices3D.map(([,y])=>y))],[CITY_TRANSIT.railDeckY])
+  assert.deepEqual([...new Set(deck.vertices3D.map(([, ,z])=>z))].sort((a,b)=>a-b),[-CITY_TRANSIT.moduleLength/2,CITY_TRANSIT.moduleLength/2])
+}
+assert.ok(CITY_TRANSIT.liftInnerX > CITY_TRANSIT.streetHalfWidth)
+assert.ok(CITY_TRANSIT.footbridgeUndersideY-CITY_TRANSIT.roadSurfaceY >= 30)
+checkAssemblyClearance([
+  ...citySurfaces('city-elevated-station',0,0),
+  ...citySurfaces('city-rail-viaduct',0,-CITY_TRANSIT.moduleLength),
+  ...citySurfaces('city-rail-viaduct',0,CITY_TRANSIT.moduleLength),
+  ...citySurfaces('city-bus-stop',108,0),
+  ...citySurfaces('city-footbridge',108,44),
+])
+
+function checkCanopyMounts(surfaces: PaperSurface[]) {
+  for (let number=1;number<=2;number++) {
+    const roof = surfaces.find(surface=>surface.id===`arena-canopy-${number}`)!
+    const stand = surfaces.find(surface=>surface.id===`arena-stand-B${number}`)!
+    for (const end of ['a','b']) {
+      const rib = surfaces.find(surface=>surface.id===`arena-rib-E${number}${end}`)!
+      assert.ok(rib.triangles.some(face=>face.sourceFaceId==='roof-foot' && roof.triangles.some(panel=>hasContact(face,panel))),
+        `${rib.id}: upper flange must meet the sloping roof`)
+      assert.ok(rib.triangles.some(face=>face.sourceFaceId==='seat-foot' && stand.triangles.some(panel=>hasContact(face,panel))),
+        `${rib.id}: lower foot must meet the highest tread`)
+    }
+  }
+}
+
+const extendedWatercraft: Record<string, { minRatio: number; bulkheads: [string, string][] }> = {
+  'harbor-ferry': { minRatio: 4.2, bulkheads: [] },
+  'feeder-container-ship': { minRatio: 6.3, bulkheads: [['cargo-hull-fore', 'cargo-hull-aft']] },
+  'ocean-research-vessel': { minRatio: 5, bulkheads: [['research-hull-fore', 'research-hull-aft']] },
+  'ocean-cruise-liner': {
+    minRatio: 6.1,
+    bulkheads: [['liner-hull-fore', 'liner-hull-aft'], ['liner-promenade-fore', 'liner-promenade-aft']],
+  },
+}
+
+function checkExtendedWatercraft(schema: PapercraftModelSchema, design: typeof extendedWatercraft[string]) {
+  assert.ok(schema.dimensions.length / schema.dimensions.width >= design.minRatio, `${schema.id}: hull proportions`)
+  for (const [forward, aft] of design.bulkheads) {
+    const profile = (id: string) => {
+      const part = schema.parts.find(candidate => candidate.id === id)
+      assert.ok(part, id)
+      const face = part.faces.find(candidate => candidate.id === 'joint')
+      assert.ok(face, `${id}: joining face`)
+      assert.equal(face.slotName, 'ship-section-joint', `${id}: labelled joining face`)
+      return face.vertices3D.map(point => JSON.stringify(point)).sort()
+    }
+    assert.deepEqual(profile(forward), profile(aft), `${schema.id}: fore and aft bulkheads must match across the full face`)
+  }
 }
 
 function checkCrankWhale(schema: PapercraftModelSchema, surfaces: PaperSurface[]) {
@@ -193,6 +325,21 @@ try {
     }
     if (schema.id === CRANK_WHALE_ID) checkCrankWhale(schema, paper.surfaces)
     else checkAttachmentGraph(paper.surfaces, consist.id)
+    const joints = structureJoints[schema.id]
+    const ship = extendedWatercraft[schema.id]
+    if (ship) checkExtendedWatercraft(schema, ship)
+    if (joints || ship || [LILY_OF_THE_VALLEY_ID,AIRPORT_TOWER_ID,TWIN_CANOPY_ARENA_ID,DETAILED_RESCUE_LAUNCH_ID].includes(schema.id)) {
+      checkAssemblyClearance(paper.surfaces)
+    }
+    if (joints) for (const [attached,support] of joints) {
+      const feet = paper.surfaces.find(surface=>surface.id===attached)!
+      const base = paper.surfaces.find(surface=>surface.id===support)!
+      assert.ok(feet.triangles.some(a=>base.triangles.some(b=>hasContact(a,b))), `${attached} must meet ${support}`)
+    }
+    if (schema.id === TWIN_CANOPY_ARENA_ID) checkCanopyMounts(paper.surfaces)
+    if (['swiftwing-test-aircraft','orbital-shuttle-display'].includes(schema.id)) {
+      assert.ok(schema.dimensions.length >= 1.4 * schema.dimensions.width, `${schema.id}: fuselage profile`)
+    }
     if (schema.id === FOLDWING_BUTTERFLY_ID) checkButterflyMotion(schema)
     const vertices = paper.surfaces.flatMap(surface => surface.vertices)
     for (const [axis, dimension] of [['x', 'width'], ['y', 'height'], ['z', 'length']] as const) {
@@ -201,14 +348,34 @@ try {
       assert.ok(Math.abs(extent - schema.dimensions[dimension]) < .15, `${consist.id}: ${dimension} is ${extent} mm`)
     }
     const pages = packConsistToA4Pages(cars)
+    if (schema.id === 'coast-rescue-launch') {
+      assert.equal(schema.parts.length,3,'The beginner launch should keep its three assemblies')
+      assert.equal(pages.length,2,'The beginner launch should still use two cut sheets')
+    }
     if (schema.id === LILY_OF_THE_VALLEY_ID) assert.equal(pages.length, 1, 'Lily must fit one A4 cut sheet')
+    if (joints) assert.equal(pages.length,2,consist.id + ': two A4 cutting sheets')
     if (schema.id === FOLDWING_BUTTERFLY_ID || schema.id === SPIRAL_NAUTILUS_ID) {
       assert.equal(pages.length,2,consist.id + ': two A4 cutting sheets')
     }
+    if (schema.id === AIRPORT_TOWER_ID || schema.id === TWIN_CANOPY_ARENA_ID) {
+      assert.equal(pages.length,2,consist.id + ': two A4 cutting sheets')
+      if (schema.id === AIRPORT_TOWER_ID) {
+        assert.equal(paper.parts.filter(part=>part.faces.some(face=>face.textureSlot==='tower-glazing')).length,1,
+          'The control cab glazing should fold from one continuous belt')
+      } else {
+        assert.equal(paper.parts.filter(part=>part.kind==='surface' && part.sourcePartId?.startsWith('arena-stand-')).length,4,
+          'Each arena stand should have one continuous accordion strip')
+      }
+    }
     sheetCount += pages.length
     for (const page of pages) for (const { part } of page.placements) {
-      const loops = part.sourcePartId?.startsWith('butterfly-wing-') ? 7 : part.sourcePartId === 'nautilus-front' ? 12 : undefined
-      checkCutOutline(part,consist.id,loops)
+      const oneOpening = part.kind === 'surface' &&
+        (part.sourcePartId === 'tower-antenna' || part.sourcePartId?.startsWith('arena-rib-'))
+      const loops = oneOpening ? 2 : part.sourcePartId?.startsWith('butterfly-wing-') ? 7
+        : part.sourcePartId === 'nautilus-front' ? 12 : undefined
+      const openings = part.kind==='surface' && part.sourcePartId ? structureCutLoops.get(part.sourcePartId) : undefined
+      const rescueRail = part.kind === 'surface' && part.sourcePartId?.startsWith('rescue-detail-rail-')
+      checkCutOutline(part,consist.id,rescueRail ? 4 : openings ?? loops)
     }
 
     const surfaceSlots = new Set(paper.surfaces.flatMap(surface => surface.triangles.map(triangle => triangle.textureSlot)))

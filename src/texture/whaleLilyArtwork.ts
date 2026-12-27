@@ -24,7 +24,7 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number
 }
 
 function whaleSkin(ctx: CanvasRenderingContext2D, colors: Colors, cheek: boolean) {
-  wash(ctx, colors.primary, '#53788a')
+  wash(ctx, colors.primary, colors.roof)
   ctx.fillStyle = colors.accent
   ctx.beginPath()
   ctx.moveTo(0, .64)
@@ -38,7 +38,7 @@ function whaleSkin(ctx: CanvasRenderingContext2D, colors: Colors, cheek: boolean
 
   ctx.lineCap = 'round'
   ctx.lineWidth = .009
-  ctx.strokeStyle = '#7b9ba3'
+  ctx.strokeStyle = '#8c9db9'
   for (let i = 0; i < 6; i++) {
     const y = .675 + i * .026
     ctx.beginPath()
@@ -46,24 +46,24 @@ function whaleSkin(ctx: CanvasRenderingContext2D, colors: Colors, cheek: boolean
     ctx.bezierCurveTo(.18,y-.055,.32,y+.01,.47 + i*.016,y+.063)
     ctx.stroke()
   }
-  ctx.strokeStyle = '#152d3a'
+  ctx.strokeStyle = '#253454'
   ctx.lineWidth = .013
   ctx.beginPath()
   ctx.moveTo(.023,.614)
   ctx.bezierCurveTo(.099,.563,.170,.569,.245,.623)
   ctx.stroke()
-  dot(ctx, .157,.488,.026,'#6a939e')
-  dot(ctx, .157,.488,.018,'#132632')
+  dot(ctx, .157,.488,.026,'#81a3d0')
+  dot(ctx, .157,.488,.018,'#1d2c4a')
   dot(ctx, .152,.482,.006,'#f4f3de')
-  for (let i = 0; i < 8; i++) dot(ctx, .268 + .026*i,.514 + Math.sin(i) * .037,.005,'#779ba3')
+  for (let i = 0; i < 8; i++) dot(ctx, .268 + .026*i,.514 + Math.sin(i) * .037,.005,'#92b1da')
 }
 
 function waveArtwork(ctx: CanvasRenderingContext2D, colors: Colors, wave: typeof WHALE_WAVES[number]) {
-  const sea = wave.id === 'front' ? '#419eab' : wave.id === 'middle' ? colors.secondary : '#284d64'
-  wash(ctx, sea, wave.id === 'front' ? '#21617c' : '#183549')
+  const sea = wave.id === 'front' ? '#83c3ed' : wave.id === 'middle' ? colors.secondary : '#6286ca'
+  wash(ctx, sea, wave.id === 'front' ? '#488bc9' : '#34538e')
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  for (const [offset, width, color] of [[.006,.047,colors.accent],[.048,.011,'#94c7c1'],[.087,.009,'#70abb4']] as const) {
+  for (const [offset, width, color] of [[.006,.047,colors.accent],[.048,.011,'#c3def3'],[.087,.009,'#8db8e5']] as const) {
     ctx.beginPath()
     wave.ridge.forEach(([z, y], i) => {
       const x = 1 - (z+75)/150, v = 1 - (y-8)/WHALE_WAVE_ART_HEIGHT + offset
@@ -76,7 +76,7 @@ function waveArtwork(ctx: CanvasRenderingContext2D, colors: Colors, wave: typeof
   }
   for (let i = 0; i < 15; i++) {
     const x = .05 + i*.061, y = .80 + .055*Math.sin(1.6*i)
-    dot(ctx, x,y,.005 + (i%3)*.002,'#9ec5c0')
+    dot(ctx, x,y,.005 + (i%3)*.002,'#bad8f2')
   }
 }
 
@@ -87,20 +87,20 @@ function paintWhale(slot: string, ctx: CanvasRenderingContext2D, colors: Colors)
   } else if (slot === 'whale-body' || slot === 'whale-cheek') {
     whaleSkin(ctx, colors, slot === 'whale-cheek')
   } else if (slot === 'whale-back') {
-    wash(ctx, '#385a69', colors.primary)
+    wash(ctx, '#5579ad', colors.primary)
   } else if (slot === 'whale-belly') {
     fill(ctx, colors.accent)
   } else if (slot === 'whale-flipper') {
     wash(ctx, colors.primary, colors.accent)
-    ctx.strokeStyle = '#9cbdbe'
+    ctx.strokeStyle = '#adc4e0'
     ctx.lineWidth = .022
     ctx.beginPath()
     ctx.moveTo(.59,.2)
     ctx.bezierCurveTo(.42,.38,.48,.66,.51,.92)
     ctx.stroke()
   } else if (slot === 'whale-tail') {
-    wash(ctx, '#638f9d', colors.primary)
-    ctx.strokeStyle = '#9fb8b7'
+    wash(ctx, '#7799c7', colors.primary)
+    ctx.strokeStyle = '#aec4e4'
     ctx.lineWidth = .012
     for (let i = 0; i < 3; i++) {
       ctx.beginPath()
@@ -109,8 +109,8 @@ function paintWhale(slot: string, ctx: CanvasRenderingContext2D, colors: Colors)
       ctx.stroke()
     }
   } else if (slot === 'whale-deck') {
-    wash(ctx, '#589392', '#2e646d')
-    ctx.strokeStyle = '#9bc2b9'
+    wash(ctx, '#8ab8e4', '#527fb8')
+    ctx.strokeStyle = '#e6eff9'
     ctx.setLineDash([.019,.013])
     ctx.lineWidth = .008
     for (const { x } of WHALE_WAVES) {
@@ -123,15 +123,15 @@ function paintWhale(slot: string, ctx: CanvasRenderingContext2D, colors: Colors)
     ctx.setLineDash([])
     ctx.strokeRect(23/88,110/150,8/88,8/150)
   } else if (slot === 'whale-plinth') {
-    wash(ctx, '#385c68', '#152f43')
-    ctx.fillStyle = '#c5a77b'
+    wash(ctx, colors.window, '#2a4169')
+    ctx.fillStyle = '#dfbc87'
     ctx.fillRect(0,.18,1,.043)
   } else if (slot === 'whale-grip') {
-    wash(ctx, '#527e84', '#1d3d4d')
+    wash(ctx, '#df9b79', '#a95c4b')
   } else if (slot === 'whale-mount') {
-    fill(ctx, '#7ca8a1')
+    fill(ctx, '#9fbde0')
   } else {
-    wash(ctx, '#edcf91', '#af7744')
+    wash(ctx, '#f2d39f', colors.frame)
   }
 }
 
@@ -153,7 +153,7 @@ function paintLily(slot: string, ctx: CanvasRenderingContext2D, colors: Colors) 
     ctx.fillStyle = '#a8b675'
     ctx.fillRect(.978,0,.022,1)
   } else if (slot === 'lily-bell' || slot === 'lily-bud') {
-    wash(ctx, slot === 'lily-bud' ? '#b6c89a' : '#d4ddbf', colors.accent)
+    wash(ctx, slot === 'lily-bud' ? '#c5d3ab' : colors.window, colors.accent)
     ctx.strokeStyle = '#fdfaf0'
     ctx.lineWidth = .045
     ctx.beginPath()
@@ -161,17 +161,17 @@ function paintLily(slot: string, ctx: CanvasRenderingContext2D, colors: Colors) 
     ctx.quadraticCurveTo(.56,.6,.52,.88)
     ctx.stroke()
   } else if (slot === 'lily-vase-glaze') {
-    wash(ctx, colors.secondary, '#456f68')
-    ctx.fillStyle = '#ebecda'
+    wash(ctx, colors.secondary, colors.roof)
+    ctx.fillStyle = '#f3f6ef'
     ctx.fillRect(0,.22,1,.017)
-    ctx.fillStyle = '#a8c1ad'
+    ctx.fillStyle = '#d1e5e2'
     ctx.fillRect(.18,.29,.023,.47)
   } else if (slot === 'lily-vase-rim') {
-    wash(ctx, '#e4ead7', colors.secondary)
+    wash(ctx, '#f0f4ed', colors.secondary)
   } else if (slot === 'lily-vase-seat' || slot === 'lily-vase-inside') {
-    fill(ctx, '#486e63')
+    fill(ctx, '#6f939d')
   } else if (slot === 'lily-vase-foot') {
-    fill(ctx, '#618479')
+    fill(ctx, '#8eaeb4')
   } else {
     wash(ctx, '#879d62', colors.primary)
   }
@@ -182,11 +182,11 @@ export const WHALE_LILY_ARTWORK: Record<string, {
   paint: (slot: string, ctx: CanvasRenderingContext2D, colors: Colors) => void
 }> = {
   [CRANK_WHALE_ID + '-consist']: {
-    colors: { primary: '#233f54', secondary: '#2c7588', accent: '#eee9d7', roof: '#567f92', window: '#486c79', frame: '#ba8956' },
+    colors: { primary: '#365686', secondary: '#60a6df', accent: '#faf2de', roof: '#7495c3', window: '#5478ac', frame: '#bf8555' },
     paint: paintWhale,
   },
   [LILY_OF_THE_VALLEY_ID + '-consist']: {
-    colors: { primary: '#345b3f', secondary: '#a5bfa8', accent: '#fff9ea', roof: '#486e63', window: '#d4ddbf', frame: '#92a96f' },
+    colors: { primary: '#345b3f', secondary: '#d2e6e0', accent: '#fffaf0', roof: '#91b2ba', window: '#e9e5d6', frame: '#92a96f' },
     paint: paintLily,
   },
 }

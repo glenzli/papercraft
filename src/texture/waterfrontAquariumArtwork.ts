@@ -4,8 +4,8 @@ type Palette = TextureTheme['colors']
 type Point = [number, number]
 
 const colors: Palette = {
-  primary: '#eae5d8', secondary: '#f8f4e8', accent: '#58b9b8',
-  roof: '#507e87', window: '#173649', frame: '#32484a',
+  primary: '#f0ebe2', secondary: '#fffcf4', accent: '#ed9e89',
+  roof: '#90b7db', window: '#476e9c', frame: '#3c5679',
 }
 
 function fill(ctx: CanvasRenderingContext2D, color: string, x = 0, y = 0, w = 1, h = 1) {
@@ -121,11 +121,11 @@ function roofing(ctx: CanvasRenderingContext2D, palette: Palette) {
 }
 
 function paving(ctx: CanvasRenderingContext2D, palette: Palette) {
-  fill(ctx, '#b4a28d')
+  fill(ctx, '#c4b3a4')
   for (let row = 0; row < 7; row++) {
     for (let column = -1; column < 12; column++) {
       const x = (column + (row % 2) * .5) / 11
-      fill(ctx, (row + column) % 3 === 0 ? '#d4c3ab' : '#cfbca3', x, row / 7, .0895, .135)
+      fill(ctx, (row + column) % 3 === 0 ? '#e5d7c7' : '#dbcbb9', x, row / 7, .0895, .135)
     }
   }
   fill(ctx, palette.secondary, 0, .014, 1, .041)

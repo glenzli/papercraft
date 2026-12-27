@@ -53,6 +53,15 @@ The [existing-model audit](existing-model-audit.md) covers the first 24 models. 
 | 建筑 | 山顶圆顶天文台 / Hilltop observatory | 9 | 3 |
 | 建筑 | 转角咖啡亭 / Corner coffee kiosk | 12 | 2 |
 | 建筑 | 滨水海洋馆 / Waterfront aquarium | 25 | 4 |
+| 建筑 | 机场管制塔台 / Airport control tower | 19 | 2 |
+| 建筑 | 双翼体育馆 / Twin-canopy arena | 25 | 2 |
+| 建筑 | 退台摩天楼 / Setback skyscraper | 20 | 2 |
+| 建筑 | 河湾斜拉步行桥 / Riverbend fan-stay footbridge | 16 | 2 |
+| 建筑 | 拱窗植物温室 / Arched glasshouse | 16 | 2 |
+| 建筑 | 新城高架火车站 / Junction elevated station | 9 | 3 |
+| 建筑 | 双线拼接铁路高架 / Modular rail viaduct | 3 | 2 |
+| 建筑 | 站前公交站 / Station Square bus stop | 5 | 1 |
+| 建筑 | 玻璃电梯跨街天桥 / Glass-lift footbridge | 7 | 1 |
 | 物品 | 双摇杆掌机 / Twin-stick handheld console | 33 | 3 |
 | 物品 | 无线头戴式耳机 / Wireless over-ear headphones | 52 | 4 |
 | 物品 | 扫地机器人与充电座 / Robot vacuum with dock | 24 | 3 |
@@ -88,6 +97,18 @@ The research vessel is 242 mm long. Its A-frame crane has two angled legs and a 
 建筑的外挑屋檐、窗洞、门廊和灯室外廊各自成形。夜鳐的肩罩、曙光的对接舱和极光的分段观景弧也各有独立裁切件。
 
 Building eaves, recessed windows, porches and the lantern gallery are formed in paper. The Night Manta shoulder recesses, Dawn docking module and Aurora observation arc each have their own cut pieces.
+
+机场塔台高 130 毫米，管制室用一条斜窗带围合，挑檐上有一扇真正裁空的纸天线。双翼体育馆的四段看台各从一条纸带做风琴折，四根镂空撑肋按定位框贴在看台与顶棚之间。两款各有两张 A4 裁切页和一张装配页。
+
+The control tower stands 130 mm tall. One sloping window belt wraps the cab, and the antenna has a cut-through opening above the projecting roof. Each arena stand folds from one accordion strip. Four cutout ribs fit between the stands and canopies. Each design includes two A4 cutting sheets and an assembly sheet.
+
+退台摩天楼高 187 毫米，八扇冠窗内有独立的纸灯室。河湾步行桥的两张斜索片各有六个裁空窗，长脚贴桥面，短脚贴横梁。拱窗温室由一张十六窗的纸带折成拱顶，入口、内拱撑和后山墙从下方托住它。三款各有两张 A4 裁切页和一张装配页。
+
+The 187 mm setback tower has a separate lantern inside its eight-window crown. Each of the bridge's two six-opening stay fans glues to the deck below and the crossbeam above. The glasshouse folds from one sixteen-window sheet with an entry gable, a middle rib and a rear gable supporting the vault. Each model has two A4 cutting sheets and an assembly sheet.
+
+站前四件组件采用约 1:160 的街景尺度，统一使用 100% 实际大小打印。高架和车站的轨面同高，长 144 毫米的高架跨可沿车站任一端续接。天桥的两座电梯放在 68 毫米路板之外。四件都提供站前蓝线和赤砖线涂装，选同一套即可拼成一组。
+
+Print the four station-district modules at 100% for an approximately 1:160 streetscape. The repeatable 144 mm viaduct span matches the station's rail height and track alignment. Both footbridge lifts stand outside the 68 mm road tile. Choose the Junction Blue or Brick Line finish for any module.
 
 折返弹珠塔的装配页标出投珠口、两处折返和接珠盘。桌面行星仪的每颗球由十二张纵向球瓣围合，再贴到两翼托座上。三根纸臂各有独立转套，从长到短套入同一根纸轴。
 

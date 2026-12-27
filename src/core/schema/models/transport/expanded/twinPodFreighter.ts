@@ -135,14 +135,14 @@ const span=(axis: number) => Math.max(...allVertices.map(point=>point[axis]))-Ma
 export const twinPodFreighter: PapercraftModelSchema = {
   version:'2.0', id:'twin-pod-deep-space-freighter', name:'双舱深空货船', nameEn:'Twin-pod deep-space freighter',
   category:'spacecraft', difficulty:'hard', recommendedAge:'14+', estimatedTime:'130–180 分钟',
-  description:'镂空中轴连接短楔形驾驶舱和双尾喷口，橙色与蓝绿色货舱分别沿两侧轨道滑入，货舱可从前方抽出。',
-  descriptionEn:'A skeletal spine joins a wedge bridge and twin recessed exhausts. Orange and teal pods fit the side rails and slide out toward the nose.',
+  description:'镂空中轴连接短楔形驾驶舱和双尾喷口，橙色和钴蓝色货舱分别沿两侧轨道滑入，货舱可从前方抽出。',
+  descriptionEn:'A skeletal spine joins a wedge bridge and twin recessed exhausts. Orange and cobalt-blue pods fit the side rails and slide out toward the nose.',
   dimensions:{ length:span(2),width:span(0),height:span(1) },
   parts,
   assemblySteps:[
     { text:'先刻出桁架两侧标出的三角孔，再压折并围合。把浅色驾驶舱接到前端，尾部动力舱接到后端。两只滑橇各自贴到相应舱段下方。', textEn:'Cut the triangular openings in the two webs, then score and close the truss. Add the light wedge bridge at the forward end and the engine block aft. Fit the skids beneath those two shells.' },
     { text:'分别围合两个尾喷口的内壁、外缘与外罩。凹口朝后，窄端整面与动力舱尾面贴合。', textEn:'Close the inner walls, rims and fairings of both exhausts. Face the recesses aft and glue each narrow mounting cap flush to the engine plate.' },
     { text:'将 A、B 侧的上下滑轨粘到桁架相应侧，按同号配成两对。用尺核对上下滑轨之间的 7 毫米净空，最后把尾挡粘在后滑轨的后端。', textEn:'Match each lower rail to its numbered upper rail on the same side. Use a ruler to check the 7 mm open slot between them. Keep that channel clear and glue the stop at the aft end of the aft rails.' },
-    { text:'分别折好橙色 A 舱与蓝绿 B 舱，将同号滑舌贴到货舱朝内的一面。待胶干后托住货舱，从驾驶舱一侧将滑舌对准导槽向后推至尾挡。取下时沿原路抽出。', textEn:'Close the orange A pod and teal B pod separately and glue their numbered tongues to the inboard faces. Once dry, support each pod by hand and slide its tongues aft into the rails until they meet the stop. Pull forward to remove.' },
+    { text:'分别折好 A 舱和 B 舱，将同号滑舌贴到货舱朝内的一面。待胶干后托住货舱，从驾驶舱一侧将滑舌对准导槽向后推至尾挡。取下时沿原路抽出。', textEn:'Close pods A and B separately and glue their numbered tongues to the inboard faces. Once dry, support each pod by hand and slide its tongues aft into the rails until they meet the stop. Pull forward to remove.' },
   ],
 }

@@ -57,6 +57,10 @@ for(const id of ['travel-propeller-plane-consist','twin-float-seaplane-consist']
   contact(m.part('plane-spinner').faces.find(f=>f.id==='rear')!,m.surface('plane-propeller'))
   const brow=crossSection(fuselage,43),sill=crossSection(fuselage,59),cowling=crossSection(fuselage,80)
   assert.ok(brow.upper>sill.upper && sill.upper>cowling.upper && brow.width>sill.width && sill.width>cowling.width,'Cabin blends downward into a narrowing cowling')
+  const tail=crossSection(fuselage,-74),tailBase=crossSection(fuselage,-60)
+  assert.ok(tail.width<tailBase.width && tailBase.width<brow.width,'The rear body progressively tapers')
+  const tailMount=m.part('plane-left-tail').faces.find(f=>f.id==='mount')!
+  assert.ok(Math.min(...tailMount.vertices3D.map(([, , z])=>z)) <= -59,'The tailplane is mounted near the rear of the tapered body')
   for(const id of ['plane-left-wing','plane-right-wing','plane-left-tail','plane-right-tail','plane-fin']) {
     contact(m.part(id).faces.find(f=>f.id==='mount')!,m.surface('plane-fuselage'))
   }

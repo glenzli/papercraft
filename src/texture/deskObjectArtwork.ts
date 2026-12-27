@@ -226,7 +226,7 @@ const paintGrinder: Painter = (slot, ctx, c) => {
       wood(ctx, c, c.roof)
       return
     case 'grinder-enamel':
-      metal(ctx, c.frame, c.window)
+      metal(ctx, '#bfae9c', c.window)
       line(ctx, c.accent, .025, [[0, .085], [1, .085]])
       return
     case 'grinder-brass':
@@ -253,15 +253,15 @@ const paintGrinder: Painter = (slot, ctx, c) => {
 
 export const DESK_OBJECT_ARTWORK = {
   'walnut-turntable-consist': {
-    colors: { primary: '#926044', secondary: '#eee2ca', accent: '#bf7047', roof: '#4e5651', window: '#353f3f', frame: '#212828' },
+    colors: { primary: '#926044', secondary: '#f5e9d3', accent: '#cf8a62', roof: '#7a7480', window: '#52505d', frame: '#34313b' },
     paint: paintTurntable,
   },
   'twin-reel-film-projector-consist': {
-    colors: { primary: '#3b5656', secondary: '#eadabd', accent: '#b47952', roof: '#575e5d', window: '#527773', frame: '#20282a' },
+    colors: { primary: '#bb6a59', secondary: '#f5e9db', accent: '#e7bb8b', roof: '#a38484', window: '#867ba6', frame: '#59434f' },
     paint: paintProjector,
   },
   'hand-crank-coffee-grinder-consist': {
-    colors: { primary: '#b98355', secondary: '#f4e3ba', accent: '#b9985e', roof: '#6c4835', window: '#53756b', frame: '#283d38' },
+    colors: { primary: '#b98355', secondary: '#f7ead7', accent: '#d8a771', roof: '#6c4835', window: '#f3e5d0', frame: '#51403d' },
     paint: paintGrinder,
   },
 }

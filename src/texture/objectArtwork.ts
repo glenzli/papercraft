@@ -129,7 +129,7 @@ export const OBJECT_ARTWORK: Record<string, { colors: Colors; paint: Painter }> 
   ...PORTABLE_TECH_ARTWORK,
   ...SMART_DEVICE_ARTWORK,
   'hexagonal-table-lantern-consist': {
-    colors: { primary: '#426661', secondary: '#fff1c4', accent: '#ebaf59', roof: '#916642', window: '#efc587', frame: '#34423e' },
+    colors: { primary: '#9389bc', secondary: '#fff0d7', accent: '#f3b775', roof: '#a46950', window: '#f4cea2', frame: '#5e527f' },
     paint: paintLantern
   }
 }

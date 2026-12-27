@@ -1,7 +1,6 @@
 // Responsive model selection, view controls and actions in normal document flow.
 import React from 'react'
 import { TrainModelConsist } from '../../core/schema/consistSchema'
-import { ConsistCarItem } from '../../core/models/consistManager'
 import {
   Printer,
   HelpCircle,
@@ -15,13 +14,13 @@ import {
   FileSpreadsheet,
   Languages
 } from 'lucide-react'
-import { packConsistToA4Pages } from '../../core/unfoldEngine'
+import type { ConsistPageLayout } from '../../core/unfoldEngine'
 import { useI18n } from '../../i18n'
 
 interface HeaderProps {
   currentConsist: TrainModelConsist
   onOpenModelLibrary: () => void
-  cars: ConsistCarItem[]
+  sheetPages: ConsistPageLayout[]
   current2dPageIndex: number
   onSelect2dPageIndex: (idx: number) => void
   viewMode: '3d' | '2d' | 'split'
@@ -38,7 +37,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   currentConsist,
   onOpenModelLibrary,
-  cars,
+  sheetPages,
   current2dPageIndex,
   onSelect2dPageIndex,
   viewMode,
@@ -53,7 +52,6 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { locale, setLocale, t, isZh } = useI18n()
   const isLight = themeMode === 'light'
-  const pageLayout = packConsistToA4Pages(cars)
   const actionButton = 'inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors'
   const neutralAction = `${actionButton} ${isLight
     ? 'bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200'
@@ -151,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* 2D 分页快捷标签 (仅在 2D 或分屏模式下高亮展示) */}
         {viewMode !== '3d' && (
           <div className="hidden lg:flex items-center gap-1 max-w-32 xl:max-w-60 overflow-x-auto">
-            {pageLayout.map((page, idx) => {
+            {sheetPages.map((page, idx) => {
               const carText = page.car?.carNumberText || t('header.pageAccessory')
               return (
                 <button

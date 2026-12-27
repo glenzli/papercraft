@@ -431,11 +431,11 @@ const paintTwinLens: Painter = (slot, ctx, c) => {
 
 export const CAMERA_ARTWORK: Record<string, { colors: Colors; paint: Painter }> = {
   'rangefinder-camera-consist': {
-    colors: { primary: '#35494c', secondary: '#dfe2de', accent: '#d39b68', roof: '#a8b9b7', window: '#4d9097', frame: '#17292e' },
+    colors: { primary: '#96566c', secondary: '#f0ece9', accent: '#d6ab8a', roof: '#bfb9ca', window: '#7a7eaf', frame: '#513744' },
     paint: paintRangefinder
   },
   'twin-lens-reflex-camera-consist': {
-    colors: { primary: '#333c40', secondary: '#e4ded1', accent: '#d5a364', roof: '#979c91', window: '#4b8788', frame: '#161f23' },
+    colors: { primary: '#5f5967', secondary: '#eee8e2', accent: '#cda17d', roof: '#aaa2af', window: '#787aac', frame: '#38323e' },
     paint: paintTwinLens
   }
 }

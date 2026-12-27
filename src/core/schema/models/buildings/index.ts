@@ -1,7 +1,13 @@
 import type { PapercraftModelSchema, SchemaFace, SchemaPart } from '../../papercraftSchema'
 import { profilePrism, type Vertex } from '../transport/paperShapes'
 import { mappedPanel, singleTransport } from '../transport/physicalParts'
+import { airportTower } from './airportTower'
+import { archedGlasshouse } from './archedGlasshouse'
+import { cityBusStop, cityElevatedStation, cityFootbridge, cityRailViaduct } from './cityTransit'
 import { coffeeKiosk } from './coffeeKiosk'
+import { fanStayFootbridge } from './fanStayFootbridge'
+import { setbackSkyscraper } from './setbackSkyscraper'
+import { twinCanopyArena } from './twinCanopyArena'
 
 type Profile = [x: number, y: number][]
 type Ring = [height: number, radius: number]
@@ -359,4 +365,8 @@ const observatory = building({
   ]
 })
 
-export const BUILDING_CONSISTS = [coffeeKiosk, cottage, barn, cabin, lighthouse, observatory]
+export const BUILDING_CONSISTS = [
+  coffeeKiosk, cottage, barn, cabin, lighthouse, observatory,
+  ...[airportTower,twinCanopyArena,setbackSkyscraper,fanStayFootbridge,archedGlasshouse,cityElevatedStation,cityRailViaduct,cityBusStop,cityFootbridge]
+    .map(schema=>singleTransport(schema,`${schema.id}-consist`,`${schema.id}-paper`)),
+]
