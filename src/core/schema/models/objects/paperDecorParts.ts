@@ -1,6 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three'
 import type { SchemaPart } from '../../papercraftSchema'
 import { panel, type Vertex } from '../transport/paperShapes'
+import { mappedPanel } from '../transport/physicalParts'
 
 export type CutPoint = [number, number]
 
@@ -28,4 +29,25 @@ export function paperDimensions(parts: SchemaPart[]) {
     return Math.max(...points.map(p => p[axis])) - Math.min(...points.map(p => p[axis]))
   }
   return { width: span(0), height: span(1), length: span(2) }
+}
+
+/** One deck with foldable edges that move independently at the relieved corners. */
+export function foldedDeck(
+  id:string,name:string,outline:CutPoint[],deckY:number,edgeY:number,deckSlot:string,edgeSlot:string,
+):SchemaPart {
+  const signedArea=outline.reduce((area,[x,z],i)=>{
+    const [u,v]=outline[(i+1)%outline.length]
+    return area+x*v-u*z
+  },0)
+  const perimeter=(signedArea>0)===(edgeY>deckY) ? outline : outline.slice().reverse()
+  const at=([x,z]:CutPoint):Vertex=>[x,deckY,z]
+  return {id,name,faces:[
+    mappedPanel('deck',deckSlot,perimeter.map(at)),
+    ...perimeter.map(([x,z],index)=>{
+      const [u,v]=perimeter[(index+1)%perimeter.length]
+      const inset=Math.min(.19,.62/Math.hypot(u-x,v-z))
+      const rim=(t:number):Vertex=>[x+(u-x)*t,edgeY,z+(v-z)*t]
+      return mappedPanel(`edge-${index}`,edgeSlot,[[u,deckY,v],[x,deckY,z],rim(inset),rim(1-inset)])
+    }),
+  ]}
 }

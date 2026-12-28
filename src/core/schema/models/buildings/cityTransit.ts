@@ -20,6 +20,13 @@ export const CITY_TRANSIT = {
   liftInnerX: 35,
 } as const
 
+export const STATION_SIGN = {
+  name: '云桥站',
+  romanized: 'YUNQIAO',
+  width: 48,
+  height: 6,
+} as const
+
 const modules = CITY_TRANSIT
 const halfLength = modules.moduleLength / 2
 
@@ -58,7 +65,8 @@ function railDeck(station: boolean) {
 
 const stationHall = finishedBox('city-station-hall','B 玻璃站厅 / Glazed concourse',[-33,33,0,modules.girderBottomY,-50,50],
   { walls: ['city-hall-end','city-hall-entry','city-hall-end','city-hall-end'] })
-const stationEntry = finishedBox('city-station-marquee','C 站名雨檐 / Entrance marquee',[33,40,23,29,-24,24],
+const stationEntry = finishedBox('city-station-marquee','C 站名雨檐 / Entrance marquee',
+  [33,40,23,23+STATION_SIGN.height,-STATION_SIGN.width/2,STATION_SIGN.width/2],
   { walls: ['city-metal','city-marquee','city-metal','city-metal'], top: 'city-metal' })
 
 function platformShelter(side: -1 | 1, code: string) {
@@ -74,7 +82,7 @@ function platformShelter(side: -1 | 1, code: string) {
 }
 
 export const cityElevatedStation = model({
-  id: 'city-elevated-station', name: '新城高架火车站', nameEn: 'Junction elevated station',
+  id: 'city-elevated-station', name: '云桥高架站', nameEn: 'Yunqiao elevated station',
   description: `站前街区的主站，约 1:${modules.scale}。双侧雨棚下是候车站台，中间双线与高架同高同距。`,
   descriptionEn: `The station district hub at approximately 1:${modules.scale}, with two canopied platforms and tracks aligned to the matching viaduct.`,
   difficulty: 'hard', recommendedAge: '13+', estimatedTime: '70–105 分钟',
@@ -99,7 +107,7 @@ function pier(z: number, index: number) {
 
 export const cityRailViaduct = model({
   id: 'city-rail-viaduct', name: '双线拼接铁路高架', nameEn: 'Modular rail viaduct',
-  description: '站前街区的双线高架，每跨 144 毫米。轨距与轨面高度对齐新城站，两端都可续接。',
+  description: '站前街区的双线高架，每跨 144 毫米。轨距与轨面高度对齐云桥站，两端都可续接。',
   descriptionEn: 'A repeatable 144 mm twin-track span for the station district, with flared piers and square ends aligned to the Junction station deck.',
   difficulty: 'medium', recommendedAge: '11+', estimatedTime: '35–55 分钟',
   parts: [railDeck(false),...modules.pierCenters.map(pier)],
@@ -108,7 +116,7 @@ export const cityRailViaduct = model({
       'Fold A into a closed box girder with rails on top and the P1 and P2 marks below. Square both end faces.'),
     step('闭合两只桥墩。带底座的窄端朝下，平宽帽梁贴 A 底部 P1、P2，校正桥墩垂直和梁面水平。',
       'Close the two piers. Set their narrow feet down and glue the wide caps at P1 and P2. Check that both piers stand plumb and the deck is level.'),
-    step('每跨图纸按 100% 原尺寸打印。将梁端对接另一跨或新城站，四根轨道线和梁面高度对齐后即可拼城。',
+    step('每跨图纸按 100% 原尺寸打印。将梁端对接另一跨或云桥站，四根轨道线和梁面高度对齐后即可拼城。',
       'Print one copy per 144 mm span at 100%. Butt each end against a second span or the Junction station and line up the four rails and deck heights.'),
   ],
 })
@@ -140,7 +148,7 @@ export const cityBusStop = model({
       { walls: 'city-concrete', top: 'city-road-plan' }),
     busShelterBack,
     finishedBox('city-stop-canopy','C 候车亭平檐 / Shelter roof',[21,34,shelterRoofY,30,-37,15],
-      { walls: 'city-stop-fascia', top: 'city-stop-roof', bottom: 'city-stop-mount' }),
+      { walls: ['city-stop-fascia-end','city-stop-fascia','city-stop-fascia-end','city-stop-fascia'], top: 'city-stop-roof', bottom: 'city-stop-mount' }),
     finishedBox('city-stop-seat','D 候车长座 / Bench',[23,29,shelterFootY,10,-26,3],{ walls: 'city-column', top: 'city-seat' }),
     finishedBox('city-stop-sign','E 线路牌 / Route sign',[24,29,shelterFootY,25,24,31],
       { walls: ['city-column','city-bus-sign','city-column','city-bus-sign'] }),

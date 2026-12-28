@@ -1,5 +1,6 @@
 import { deckArtworkPosition, WATERCRAFT_DECK_GUIDES } from '../core/schema/models/watercraft'
 import { BEGINNER_RESCUE_COLORS, paintBeginnerRescue } from './beginnerRescueArtwork'
+import { ellipse, surfaceLabel } from './objectPaint'
 import { RESCUE_LAUNCH_DETAIL_ARTWORK } from './rescueLaunchDetailArtwork'
 import type { TextureTheme } from './types'
 
@@ -37,16 +38,21 @@ function hullBands(ctx: CanvasRenderingContext2D, colors: Colors, broadside: boo
   fill(ctx, colors.frame, 0, 0, 1, 0.025)
   if (!broadside) return
   if (kind === 'tug') {
-    for (const x of [0.17, 0.35, 0.53, 0.71, 0.89]) {
-      ctx.beginPath()
-      ctx.ellipse(x, 0.35, 0.035, 0.15, 0, 0, 2 * Math.PI)
-      ctx.fillStyle = colors.frame
-      ctx.fill()
-      ctx.beginPath()
-      ctx.ellipse(x, 0.35, 0.019, 0.087, 0, 0, 2 * Math.PI)
-      ctx.fillStyle = colors.primary
-      ctx.fill()
+    fill(ctx, colors.frame, 0, .158, 1, .046)
+    for (const x of [.155,.33,.67,.845]) {
+      fill(ctx,colors.accent,x-.012,.105,.024,.092)
+      fill(ctx,colors.frame,x-.004,.173,.008,.09)
+      ellipse(ctx,'#262e38',x,.403,.041,.141)
+      ellipse(ctx,'#697077',x,.392,.033,.112)
+      ellipse(ctx,'#303843',x,.396,.025,.084)
+      ellipse(ctx,colors.primary,x,.396,.016,.061)
+      ellipse(ctx,colors.secondary,x-.014,.342,.006,.021)
     }
+    surfaceLabel(ctx,'T04',{color:colors.secondary,x:.5,y:.396,height:.247,width:.20,aspect:72/20})
+  } else if (kind === 'sailer') {
+    fill(ctx,colors.primary,0,.023,1,.091)
+    fill(ctx,colors.secondary,0,.124,1,.031)
+    surfaceLabel(ctx,'S-27',{color:colors.secondary,x:.50,y:.46,height:.26,width:.22,aspect:70/15,weight:650})
   }
 }
 
@@ -66,13 +72,25 @@ function paintDeck(ctx: CanvasRenderingContext2D, slot: string, colors: Colors) 
   } else planking(ctx, colors.roof, colors.frame)
 
   if (slot === 'tug_deck') {
-    ctx.strokeStyle = colors.frame
-    ctx.lineWidth = 0.018
-    ctx.beginPath()
-    ctx.ellipse(0.5, 0.79, 0.12, 0.067, 0, 0, 2 * Math.PI)
-    ctx.ellipse(0.5, 0.79, 0.084, 0.044, 0, 0, 2 * Math.PI)
-    ctx.ellipse(0.5, 0.79, 0.045, 0.024, 0, 0, 2 * Math.PI)
-    ctx.stroke()
+    fill(ctx,colors.frame,.27,.643,.46,.216)
+    fill(ctx,colors.primary,.282,.656,.436,.189)
+    ctx.save()
+    ctx.globalAlpha=.30
+    for (let i=0;i<12;i++) fill(ctx,colors.frame,.294+i*.035,.661,.004,.182)
+    ctx.restore()
+    for (const x of [.16,.84]) {
+      for (const y of [.27,.73,.8]) {
+        ellipse(ctx,colors.frame,x,y,.035,.011)
+        ellipse(ctx,colors.secondary,x,y-.003,.021,.004)
+      }
+    }
+    ctx.strokeStyle=colors.secondary
+    ctx.lineWidth=.009
+    for(const [rx,ry] of [[.122,.068],[.096,.052],[.071,.037],[.044,.025]]) {
+      ctx.beginPath()
+      ctx.ellipse(.5,.751,rx,ry,-.19,0,Math.PI*2)
+      ctx.stroke()
+    }
   }
   paintDeckPads(ctx, slot)
 }
@@ -136,6 +154,10 @@ function paintBoat(kind: string): Artwork['paint'] {
         fill(ctx, colors.frame)
         break
       case 'tug-wheelhouse_side':
+        cabinWindows(ctx, colors, 3, true)
+        fill(ctx,colors.frame,0,.917,1,.083)
+        fill(ctx,colors.accent,.08,.760,.21,.058)
+        break
       case 'cargo-bridge_side':
         cabinWindows(ctx, colors, 3, true)
         break
@@ -168,6 +190,13 @@ function paintBoat(kind: string): Artwork['paint'] {
         fill(ctx, colors.secondary, 0, 0.39, 1, 0.12)
         break
       case 'sail_mast':
+        fill(ctx, colors.roof)
+        fill(ctx, colors.secondary, .095, 0, .14, 1)
+        ctx.save()
+        ctx.globalAlpha=.48
+        fill(ctx, colors.frame, .851, 0, .122, 1)
+        ctx.restore()
+        break
       case 'mast_glue':
         fill(ctx, colors.roof)
         break
@@ -178,11 +207,31 @@ function paintBoat(kind: string): Artwork['paint'] {
         fill(ctx, colors.accent, 0.16, 0.23, 0.67, 0.06)
         break
       case 'main-sail':
-      case 'fore-sail':
+      case 'fore-sail': {
+        const main=slot==='main-sail'
         fill(ctx, colors.secondary)
-        fill(ctx, slot === 'main-sail' ? colors.primary : colors.accent, 0, 0.62, 1, 0.38)
-        fill(ctx, colors.accent, 0, 0.60, 1, 0.02)
+        const linen=ctx.createLinearGradient(main?0:1,0,main?1:0,.72)
+        linen.addColorStop(0,'rgba(83,106,134,.19)')
+        linen.addColorStop(.52,'rgba(255,255,255,.27)')
+        linen.addColorStop(1,'rgba(87,103,127,.15)')
+        ctx.fillStyle=linen
+        ctx.fillRect(0,0,1,1)
+        fill(ctx, main ? colors.primary : colors.accent, 0, .72, 1, .28)
+        fill(ctx, colors.secondary, 0, .79, 1, .019)
+        ctx.save()
+        ctx.globalAlpha=.33
+        ctx.strokeStyle=colors.window
+        ctx.lineWidth=.006
+        for (const y of [.20,.36,.52,.65]) {
+          ctx.beginPath()
+          ctx.moveTo(0,y)
+          ctx.quadraticCurveTo(.54,y+.055,1,y-.018)
+          ctx.stroke()
+        }
+        ctx.restore()
+        if(main) surfaceLabel(ctx,'27',{color:colors.frame,x:.31,y:.562,height:.112,width:.26,aspect:42/54})
         break
+      }
       case 'ferry_roof':
         fill(ctx, colors.roof)
         fill(ctx, colors.secondary, 0.12, 0.09, 0.76, 0.82)
@@ -211,7 +260,7 @@ function paintBoat(kind: string): Artwork['paint'] {
 export const WATERCRAFT_ARTWORK: Record<string, Artwork> = {
   ...RESCUE_LAUNCH_DETAIL_ARTWORK,
   'harbor-tug-consist': {
-    colors: { primary: '#c35658', secondary: '#fff4e5', accent: '#df8567', roof: '#e5caab', window: '#7191b1', frame: '#424452' },
+    colors: { primary: '#aa4f46', secondary: '#f8edda', accent: '#df8557', roof: '#d4b692', window: '#7292a6', frame: '#35434f' },
     paint: paintBoat('tug')
   },
   'day-sailer-consist': {

@@ -12,6 +12,7 @@ import { helicopterConsist } from '../src/core/schema/models/transport/helicopte
 import { floatplaneConsist } from '../src/core/schema/models/transport/floatplane'
 import { travelPlaneConsist } from '../src/core/schema/models/transport/travelPlane'
 import { bakeTransportLivery, jointLivery } from '../src/texture/transportLivery'
+import { bakeCollectionLivery } from '../src/texture/collectionLivery'
 import { PRESET_THEMES } from '../src/texture/presetThemes'
 import { AffineTextureProjector } from '../src/core/unfolder/AffineTextureProjector'
 const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`)
@@ -57,10 +58,21 @@ for(const c of [compactCarConsist,pickupConsist,travelPlaneConsist,jetAirlinerCo
   assert.ok(parsed.success,parsed.error);assert.deepEqual(parsed.consist!.carDefinitions.head.schema.assemblySteps,schema.assemblySteps)
 }
 const pickup=buildTrainConsistCars(pickupConsist)[0].modelData.paperModel!
-assert.ok(pickup.surfaces.slice(0,2).every(s=>s.edges.every(e=>e.faces.length===2)),'Cab and chassis are closed')
-const bed=pickup.surfaces.find(s=>s.id==='pickup-bed')!
-assert.equal(bed.edges.filter(e=>e.faces.length===1).length,4,'The cargo bed is genuinely open on top')
-assert.ok(bed.edges.filter(e=>e.faces.length===1).every(e=>e.vertexIds.every(i=>bed.vertices[i].y===42)))
+assert.ok(pickup.surfaces.find(s=>s.id==='pickup-cab')!.edges.every(e=>e.faces.length===2),'The cab is closed')
+const bed=pickup.surfaces.filter(surface=>surface.id.startsWith('pickup-bed-'))
+assert.equal(bed.length,3,'The cab rear also serves as the cargo bulkhead')
+assert.ok(bed.every(surface=>surface.triangles.every(t=>!t.vertices.every(v=>v.z===-15))), 'No second wall covers the cab rear')
+assert.ok(bed.every(surface=>surface.triangles.some(t=>t.textureSlot==='bed_exterior')&&surface.triangles.some(t=>t.textureSlot==='bed_side')))
+for(const c of [compactCarConsist,pickupConsist]) {
+  const paper=buildTrainConsistCars(c)[0].modelData.paperModel!
+  const liners=paper.surfaces.filter(surface=>surface.id.includes('-liner-'))
+  assert.equal(liners.length,2)
+  for(const {id} of liners) {
+    const nets=paper.parts.filter(part=>part.sourcePartId===id)
+    assert.equal(nets.length,1,'Each wheel arch is a single rollable liner with captive flanges')
+    assert.equal(nets[0].kind,'surface')
+  }
+}
 const plane=buildTrainConsistCars(travelPlaneConsist)[0].modelData.paperModel!
 assert.equal(buildTrainConsistCars(travelPlaneConsist,0,'en-US')[0].modelData.name,'Touring propeller plane')
 assert.equal(buildTrainConsistCars(travelPlaneConsist,0,'zh-CN')[0].modelData.name,'旅行螺旋桨飞机','Language switches must not mutate cached model names')
@@ -102,10 +114,17 @@ for(const consist of CONSIST_REGISTRY)for(const car of buildTrainConsistCars(con
 }
 console.log(`PASS printed folding: ${reconstructedFolds} retained dihedrals reconstruct the intended 3D handedness; concave tab signs match`)
 // Record real text transforms; composition with each printed UV map detects reversed lettering.
-const previous=Object.getOwnPropertyDescriptor(globalThis,'document'),records=new WeakMap<HTMLCanvasElement,{text:string;det:number}[]>()
+type Glyph = { text: string; xScale: number; yScale: number }
+const previous=Object.getOwnPropertyDescriptor(globalThis,'document'),records=new WeakMap<HTMLCanvasElement,Glyph[]>()
 Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>{
-  let det=1;const stack:number[]=[],glyphs:{text:string;det:number}[]=[]
-  const ctx=new Proxy({scale:(x:number,y:number)=>{det*=x*y},save:()=>stack.push(det),restore:()=>{det=stack.pop()!},fillText:(text:string)=>glyphs.push({text,det})},{get:(o,k)=>Reflect.get(o,k)||(()=>{})})
+  let scale:[number,number]=[1,1]
+  const stack:[number,number][]=[]
+  const glyphs:Glyph[]=[]
+  const ctx=new Proxy({
+    scale:(x:number,y:number)=>{scale=[scale[0]*x,scale[1]*y]},save:()=>stack.push(scale),restore:()=>{scale=stack.pop()!},
+    fillText:(text:string)=>glyphs.push({text,xScale:scale[0],yScale:scale[1]}),
+    createLinearGradient:()=>({addColorStop(){}}),measureText:(text:string)=>({width:text.length*10}),
+  },{get:(o,k)=>Reflect.get(o,k)||(()=>{})})
   const c={width:0,height:0,getContext:()=>ctx} as unknown as HTMLCanvasElement;records.set(c,glyphs);return c
 }}})
 try {
@@ -114,7 +133,50 @@ try {
     for(const part of buildTrainConsistCars(c)[0].modelData.paperModel!.parts)for(const f of part.faces) {
       const texture=slots.get(f.textureSlot);if(!texture||f.polygon2D.length!==3)continue
       const [a,b,d]=f.polygon2D,[u,v,w]=f.uvCoords,m=AffineTextureProjector.computeAffineMatrix(a,b,d,u,v,w,texture.width,texture.height)!
-      for(const glyph of records.get(texture)!)assert.ok((m.a*m.d-m.b*m.c)*glyph.det>0,`${c.id}/${part.id}/${f.textureSlot}: mirrored ${glyph.text}`)
+      for(const glyph of records.get(texture)!)assert.ok((m.a*m.d-m.b*m.c)*glyph.xScale*glyph.yScale>0,`${c.id}/${part.id}/${f.textureSlot}: mirrored ${glyph.text}`)
+    }
+  }
+  for (const [id,slot] of [
+    ['city-elevated-station-consist','city-marquee'],
+    ['district-pocket-park-consist','district-plaza-plan'],
+    ['district-commuter-railcar-consist','district-train-end'],
+    ['district-commuter-railcar-consist','district-train-floor'],
+    ['district-commuter-railcar-consist','district-train-wheel-pad-W1'],
+    ['district-commuter-railcar-consist','district-train-wheel-pad-W2'],
+    ['district-commuter-railcar-display-consist','district-train-floor'],
+    ['district-commuter-railcar-display-consist','district-train-wheel-pad-W1'],
+    ['district-commuter-railcar-display-consist','district-train-wheel-pad-W2'],
+    ['district-commuter-railcar-display-consist','district-display-track-top'],
+    ['lanwan-suspended-monorail-consist','lanwan-roof'],
+    ['lanwan-suspended-monorail-consist','lanwan-end'],
+    ['lanwan-suspended-monorail-consist','lanwan-side'],
+  ]) {
+    const consist = CONSIST_REGISTRY.find(model=>model.id===id)!
+    const theme = PRESET_THEMES.find(theme=>theme.id===consist.defaultThemeId)!
+    const canvas = bakeCollectionLivery({
+      consistId:id,theme,surfaceSlots:new Set([slot]),customText:{enabled:false},
+    })!.get(slot)!
+    const glyphs = records.get(canvas)!
+    assert.ok(glyphs.length>0,`${id}: label painted`)
+    const faces = packConsistToA4Pages(buildTrainConsistCars(consist,0))
+      .flatMap(page=>page.placements.flatMap(({part})=>part.faces)).filter(face=>face.textureSlot===slot &&
+        (slot!=='lanwan-side' || face.sourceFaceId?.startsWith('body-1-')))
+    assert.ok(faces.length>=2,`${id}: both triangles carry the label`)
+    for (const face of faces) {
+      const [a,b,c] = face.polygon2D
+      const [u,v,w] = face.uvCoords
+      const projection = AffineTextureProjector.computeAffineMatrix(a,b,c,u,v,w,canvas.width,canvas.height)!
+      for (const glyph of glyphs) {
+        assert.ok((projection.a*projection.d-projection.b*projection.c)*glyph.xScale*glyph.yScale>0,
+          `${id}: ${glyph.text} reads correctly on the printed face`)
+        if (slot.startsWith('district-train-wheel-pad-') || slot==='district-train-floor' || slot==='district-display-track-top') {
+          assert.ok(projection.a*glyph.xScale>0 && projection.d*glyph.yScale>0,
+            `${id}: ${glyph.text} is upright on the cutting sheet`)
+        }
+        const along=Math.hypot(projection.a,projection.b)*Math.abs(glyph.xScale)
+        const across=Math.hypot(projection.c,projection.d)*Math.abs(glyph.yScale)
+        near(along,across)
+      }
     }
   }
 } finally {if(previous)Object.defineProperty(globalThis,'document',previous);else Reflect.deleteProperty(globalThis,'document')}

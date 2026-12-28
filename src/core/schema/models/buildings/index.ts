@@ -1,9 +1,26 @@
+import { METROPOLIS_BUILDINGS } from './metropolisDistrict'
+import { JIHAI_LANDMARK_BUILDINGS } from './jihaiLandmarks'
+import { JIHAI_NEIGHBORHOOD_BUILDINGS } from './jihaiNeighborhoods'
+import { DESTINATION_BUILDINGS } from './destinationPieces'
+import { CONSTRUCTION_BUILDINGS } from './constructionWorks'
+import { INKSTONE_BUILDINGS } from './inkstonePark'
+import { PRECISION_BUILDINGS } from './precisionWorks'
+import { STRINGBAY_BUILDINGS } from './stringbayMonorail'
+import { TINGWAN_BUILDINGS } from './tingwanAirport'
+import { HARBOR_BLOCK_BUILDINGS } from './harborBlocks'
+import { HARBOR_DISTRICT_BUILDINGS } from './harborDistricts'
+import { HARBOR_CITY_BUILDINGS } from './harborCity'
+import { harborCurveRoad } from './harborCurveRoad'
+import { harborRoadTurn } from './harborRoadTurn'
+import { URBAN_DISTRICT_BUILDINGS } from './urbanDistrict'
 import type { PapercraftModelSchema, SchemaFace, SchemaPart } from '../../papercraftSchema'
 import { profilePrism, type Vertex } from '../transport/paperShapes'
 import { mappedPanel, singleTransport } from '../transport/physicalParts'
 import { airportTower } from './airportTower'
 import { archedGlasshouse } from './archedGlasshouse'
 import { cityBusStop, cityElevatedStation, cityFootbridge, cityRailViaduct } from './cityTransit'
+import { LARGE_CITY_BUILDINGS } from './cityDistrictKit'
+import { cityStraightTrack, cityCurvedTrack, cityTrackRiser, cityRailTerminal, citySingleRailBridge, citySlimRiser, cityCantileverRiser } from '../transport/expanded/cityRail'
 import { coffeeKiosk } from './coffeeKiosk'
 import { fanStayFootbridge } from './fanStayFootbridge'
 import { setbackSkyscraper } from './setbackSkyscraper'
@@ -369,6 +386,8 @@ const observatory = building({
 export const BUILDING_CONSISTS = [
   coffeeKiosk, cottage, barn, cabin, lighthouse, observatory,
   ...[airportTower,twinCanopyArena,setbackSkyscraper,fanStayFootbridge,archedGlasshouse,cityElevatedStation,cityRailViaduct,cityBusStop,cityFootbridge,
-    districtBookshop,districtPocketPark]
+    districtBookshop,districtPocketPark, ...LARGE_CITY_BUILDINGS, ...HARBOR_CITY_BUILDINGS, harborCurveRoad, harborRoadTurn, ...URBAN_DISTRICT_BUILDINGS, ...METROPOLIS_BUILDINGS, ...JIHAI_LANDMARK_BUILDINGS, ...JIHAI_NEIGHBORHOOD_BUILDINGS, ...DESTINATION_BUILDINGS, ...HARBOR_BLOCK_BUILDINGS, ...HARBOR_DISTRICT_BUILDINGS,
+    ...PRECISION_BUILDINGS, ...INKSTONE_BUILDINGS, ...TINGWAN_BUILDINGS, ...STRINGBAY_BUILDINGS, ...CONSTRUCTION_BUILDINGS,
+    cityStraightTrack, cityCurvedTrack, cityTrackRiser, cityRailTerminal, citySingleRailBridge, citySlimRiser, cityCantileverRiser]
     .map(schema=>singleTransport(schema,`${schema.id}-consist`,`${schema.id}-paper`)),
 ]

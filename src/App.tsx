@@ -1,5 +1,5 @@
 // Papercraft Studio - 主应用入口 (单行极简导航栏 + 动态 .papercraft 资产加载引擎 + 全局多语言)
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react'
 import { Header } from './components/layout/Header'
 import { Scene3D } from './components/viewport3d/Scene3D'
 import { NetViewer2D } from './components/viewport2d/NetViewer2D'
@@ -16,10 +16,16 @@ import {
   ConsistCarItem
 } from './core/models/consistManager'
 import { modelRepository, ModelManifestItem } from './core/models/modelRepository'
+import { CITY_KITS, cityKitFromSearch, type CityKit } from './core/models/cityKits'
 import { TrainModelConsist } from './core/schema/consistSchema'
 import { packConsistToA4Pages } from './core/unfoldEngine'
 import { Layers, Palette } from 'lucide-react'
 import { useI18n } from './i18n'
+
+const CityKitView = lazy(() => import('./components/city/CityKitView'))
+const cityManifest: ModelManifestItem[] = CITY_KITS.map(({ id, name, nameEn, description, descriptionEn }) => ({
+  id, name, nameEn, description, descriptionEn, category: 'city-kit', difficulty: 'hard',
+}))
 
 const themeKey = 'papercraft_theme_mode'
 
@@ -43,6 +49,8 @@ export function App() {
 
   // 1. 动态模型资产清单与当前编组
   const [modelManifest, setModelManifest] = useState<ModelManifestItem[]>(() => modelRepository.getManifest())
+  const libraryModels = useMemo(() => [...cityManifest, ...modelManifest], [modelManifest])
+  const [cityKit, setCityKit] = useState(() => cityKitFromSearch(window.location.search))
   const [currentConsist, setCurrentConsist] = useState<TrainModelConsist>(() => {
     const model = new URLSearchParams(window.location.search).get('model')
     return (model && modelRepository.getConsist(model)) || CONSIST_REGISTRY[0]
@@ -67,13 +75,13 @@ export function App() {
   const [viewMode, setViewMode] = useState<'3d' | '2d' | 'split'>('split')
   const [sidebarTab, setSidebarTab] = useState<'models' | 'texture'>('models')
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
-  const sheetPages = viewMode !== '3d' || selectedSheetIndex !== undefined ? packConsistToA4Pages(cars) : []
+  const sheetPages = !cityKit && (viewMode !== '3d' || selectedSheetIndex !== undefined) ? packConsistToA4Pages(cars) : []
   const selectedSheet = selectedSheetIndex === undefined ? undefined : sheetPages[selectedSheetIndex]
   const focusedCarIndex = cars.length > 1 ? selectedSheet?.car?.carIndex ?? -1 : -1
 
   useEffect(() => {
-    if (selectedSheetIndex !== undefined && !selectedSheet) setSelectedSheetIndex(undefined)
-  }, [selectedSheetIndex, selectedSheet])
+    if (!cityKit && selectedSheetIndex !== undefined && !selectedSheet) setSelectedSheetIndex(undefined)
+  }, [cityKit, selectedSheetIndex, selectedSheet])
 
   // 5. 纹理烘焙器
   const baker = useMemo(() => new TextureBaker(), [])
@@ -148,6 +156,7 @@ export function App() {
   const artworkReady = lastBake?.design === bakeDesign
 
   useEffect(() => {
+    if (cityKit) return
     const refresh = () => {
       bakeDesign(baker)
       bakeRevision.current += 1
@@ -161,12 +170,27 @@ export function App() {
       if (active && ready) refresh()
     })
     return () => { active = false }
-  }, [bakeDesign, baker])
+  }, [bakeDesign, baker, cityKit])
+
+  const selectCityKit = (kit?: CityKit, model?: string) => {
+    setCityKit(kit)
+    const url = new URL(window.location.href)
+    if (kit) url.searchParams.set('kit', kit.id)
+    else url.searchParams.delete('kit')
+    if (model) url.searchParams.set('model', model)
+    window.history.replaceState(window.history.state, '', url)
+  }
 
   // 9. 动态切换模型 (自适应匹配专属涂装主题与动态导入涂装)
   const handleSelectConsistById = (id: string) => {
+    const kit = CITY_KITS.find(kit => kit.id === id)
+    if (kit) {
+      selectCityKit(kit)
+      return
+    }
     const found = modelRepository.getConsist(id)
     if (found) {
+      if (cityKit) selectCityKit(undefined, found.id)
       setCurrentConsist(found)
       setSelectedSheetIndex(undefined)
     }
@@ -176,6 +200,7 @@ export function App() {
   const handleImportFile = async (file: File) => {
     const res = await modelRepository.loadFromFile(file)
     if (res.success && res.consist) {
+      if (cityKit) selectCityKit()
       setModelManifest(modelRepository.getManifest())
       setCurrentConsist(res.consist)
       setSelectedSheetIndex(undefined)
@@ -228,6 +253,12 @@ export function App() {
 
   return (
     <div className={`w-screen h-screen flex flex-col ${isLight ? 'bg-zinc-100 text-zinc-900' : 'bg-black text-white'} overflow-hidden select-none font-sans`}>
+      {cityKit ? (
+        <Suspense fallback={<p role="status" className="p-5">{isZh ? '打开城市组合…' : 'Opening the city kit…'}</p>}>
+          <CityKitView key={cityKit.id} kit={cityKit} themeMode={themeMode} onToggleTheme={toggleThemeMode}
+            onOpenLibrary={() => setIsModelLibraryOpen(true)} onOpenModule={handleSelectConsistById} />
+        </Suspense>
+      ) : <>
       {/* 顶部单行极简导航栏 */}
       <Header
         currentConsist={currentConsist}
@@ -350,7 +381,6 @@ export function App() {
         </aside>
       </div>
 
-      <ModelLibrary open={isModelLibraryOpen} onClose={() => setIsModelLibraryOpen(false)} models={modelManifest} selectedId={currentConsist.id} onSelect={handleSelectConsistById} onImport={handleImportFile} themeMode={themeMode}/>
       {/* 组装指南弹窗 */}
       <AssemblyGuide
         consist={currentConsist}
@@ -359,6 +389,9 @@ export function App() {
         onExportSeamReference={() => handleExportPdf(true)}
         isExporting={isExporting}
       />
+      </>}
+      <ModelLibrary open={isModelLibraryOpen} onClose={() => setIsModelLibraryOpen(false)} models={libraryModels}
+        selectedId={cityKit?.id ?? currentConsist.id} onSelect={handleSelectConsistById} onImport={handleImportFile} themeMode={themeMode} />
     </div>
   )
 }

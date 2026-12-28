@@ -1,22 +1,49 @@
+import { CITY_KITS, cityPartInPlace, type CityKit, type CityPlacement } from '../src/core/models/cityKits'
+import { DESTINATION_KITS } from '../src/core/models/destinationKits'
+import { LANDMARK_KITS } from '../src/core/models/landmarkKits'
+import { cityPlanBounds, cityPlanSites, cityPrintModels } from '../src/components/city/cityKitModels'
 import assert from 'node:assert/strict'
 import { Group, Vector3 } from 'three'
 import { createPaperModelMotion } from '../src/components/viewport3d/paperModelMotion'
-import { buildTrainConsistCars } from '../src/core/models/consistManager'
+import { buildTrainConsistCars, CONSIST_REGISTRY } from '../src/core/models/consistManager'
 import { cross3, dot3, intersectionArea, LENGTH_EPS, norm3, sub3 } from '../src/core/paper/geometry'
 import { getPrintMarks } from '../src/core/paper/printMarks'
 import type { PaperSurface, PaperTriangle } from '../src/core/paper/types'
 import { AIRPORT_TOWER_ID } from '../src/core/schema/models/buildings/airportTower'
 import { ARCHED_GLASSHOUSE_ID } from '../src/core/schema/models/buildings/archedGlasshouse'
 import { CITY_TRANSIT, cityElevatedStation, cityRailViaduct } from '../src/core/schema/models/buildings/cityTransit'
+import { AIRFIELD, DESTINATION_PIECES } from '../src/core/schema/models/buildings/destinationPieces'
+import { CONSTRUCTION_BUILDINGS, QUAY_WORKS } from '../src/core/schema/models/buildings/constructionWorks'
+import { INKSTONE_BUILDINGS } from '../src/core/schema/models/buildings/inkstonePark'
+import { PRECISION_BUILDINGS } from '../src/core/schema/models/buildings/precisionWorks'
+import { STRINGBAY, STRINGBAY_BUILDINGS } from '../src/core/schema/models/buildings/stringbayMonorail'
+import { TINGWAN, TINGWAN_BUILDINGS } from '../src/core/schema/models/buildings/tingwanAirport'
+import { CONSTRUCTION_VEHICLES, CONSTRUCTION_VEHICLE_SCHEMAS } from '../src/core/schema/models/transport/expanded/constructionVehicles'
+import { WORKSHOP_VEHICLES, WORKSHOP_VEHICLE_SCHEMAS } from '../src/core/schema/models/transport/expanded/workshopVehicles'
+import { GLIDING_MANTA_ID } from '../src/core/schema/models/animals/glidingManta'
+import { PLEATED_PEACOCK_ID } from '../src/core/schema/models/animals/pleatedPeacock'
+import { MOONBRANCH_STAG_ID } from '../src/core/schema/models/animals/moonbranchStag'
+import { STARLIGHT_DRIFTER_ID } from '../src/core/schema/models/animals/starlightDrifter'
+import { JIHAI_LANDMARKS } from '../src/core/schema/models/buildings/jihaiLandmarks'
+import { JIHAI_NEIGHBORHOODS } from '../src/core/schema/models/buildings/jihaiNeighborhoods'
 import { FAN_STAY_FOOTBRIDGE_ID } from '../src/core/schema/models/buildings/fanStayFootbridge'
 import { SETBACK_SKYSCRAPER_ID } from '../src/core/schema/models/buildings/setbackSkyscraper'
 import { TWIN_CANOPY_ARENA_ID } from '../src/core/schema/models/buildings/twinCanopyArena'
 import { COLLECTION_CONSISTS } from '../src/core/schema/models/collections'
 import { CRANK_WHALE_ID, WHALE_AXLE, WHALE_GUIDE, WHALE_SHOE_Y, crankWhaleLift, crankWhaleMotionPart } from '../src/core/schema/models/objects/crankWhale'
+import { HK_TRAM_AXLES } from '../src/core/schema/models/consistHKTram'
 import { LILY_OF_THE_VALLEY_ID } from '../src/core/schema/models/objects/lilyOfTheValley'
 import { DETAILED_RESCUE_LAUNCH_ID } from '../src/core/schema/models/watercraft/rescueLaunchDetail'
 import { BUTTERFLY_ANGLE, BUTTERFLY_GUIDE, FOLDWING_BUTTERFLY_ID } from '../src/core/schema/models/objects/foldwingButterfly'
 import { SPIRAL_NAUTILUS_ID } from '../src/core/schema/models/objects/spiralNautilus'
+import { DISTRICT_RAIL_DISPLAY } from '../src/core/schema/models/transport/expanded/cityVehicles'
+import { CITY_RAIL_TERMINAL, CITY_TRACK } from '../src/core/schema/models/transport/expanded/cityRail'
+import { CITY_SCALE_FACTOR } from '../src/core/schema/models/transport/expanded/cityScale'
+import { HARBOR_RAIL_CROSSING, HARBOR_TILE, harborRailOverpass } from '../src/core/schema/models/buildings/harborCity'
+import { HARBOR_CURVE_ROAD, harborBendEdge, harborCurveRoad } from '../src/core/schema/models/buildings/harborCurveRoad'
+import { HARBOR_ROAD_TURN, roadTurnPoint } from '../src/core/schema/models/buildings/harborRoadTurn'
+import { DISTRICT_DECK, DISTRICT_STREET, METRO_TRAM, TRAM_TERMINALS } from '../src/core/schema/models/buildings/cityDistrictKit'
+import { SUSPENDED_MONORAIL } from '../src/core/schema/models/transport/expanded/suspendedMonorail'
 import type { PapercraftModelSchema } from '../src/core/schema/papercraftSchema'
 import { buildPapercraftZipPackage, parsePapercraftZipPackage } from '../src/core/schema/papercraftFormat'
 import type { Point2D, Point3D, UnfoldedPart } from '../src/core/types'
@@ -45,8 +72,29 @@ const structureCutLoops = new Map([
   ['glasshouse-vault',17], ['glasshouse-portal-front',3], ['glasshouse-portal-rear',4],
   ['city-stop-screen',4], ['city-footbridge-rail-R1',7], ['city-footbridge-rail-R2',7],
   ['district-shop-cutfacade',4], ['district-plaza-tree-T1',3], ['district-plaza-tree-T2',3],
+  ['harbor-pleated-canopy',7], ['block-market-arcade', 4], ['block-post-arcade', 5], ['block-works-doors', 3], ['block-fire-bays', 4],
+  ['tide-wheel-rim-0',17], ['tide-wheel-rim-1',17], ['tide-wheel-frame-0',3], ['tide-wheel-frame-1',3],
+  ['tide-wheel-queue-0',6], ['tide-wheel-queue-1',6],
+  ['moonlake-rail-0-0',6], ['moonlake-rail-0-1',6], ['moonlake-rail-1-0',6], ['moonlake-rail-1-1',6],
   ['cutwork-swallow-wing-C1',4], ['cutwork-swallow-wing-C2',4],
+  ['kitehill-ladder',5], ['kitehill-crawl-rib-0',2], ['kitehill-crawl-rib-1',2], ['kitehill-crawl-rib-2',2],
+  ['lingguang-lab-brise-soleil',6], ['inkstone-lookout-screen-0',4], ['inkstone-lookout-screen-1',4],
+  ['inkstone-valley-arch-0',6], ['inkstone-valley-arch-1',6], ['stringbay-station-cut-screen',7],
+  ['chuanlu-crane-mast-0',10], ['chuanlu-crane-mast-1',10], ['chuanlu-crane-mast-2',10], ['chuanlu-crane-mast-3',10],
+  ['chuanlu-crane-jib-0',12], ['chuanlu-crane-jib-1',12], ['chuanlu-upper-edge-guard',9],
+  ['moon-stag-antler-L1',2],['moon-stag-antler-L2',2],['moon-stag-antler-R1',2],['moon-stag-antler-R2',2],
+  ['drifter-band-1',7],['drifter-eye',2],
 ])
+
+const wildlifeSheets = new Map([[GLIDING_MANTA_ID,2],[PLEATED_PEACOCK_ID,2],[MOONBRANCH_STAG_ID,1],[STARLIGHT_DRIFTER_ID,2]])
+const openPaperShells=new Set([
+  `${CITY_TRACK.straightId}-bed`,`${CITY_TRACK.curveId}-bed`,'inset-street-bed',
+  'manta-dorsal-skin','peacock-tail-front','drifter-band-1',
+])
+
+const landmarkSchemaIds = new Set([
+  ...PRECISION_BUILDINGS,...INKSTONE_BUILDINGS,...TINGWAN_BUILDINGS,...STRINGBAY_BUILDINGS,...CONSTRUCTION_BUILDINGS,...CONSTRUCTION_VEHICLE_SCHEMAS,...WORKSHOP_VEHICLE_SCHEMAS,
+].map(({id})=>id))
 
 function hasContact(a: PaperTriangle, b: PaperTriangle): boolean {
   if (Math.abs(dot3(a.normal, b.normal)) < 1 - 1e-6) return false
@@ -105,15 +153,24 @@ function checkAssemblyClearance(surfaces: PaperSurface[]) {
   }
 }
 
-function citySurfaces(id: string, x: number, z: number, y = 0): PaperSurface[] {
-  const consist = COLLECTION_CONSISTS.find(model => model.id === `${id}-consist`)!
-  return buildTrainConsistCars(consist,0)[0].modelData.paperModel!.surfaces.map(surface => ({
-    ...surface,
-    triangles: surface.triangles.map(triangle => ({
-      ...triangle,
-      vertices: triangle.vertices.map(vertex => ({x:vertex.x+x,y:vertex.y+y,z:vertex.z+z})) as PaperTriangle['vertices'],
-    })),
-  }))
+function citySurfaces(id: string, x: number, z: number, y = 0, rotation = 0, assembled = false): PaperSurface[] {
+  const consist = CONSIST_REGISTRY.find(model => model.id === `${id}-consist`)!
+  const cos = Math.cos(rotation), sin = Math.sin(rotation)
+  return buildTrainConsistCars(consist, 0)[0].modelData.paperModel!.surfaces
+    .filter(surface => !assembled || cityPartInPlace(surface.id, consist.id))
+    .map(surface => ({
+      ...surface,
+      triangles: surface.triangles.map(triangle => {
+        const { x: nx, y: ny, z: nz } = triangle.normal
+        return {
+          ...triangle,
+          normal: { x: nx * cos + nz * sin, y: ny, z: nz * cos - nx * sin },
+          vertices: triangle.vertices.map(vertex => ({
+            x: x + vertex.x * cos + vertex.z * sin, y: vertex.y + y, z: z + vertex.z * cos - vertex.x * sin,
+          })) as PaperTriangle['vertices'],
+        }
+      }),
+    }))
 }
 
 const stationDeck = cityElevatedStation.parts[0].faces.find(face => face.id === 'top')!
@@ -135,6 +192,281 @@ checkAssemblyClearance([
   ...citySurfaces('district-corner-bookshop',183,-31),
   ...citySurfaces('district-pocket-park',177,98),
 ])
+
+const cityScale = CITY_SCALE_FACTOR
+const streetX=108*cityScale
+const insetZ=(DISTRICT_DECK.length+DISTRICT_STREET.length)/2
+checkAssemblyClearance([
+  ...citySurfaces('city-elevated-station-district',0,0),
+  ...citySurfaces('city-rail-viaduct-district',0,-DISTRICT_DECK.length),
+  ...citySurfaces('city-bus-stop-district',108*cityScale,0),
+  ...citySurfaces('city-footbridge-district',108*cityScale,44*cityScale),
+  ...citySurfaces('district-shuttle-minibus-district',streetX+15.2,-9*cityScale,DISTRICT_STREET.asphalt),
+  ...citySurfaces(DISTRICT_STREET.id,streetX,insetZ),
+  ...citySurfaces('district-shuttle-minibus-district',streetX+15.2,insetZ-10,DISTRICT_STREET.asphalt),
+  ...citySurfaces('hk-tram',streetX+DISTRICT_STREET.tramX,insetZ+10,DISTRICT_STREET.asphalt+HK_TRAM_AXLES.drop),
+  ...citySurfaces('district-corner-bookshop-district',176*cityScale,-31*cityScale),
+  ...citySurfaces('district-pocket-park-district',176*cityScale,93*cityScale),
+])
+
+type PlanPoint = [number, number]
+function streetPoint(placement: CityPlacement, [x, z]: PlanPoint): PlanPoint {
+  const cos = Math.cos(placement.rotation), sin = Math.sin(placement.rotation)
+  return [placement.x + x * cos + z * sin, placement.z + z * cos - x * sin]
+}
+
+function roadPorts(placement: CityPlacement): PlanPoint[][] {
+  const { streetHalfWidth: w, roadLeft: l, roadRight: r } = HARBOR_TILE
+  if (placement.modelId === `${HARBOR_ROAD_TURN.id}-consist`) {
+    return [0,HARBOR_ROAD_TURN.angle].map(angle=>[l,r].map(offset=>streetPoint(placement,roadTurnPoint(angle,offset))))
+  }
+  if (placement.modelId === 'city-harbor-junction-consist' || placement.modelId === `${METRO_TRAM.junction}-consist`) {
+    const ports: PlanPoint[][] = [[[l,-w],[r,-w]], [[l,w],[r,w]], [[-w,-r],[-w,-l]], [[w,-r],[w,-l]]]
+    return ports.map(port => port.map(point => streetPoint(placement, point)))
+  }
+  const model = CONSIST_REGISTRY.find(model => model.id === placement.modelId)!
+  const streetZ = model.carDefinitions.head.schema.parts.filter(part => cityPartInPlace(part.id, model.id))
+    .flatMap(part => part.faces.flatMap(face => face.vertices3D.map(([, , z]) => z)))
+  const near = Math.min(...streetZ), far = Math.max(...streetZ)
+  const ports: PlanPoint[][] = [[[l,near],[r,near]], [[l,far],[r,far]]]
+  return ports.map(port => port.map(point => streetPoint(placement, point)))
+}
+
+function checkRoadNetwork(placements: readonly CityPlacement[], loops: number) {
+  const roads = placements.filter(({ layer }) => layer === 'road')
+  const covers = placements.filter(({ layer }) => layer === 'curb')
+  const ports = new Map<string, { road: CityPlacement; edge: PlanPoint[] }[]>()
+  for (const road of roads) {
+    for (const edge of roadPorts(road)) {
+      const key = edge.map(point => point.map(mm => String(Math.round(mm * 1000))).join(',')).sort().join('/')
+      const peers = ports.get(key) ?? []
+      peers.push({ road, edge })
+      ports.set(key, peers)
+    }
+  }
+  const connections = new Map(roads.map(road => [road, new Set<CityPlacement>()]))
+  const matchedCovers = new Set<CityPlacement>()
+  let joins = 0
+  for (const neighbors of ports.values()) {
+    assert.ok(neighbors.length === 1 || neighbors.length === 2, 'street port has too many neighbors')
+    const [{ road, edge: [[x0, z0], [x1, z1]] }, next] = neighbors
+    if (next) {
+      connections.get(road)!.add(next.road)
+      connections.get(next.road)!.add(road)
+      joins++
+      continue
+    }
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2
+    const depth = HARBOR_TILE.closureDepth
+    const corners: PlanPoint[] = [[-depth/2, -(HARBOR_TILE.roadRight-HARBOR_TILE.roadLeft)/2],
+      [depth/2, (HARBOR_TILE.roadRight-HARBOR_TILE.roadLeft)/2]]
+    const cover = covers.find(placement => {
+      const ends = corners.flatMap(([u, v]) => [streetPoint(placement, [u, v]), streetPoint(placement, [u, -v])])
+      return [[x0, z0], [x1, z1]].every(([x, z]) => ends.some(([a, b]) => Math.hypot(x - a, z - b) < 1e-5))
+    })
+    assert.ok(cover, `Open road at (${x}, ${z})`)
+    assert.ok(!matchedCovers.has(cover), 'Curb covers only one arm')
+    matchedCovers.add(cover)
+  }
+  const reached = new Set([roads[0]])
+  for (const road of reached) connections.get(road)!.forEach(next => reached.add(next))
+  assert.equal(reached.size, roads.length, 'All road sections form one connected network')
+  assert.equal(matchedCovers.size, covers.length)
+  assert.equal(joins - roads.length + 1, loops, 'Complete road loops')
+}
+
+const fullCity = CITY_KITS[0].placements
+checkRoadNetwork(fullCity,7)
+checkRoadNetwork(CITY_KITS.find(kit=>kit.id==='haijiao-fair-town')!.placements,1)
+checkRoadNetwork(CITY_KITS.find(kit=>kit.id==='rivet-bay-works')!.placements,2)
+const metropolis = CITY_KITS.find(kit=>kit.id==='jihai-metropolis')!
+checkRoadNetwork(metropolis.placements,19)
+const metropolitanSites=cityPlanSites(metropolis,cityPrintModels(metropolis))
+const residentialSites=[JIHAI_NEIGHBORHOODS.linden,JIHAI_NEIGHBORHOODS.terraces].map(id=>
+  metropolitanSites.find(site=>site.position.modelId===`${id}-consist`)!)
+const areaOf = (points: [number,number][]) => Math.abs(points.reduce((sum,[x,z],index)=>{
+  const [nextX,nextZ]=points[(index+1)%points.length]
+  return sum+x*nextZ-z*nextX
+},0))/2
+const [courtCoverage,terraceCoverage]=residentialSites.map(({outline,buildings})=>
+  buildings!.reduce((area,footprint)=>area+areaOf(footprint),0)/areaOf(outline))
+assert.ok(courtCoverage-terraceCoverage>.10 && terraceCoverage>.20, 'Westside blocks keep different site coverages')
+checkAssemblyClearance(metropolis.placements
+  .filter(({modelId})=>modelId==='city-jihai-gantry-yard-consist' || modelId==='feeder-container-ship-consist')
+  .flatMap(({modelId,x,y,z,rotation})=>citySurfaces(modelId.slice(0,-8),x,z,y,rotation,true)))
+
+function checkRailEnds(kit: CityKit) {
+  const bounds = cityPlanBounds(cityPlanSites(kit,cityPrintModels(kit)))
+  const ports = new Map<string, { termination: boolean; model: string; z: number }[]>()
+  for (const placement of kit.placements.filter(site=>site.layer==='rail' || site.layer==='road')) {
+    const schema=CONSIST_REGISTRY.find(item=>item.id===placement.modelId)!.carDefinitions.head.schema
+    for (const rail of schema.parts.flatMap(part=>part.faces).filter(face=>face.slotName==='district-rail-head')) {
+      for (const [a,b] of [[0,3],[1,2]]) {
+        const [x0,y0,z0]=rail.vertices3D[a], [x1,,z1]=rail.vertices3D[b]
+        const localZ=(z0+z1)/2
+        const [x,z]=streetPoint(placement,[(x0+x1)/2,localZ])
+        const key=[x,y0+placement.y,z].map(n=>Math.round(n*1000)).join(',')
+        const cutoff=schema.id===CITY_RAIL_TERMINAL.id ? CITY_RAIL_TERMINAL.stopZ
+          : schema.id===TRAM_TERMINALS.north ? TRAM_TERMINALS.apron-DISTRICT_STREET.length/2
+          : schema.id===TRAM_TERMINALS.south ? DISTRICT_STREET.length/2-TRAM_TERMINALS.apron
+          : schema.id===METRO_TRAM.north ? TRAM_TERMINALS.apron-METRO_TRAM.length/2
+          : schema.id===METRO_TRAM.south ? METRO_TRAM.length/2-TRAM_TERMINALS.apron : Infinity
+        const ends=ports.get(key)??[]
+        ends.push({termination:Math.abs(localZ-cutoff)<1e-5,model:schema.id,z})
+        ports.set(key,ends)
+      }
+    }
+  }
+  assert.ok(ports.size>0, kit.id)
+  for (const ends of ports.values()) {
+    if (ends.length===2) {
+      assert.ok(ends.every(end=>!end.termination), `${kit.id}: a joined rail cannot have a buffer`)
+    } else {
+      const [end]=ends
+      assert.equal(ends.length,1, `${kit.id}: multiple rail heads meet at one port`)
+      assert.ok(end.termination || Math.min(Math.abs(end.z-bounds.rear),Math.abs(end.z-bounds.front))<.05,
+        `${kit.id}: bare rail end on ${end.model} at ${end.z}`)
+    }
+  }
+}
+for (const kit of CITY_KITS.filter(item=>item.placements.some(site=>site.layer==='rail'))) checkRailEnds(kit)
+
+const [airfield,railInterchange,,schoolCampus]=DESTINATION_KITS
+const airfieldSites=cityPlanSites(airfield,cityPrintModels(airfield))
+const runwayBays=airfieldSites.filter(site=>site.position.zone==='runway').sort((a,b)=>a.position.z-b.position.z)
+assert.equal(runwayBays.length,5)
+for (const [index,site] of runwayBays.entries()) {
+  const bay=cityPlanBounds([site])
+  assert.ok(Math.abs(bay.width-AIRFIELD.width)<LENGTH_EPS && Math.abs(bay.depth-AIRFIELD.bay)<LENGTH_EPS)
+  if (index>0) {
+    const previous=cityPlanBounds([runwayBays[index-1]])
+    assert.ok(Math.abs(previous.front-bay.rear)<LENGTH_EPS, 'Runway bays must butt end to end')
+    assert.ok(Math.abs(previous.left-bay.left)<LENGTH_EPS, 'Runway bays must share a centerline')
+  }
+}
+const turnoff=airfieldSites.find(({position})=>position.modelId===`${DESTINATION_PIECES.turnoff}-consist`)!
+const apron=airfieldSites.find(({position})=>position.modelId===`${DESTINATION_PIECES.airport}-consist`)!
+assert.ok(Math.abs(cityPlanBounds([turnoff]).right-cityPlanBounds([apron]).left)<LENGTH_EPS, 'Taxiway meets apron')
+const railSites=cityPlanSites(railInterchange,cityPrintModels(railInterchange))
+const forecourt=railSites.find(({position})=>position.modelId==='city-harbor-station-plaza-consist')!
+const transferBus=railSites.find(({position})=>position.modelId===`${DESTINATION_PIECES.bus}-consist`)!
+const ramp=CONSIST_REGISTRY.find(model=>model.id===transferBus.position.modelId)!.carDefinitions.head.schema.parts
+  .find(part=>part.id==='bus-forecourt-ramp')!
+const rampHighEdge=ramp.faces.flatMap(face=>face.vertices3D).filter(([,y])=>y===HARBOR_TILE.curbHeight)
+const plazaBounds=cityPlanBounds([forecourt])
+assert.ok(rampHighEdge.length>0 && rampHighEdge.every(([x,,z])=>{
+  const [worldX,worldZ]=streetPoint(transferBus.position,[x,z])
+  return Math.abs(worldX-plazaBounds.right)<LENGTH_EPS && worldZ>=plazaBounds.rear && worldZ<=plazaBounds.front
+}), 'The high edge of the pedestrian ramp meets the paved forecourt')
+
+const campusSites=cityPlanSites(schoolCampus,cityPrintModels(schoolCampus))
+const schoolField=campusSites.find(({position})=>position.modelId==='city-harbor-school-grounds-consist')!
+const schoolCrossing=campusSites.find(({position})=>position.modelId==='city-harbor-road-link-consist')!
+assert.equal(schoolField.position.x,schoolCrossing.position.x,'Crossing centers on the school gate')
+assert.ok(Math.abs(cityPlanBounds([schoolField]).front-cityPlanBounds([schoolCrossing]).rear)<LENGTH_EPS, 'School gate meets the crossing sidewalk')
+
+const [,,internationalAirport,suspendedCity,constructionQuarter]=LANDMARK_KITS
+const taxiSites=cityPlanSites(internationalAirport,cityPrintModels(internationalAirport)).filter(site=>site.position.zone==='taxiway')
+assert.equal(taxiSites.length,7)
+for (const [index,site] of taxiSites.entries()) {
+  assert.equal(site.position.x,TINGWAN.span,'Taxiway connects to the runway edge')
+  if (index>0) assert.equal(site.position.z-taxiSites[index-1].position.z,TINGWAN.span,'Parallel taxiway has no gaps')
+}
+assert.ok(!cityPartInPlace('jet-stand-base',TINGWAN.jetId) && cityPartInPlace('jet-fuselage',TINGWAN.jetId))
+const suspendedSegments=suspendedCity.placements
+  .filter(({modelId})=>[STRINGBAY.track,STRINGBAY.station,SUSPENDED_MONORAIL.id].some(id=>modelId===`${id}-consist`))
+  .sort((a,b)=>a.z-b.z)
+assert.equal(suspendedSegments.length,5)
+const slotProfile=(position:CityPlacement)=>{
+  const beam=CONSIST_REGISTRY.find(model=>model.id===position.modelId)!.carDefinitions.head.schema.parts.find(part=>part.id.endsWith('-beam'))!
+  return beam.faces.flatMap(face=>face.vertices3D).filter(([, ,z])=>z===STRINGBAY.span/2)
+    .map(([x,y])=>[x+position.x,y+position.y].join(',')).sort()
+}
+const referenceProfile=slotProfile(suspendedSegments[0])
+assert.ok(referenceProfile.includes(`${SUSPENDED_MONORAIL.slotHalfWidth},${SUSPENDED_MONORAIL.beamBottom}`))
+for (const [index,segment] of suspendedSegments.entries()) {
+  assert.deepEqual(slotProfile(segment),referenceProfile,'All guideways share the hanging-car slot')
+  if (index>0) assert.equal(segment.z-suspendedSegments[index-1].z,STRINGBAY.span,'Overhead beams butt end to end')
+}
+const constructionStocks=cityPrintModels(constructionQuarter)
+const sitePlans=cityPlanSites(constructionQuarter,constructionStocks)
+const sitePad=cityPlanBounds(sitePlans.filter(site=>site.position.modelId===`${QUAY_WORKS.site}-consist`))
+const streetPad=cityPlanBounds(sitePlans.filter(site=>site.position.modelId===`${QUAY_WORKS.approach}-consist`))
+assert.ok(Math.abs(sitePad.front-streetPad.rear)<LENGTH_EPS,'Site ramp meets the lowered curb')
+assert.equal(sitePad.left,-QUAY_WORKS.width/2-QUAY_WORKS.yardWidth,'The plan includes the west ground tiles')
+const frontage=sitePlans.filter(site=>site.position.layer==='road')
+  .map(site=>cityPlanBounds([site])).sort((a,b)=>a.left-b.left)
+for (let index=1;index<frontage.length;index++) {
+  assert.ok(Math.abs(frontage[index-1].right-frontage[index].left)<LENGTH_EPS,'Site street sections butt end to end')
+  assert.ok(Math.abs(frontage[index-1].rear-frontage[index].rear)<LENGTH_EPS,'Site street sections share a curb line')
+}
+const siteVehicles=[...Object.values(CONSTRUCTION_VEHICLES),...Object.values(WORKSHOP_VEHICLES)]
+const laneWidth=Math.min(-HARBOR_TILE.roadLeft,HARBOR_TILE.roadRight)
+const vehicleWidth=(id:string)=>constructionStocks.find(({model})=>model.id===`${id}-consist`)!.model.carDefinitions.head.schema.dimensions.width
+assert.ok(vehicleWidth(WORKSHOP_VEHICLES.mixer)<laneWidth,'The mixer fits in one street lane')
+assert.ok(vehicleWidth(WORKSHOP_VEHICLES.forklift)<vehicleWidth(WORKSHOP_VEHICLES.mixer),'The yard forklift is narrower than the truck')
+assert.ok(vehicleWidth(WORKSHOP_VEHICLES.haul)>HARBOR_TILE.roadRight-HARBOR_TILE.roadLeft,'The hauler needs its dedicated entrance')
+for (const id of siteVehicles) {
+  const vehicles=sitePlans.filter(site=>site.position.modelId===`${id}-consist`)
+  assert.equal(vehicles.length,1,`${id} appears in the worksite and its print list`)
+  const {left,right,rear,front}=cityPlanBounds(vehicles)
+  assert.ok(left>=sitePad.left && right<=sitePad.right && rear>=sitePad.rear && front<=sitePad.front,`${id} fits on the site tiles`)
+  if (id===WORKSHOP_VEHICLES.haul || id===WORKSHOP_VEHICLES.tow) {
+    assert.ok(right<=sitePad.left+QUAY_WORKS.yardWidth,`${id} fits entirely on the equipment yard tiles`)
+  }
+}
+for (const entry of constructionStocks.filter(stock=>stock.liveryId)) {
+  assert.ok(COLLECTION_THEMES.some(theme=>theme.id===entry.liveryId && theme.targetConsistIds?.includes(entry.model.id)),
+    `${entry.model.id} has a printable construction livery`)
+}
+const assembledWorksite=constructionQuarter.placements
+  .flatMap(({modelId,x,y,z,rotation})=>citySurfaces(modelId.slice(0,-8),x,z,y,rotation,true))
+checkAssemblyClearance(assembledWorksite)
+for (const [side,sign] of [[0,-1],[1,1]] as const) {
+  const web=assembledWorksite.find(({id})=>id===`chuanlu-crane-jib-${side}`)!.triangles.filter(triangle=>triangle.sourceFaceId==='web')
+  assert.ok(web.length && web.every(triangle=>triangle.normal.z*sign>.99),'The jib artwork faces outward')
+}
+const loadingRamp=assembledWorksite.find(({id})=>id==='tow-loading-ramp')!.triangles.filter(triangle=>triangle.sourceFaceId==='ramp')
+assert.ok(loadingRamp.length && loadingRamp.every(triangle=>triangle.normal.y>0),'The ramp tread faces upward')
+
+for (const kit of CITY_KITS.filter(item=>['haijiao-fair-town','rivet-bay-works'].includes(item.id))) {
+  checkAssemblyClearance(kit.placements
+    .filter(placement=>placement.layer !== 'vehicle' &&
+      (placement.layer !== 'rail' || placement.modelId==='city-elevated-station-district-consist'))
+    .flatMap(({modelId,x,y,z,rotation})=>citySurfaces(modelId.slice(0,-8),x,z,y,rotation,true)))
+}
+const bend = fullCity.find(placement => placement.modelId === `${HARBOR_CURVE_ROAD.id}-consist`)!
+const { roadLeft, roadRight, streetHalfWidth } = HARBOR_TILE
+for (const [prefix, z0, z1] of [['N', -HARBOR_CURVE_ROAD.halfLength, 0], ['S', HARBOR_CURVE_ROAD.halfLength, 0]] as const) {
+  const deck = harborCurveRoad.parts.find(({ id }) => id === `bend-${prefix}-lanes`)!
+  const top = deck.faces.find(({ id }) => id === 'top')!
+  for (const x of [-streetHalfWidth, streetHalfWidth]) {
+    assert.ok(top.vertices3D.some(([px, y, z]) => px === x && y === HARBOR_TILE.asphalt && z === z0),
+      'The end of the curved deck uses the same curb-to-curb cross-section as the straight tile')
+  }
+  assert.ok(top.vertices3D.some(([x, , z]) => x === -streetHalfWidth - HARBOR_CURVE_ROAD.shift && z === z1),
+    'Both halves meet at the offset end of the bend')
+}
+const bendLeft = harborBendEdge(roadLeft)
+const bendRight = harborBendEdge(roadRight)
+for (const [[x0, z0], [x1, z1]] of bendLeft.map((point, index) => [point, bendRight[index]])) {
+  assert.ok(Math.abs(Math.hypot(x1 - x0, z1 - z0) - (roadRight - roadLeft)) < 1e-7, 'The curved lanes keep the standard width')
+}
+const sportsHall = fullCity.find(placement => placement.modelId === 'city-harbor-sports-hall-consist')!
+assert.ok(Math.abs(sportsHall.x - streetHalfWidth - (bend.x + streetHalfWidth)) < 1e-6, 'The wide sidewalk reaches the sports hall entrance')
+const overpass = fullCity.find(placement => placement.modelId === 'city-harbor-rail-overpass-consist')!
+const { roadOffset, supportHalfDepth, supports } = HARBOR_RAIL_CROSSING
+assert.ok(supports[1] - supportHalfDepth > roadOffset + HARBOR_TILE.streetHalfWidth)
+assert.ok(supports[0] + supportHalfDepth < roadOffset - HARBOR_TILE.streetHalfWidth)
+const overpassDeck = harborRailOverpass.parts[0].faces.find(face => face.id === 'top')!
+assert.equal(Math.max(...overpassDeck.vertices3D.map(([, , z]) => z)) - Math.min(...overpassDeck.vertices3D.map(([, , z]) => z)), DISTRICT_DECK.length)
+assert.equal(overpass.z + DISTRICT_DECK.length / 2, -1.5 * DISTRICT_DECK.length)
+checkAssemblyClearance(fullCity
+  // Flangeways and wheels are covered by the physical transport tests.
+  .filter(({ layer, modelId }) => (layer !== 'rail' && layer !== 'vehicle') || modelId === overpass.modelId ||
+    (layer === 'vehicle' && modelId.startsWith('harbor-city-')))
+  .flatMap(({ modelId, x, y, z, rotation }) => citySurfaces(modelId.slice(0, -8), x, z, y, rotation, true))
+)
 
 function checkCanopyMounts(surfaces: PaperSurface[]) {
   for (let number=1;number<=2;number++) {
@@ -292,12 +624,12 @@ function checkCutOutline(part: UnfoldedPart, modelId: string, expectedLoops?: nu
 
 // Exercise every authored canvas slot through the same bake entry point as preview and PDF.
 const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
-const paintCounts = new WeakMap<HTMLCanvasElement, { fills: number; base: string }>()
+const paintCounts = new WeakMap<HTMLCanvasElement, { fills: number; base: string; labels: string[] }>()
 Object.defineProperty(globalThis, 'document', {
   configurable: true,
   value: {
     createElement: () => {
-      const stats = { fills: 0, base: '' }
+      const stats = { fills: 0, base: '', labels: [] as string[] }
       const context = {
         fillStyle: '',
         fillRect() {
@@ -305,7 +637,9 @@ Object.defineProperty(globalThis, 'document', {
         },
         fill: () => { stats.fills++ },
         stroke: () => { stats.fills++ },
+        fillText: (text:string) => { stats.labels.push(text) },
         createLinearGradient: () => ({ addColorStop() {} }),
+        measureText: (value: string) => ({ width: value.length }),
       }
       const target = new Proxy(context, { get: (object, key) => Reflect.get(object, key) ?? (() => {}) })
       const canvas = { getContext: () => target } as HTMLCanvasElement
@@ -322,20 +656,72 @@ try {
     assert.equal(cars.length, 1, consist.id)
     const { modelData, schema } = cars[0]
     const paper = modelData.paperModel!
+    const targetWildlifeSheets=wildlifeSheets.get(schema.id)
     const theme = COLLECTION_THEMES.find(item => item.targetConsistIds?.includes(consist.id))!
     assert.equal(theme.id, consist.defaultThemeId)
     assert.ok(schema.assemblySteps?.length && schema.assemblySteps.every(step => step.text && step.textEn), consist.id)
     assert.ok(paper.diagnostics.every(item => item.severity === 'info'), `${consist.id}: unexpected geometry diagnostics`)
+    if(schema.id==='chuanlu-crawler-excavator'||WORKSHOP_VEHICLE_SCHEMAS.some(item=>item.id===schema.id)) {
+      assert.ok(paper.parts.every(part=>part.kind==='surface'),`${schema.id}: no loose seam strips`)
+    }
+    if(targetWildlifeSheets) {
+      assert.equal(consist.category,'animal')
+      assert.equal(COLLECTION_THEMES.filter(item=>item.targetConsistIds?.includes(consist.id)).length,2)
+      assert.ok(paper.parts.every(part=>part.kind==='surface'),`${schema.id}: mounting flaps stay attached`)
+    }
+    if(schema.id==='chuanlu-crawler-excavator') {
+      const cylinder=paper.surfaces.find(surface=>surface.id==='chuanlu-boom-cylinder')!
+      const outward=cylinder.triangles.filter(triangle=>triangle.sourceFaceId==='fold-2')
+      assert.ok(outward.length>0&&outward.every(triangle=>triangle.normal.x>.9&&triangle.vertices.every(v=>v.x>8)),
+        'The painted cylinder cap faces away from the boom, clear of the glued foot')
+    }
+    for(const surface of paper.surfaces.filter(surface=>/-wheel-|^haul-tyre-|^tow-[lr]\d|^mixer-[lr]\d|^forklift-[lr]\d|^chuanlu-tipper-[lr]/.test(surface.id))) {
+      const disc=surface.triangles.filter(triangle=>triangle.sourceFaceId==='disc')
+      if(!disc.length)continue
+      const sign=surface.id.endsWith('-inner')?-1:1
+      const axis=schema.id==='tingwan-contact-pier'?'z':'x'
+      assert.ok(disc.every(triangle=>triangle.normal[axis]*sign*(axis==='z'?-1:1)>.9),`${surface.id}: tyre face prints outside`)
+    }
     for (const surface of paper.surfaces.filter(surface => !surface.isAccessory)) {
+      if (openPaperShells.has(surface.id)) continue
       assert.ok(surface.edges.every(edge => edge.faces.length === 2), `${consist.id}/${surface.id}: open shell`)
     }
+    if (schema.id.startsWith('harbor-city-')) {
+      assert.equal(paper.surfaces.filter(surface => surface.id.startsWith('harbor-car-axle-')).length, 2)
+      const wheels = schema.parts.filter(part => part.id.startsWith('harbor-car-axle-'))
+      for (const axle of wheels) {
+        const treads = axle.faces.filter(face => face.id.endsWith('-tread'))
+        assert.equal(treads.length, 2)
+        assert.ok(treads.every(face => face.vertices3D.every(([, y]) => y === 0)), `${schema.id}: all four treads sit flat`)
+      }
+      assert.ok(schema.dimensions.width < 20 && schema.dimensions.length < 50, `${schema.id}: fits the city lanes and parking bays`)
+      checkAssemblyClearance(paper.surfaces)
+    }
+    const displayStand = paper.surfaces.filter(surface=>surface.id===DISTRICT_RAIL_DISPLAY.trackId || surface.id.startsWith('district-display-rail-'))
+    const suspended = schema.id === SUSPENDED_MONORAIL.id
     if (schema.id === CRANK_WHALE_ID) checkCrankWhale(schema, paper.surfaces)
-    else checkAttachmentGraph(paper.surfaces, consist.id)
+    else if (displayStand.length) {
+      checkAttachmentGraph(paper.surfaces.filter(surface=>!displayStand.includes(surface)), consist.id)
+      checkAttachmentGraph(displayStand, 'Folded rail and sleeper bed')
+    } else if (suspended) {
+      const cabin = paper.surfaces.filter(surface=>surface.id==='lanwan-cabin' || surface.id.startsWith('lanwan-hanger-'))
+      const trestle = paper.surfaces.filter(surface=>!cabin.includes(surface))
+      checkAttachmentGraph(cabin,'Suspended car and hangers')
+      checkAttachmentGraph(trestle,'Overhead beam and pylons')
+      // Check withdrawal and insertion along the open beam in both directions.
+      for (const offset of [-164,-109,-51,51,109,164]) {
+        const moving = cabin.map(surface=>({...surface,triangles:surface.triangles.map(triangle=>({
+          ...triangle,vertices:triangle.vertices.map(({x,y,z})=>({x,y,z:z+offset})) as PaperTriangle['vertices'],
+        }))}))
+        checkAssemblyClearance([...trestle,...moving])
+      }
+    } else checkAttachmentGraph(paper.surfaces, consist.id)
     const joints = structureJoints[schema.id]
     const ship = extendedWatercraft[schema.id]
     if (ship) checkExtendedWatercraft(schema, ship)
-    if (joints || ship || [LILY_OF_THE_VALLEY_ID,AIRPORT_TOWER_ID,TWIN_CANOPY_ARENA_ID,DETAILED_RESCUE_LAUNCH_ID,
-      'cutwork-paper-swallow','eight-panel-paper-parasol'].includes(schema.id)) {
+    if (displayStand.length || suspended || joints || ship || targetWildlifeSheets || landmarkSchemaIds.has(schema.id) || [LILY_OF_THE_VALLEY_ID,AIRPORT_TOWER_ID,TWIN_CANOPY_ARENA_ID,DETAILED_RESCUE_LAUNCH_ID,
+      'cutwork-paper-swallow','eight-panel-paper-parasol',...Object.values(JIHAI_LANDMARKS),...Object.values(JIHAI_NEIGHBORHOODS),
+      ...Object.values(DESTINATION_PIECES)].includes(schema.id)) {
       checkAssemblyClearance(paper.surfaces)
     }
     if (joints) for (const [attached,support] of joints) {
@@ -355,11 +741,16 @@ try {
       assert.ok(Math.abs(extent - schema.dimensions[dimension]) < .15, `${consist.id}: ${dimension} is ${extent} mm`)
     }
     const pages = packConsistToA4Pages(cars)
+    if(targetWildlifeSheets) assert.equal(pages.length,targetWildlifeSheets,`${schema.id}: A4 cutting sheets`)
+    if (schema.id === HARBOR_CURVE_ROAD.id) {
+      assert.equal(pages.length, 3, 'Both halves and their raised sidewalks fit on three A4 cutting sheets')
+      assert.equal(paper.parts.length, 6, 'The bend unfolds into six connected pieces')
+    }
     if (schema.id === 'coast-rescue-launch') {
       assert.equal(schema.parts.length,3,'The beginner launch should keep its three assemblies')
       assert.equal(pages.length,2,'The beginner launch should still use two cut sheets')
     }
-    if (schema.id === LILY_OF_THE_VALLEY_ID) assert.equal(pages.length, 1, 'Lily must fit one A4 cut sheet')
+    if (schema.id === LILY_OF_THE_VALLEY_ID || schema.id.startsWith('harbor-city-')) assert.equal(pages.length, 1, `${schema.id}: one A4 cut sheet`)
     if (joints) assert.equal(pages.length,2,consist.id + ': two A4 cutting sheets')
     if (schema.id === FOLDWING_BUTTERFLY_ID || schema.id === SPIRAL_NAUTILUS_ID) {
       assert.equal(pages.length,2,consist.id + ': two A4 cutting sheets')
@@ -396,8 +787,20 @@ try {
     for (const slot of surfaceSlots) {
       const canvas = baker.getSurfaceCanvas(slot, 'head', 0)
       assert.ok(canvas, `${consist.id}: missing texture ${slot}`)
+      if (slot==='district-train-side' || slot.startsWith('district-shuttle-side-')) {
+        const vertices = paper.surfaces.flatMap(surface=>surface.triangles
+          .filter(triangle=>triangle.textureSlot===slot).flatMap(triangle=>triangle.vertices))
+        const span = (axis: 'y' | 'z') => {
+          const values = vertices.map(vertex=>vertex[axis])
+          return Math.max(...values)-Math.min(...values)
+        }
+        const along=canvas.width/span('z'), up=canvas.height/span('y')
+        assert.ok(along>=16 && Math.abs(along-up)<.1, `${consist.id}: vehicle side samples equally in both directions`)
+      }
       const stats = paintCounts.get(canvas)!
       assert.equal(stats.base, customColors.primary, `${consist.id}: palette did not reach ${slot}`)
+      if (slot.startsWith('city-jihai-') && /-tile-\d+-\d+$/.test(slot)) assert.deepEqual(stats.labels, [], `${slot}: paving uses graphics`)
+      if (slot==='moonlake-entrance-sign') assert.ok(stats.labels.includes('月门湖'))
       if (stats.fills > 1) detailedSlots++
     }
     assert.ok(detailedSlots > 0, `${consist.id}: no model artwork was painted`)

@@ -59,12 +59,9 @@ function paintUpperHull(ctx: CanvasRenderingContext2D, c: Colors, labelled: bool
 function paintCabinWindows(ctx: CanvasRenderingContext2D, c: Colors, panes: number) {
   rect(ctx, c.secondary)
   rect(ctx, c.frame, .028, .125, .944, .645)
-  const glass = ctx.createLinearGradient(0, .1, .4, .8)
-  glass.addColorStop(0, '#8ca9c5')
-  glass.addColorStop(.29, c.window)
-  glass.addColorStop(1, c.frame)
-  ctx.fillStyle = glass
-  ctx.fillRect(.054, .185, .892, .513)
+  rect(ctx, c.window, .054, .185, .892, .513)
+  rect(ctx, c.frame, .054, .57, .892, .128)
+  rect(ctx, '#8ca9bd', .054, .235, .892, .022)
   for (let index = 1; index < panes; index++) {
     rect(ctx, c.secondary, .054 + index * .892 / panes - .013, .13, .026, .636)
   }

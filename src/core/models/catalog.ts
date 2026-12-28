@@ -1,4 +1,5 @@
 const labels: ReadonlyMap<string, [string, string]> = new Map([
+  ['city-kit', ['组合场景', 'City kits']],
   ['commuter', ['通勤、货运与电车', 'Commuter, freight & trams']],
   ['shinkansen', ['高速与特急列车', 'High-speed & express']],
   ['steam', ['蒸汽机车', 'Steam locomotives']],
@@ -18,7 +19,7 @@ const labels: ReadonlyMap<string, [string, string]> = new Map([
   ['custom', ['其他模型', 'Other models']]
 ])
 
-export const modelGroups = ['rail', 'road', 'aircraft', 'watercraft', 'spacecraft', 'building', 'object', 'animal', 'custom'] as const
+export const modelGroups = ['city-kit', 'rail', 'road', 'aircraft', 'watercraft', 'spacecraft', 'building', 'object', 'animal', 'custom'] as const
 export type ModelGroup = typeof modelGroups[number]
 
 /** Browsing groups leave saved model and livery category IDs intact. */

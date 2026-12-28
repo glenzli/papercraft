@@ -6,10 +6,18 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { ConsistCarItem } from '../../core/models/consistManager'
 import { modelCategoryGroup } from '../../core/models/catalog'
 import type { PaperTriangle } from '../../core/paper/types'
+import { GLIDING_MANTA_ID } from '../../core/schema/models/animals/glidingManta'
+import { PLEATED_PEACOCK_ID } from '../../core/schema/models/animals/pleatedPeacock'
+import { MOONBRANCH_STAG_ID } from '../../core/schema/models/animals/moonbranchStag'
+import { STARLIGHT_DRIFTER_ID } from '../../core/schema/models/animals/starlightDrifter'
 import { CRANK_WHALE_ID } from '../../core/schema/models/objects/crankWhale'
 import { FOLDWING_BUTTERFLY_ID } from '../../core/schema/models/objects/foldwingButterfly'
 import { SPIRAL_NAUTILUS_ID } from '../../core/schema/models/objects/spiralNautilus'
 import { TRAIN_BOGIE_STYLES, trainBogieSlots } from '../../core/schema/models/pro/detailedTrainBogies'
+import { DISTRICT_RAIL_DISPLAY } from '../../core/schema/models/transport/expanded/cityVehicles'
+import { HARBOR_CAR_INSIDE_ROOF_GLUE } from '../../core/schema/models/transport/expanded/harborCars'
+import { SUSPENDED_MONORAIL } from '../../core/schema/models/transport/expanded/suspendedMonorail'
+import { HK_TRAM_AXLES } from '../../core/schema/models/consistHKTram'
 import { TextureBaker } from '../../texture/textureBaker'
 import { RotateCw, Layers } from 'lucide-react'
 import { useI18n } from '../../i18n'
@@ -17,12 +25,16 @@ import { createPaperModelMotion, paperMotionControl, type PaperModelMotion } fro
 
 const defaultRailHalfGauge = 0.16
 const railHeight = 0.02
-const bogieFaceSlots = new Set(TRAIN_BOGIE_STYLES.map(style => trainBogieSlots(style).face))
+const bogieFaceSlots = new Set([...TRAIN_BOGIE_STYLES.map(style => trainBogieSlots(style).face), 'district-train-wheel-side', HK_TRAM_AXLES.wheelSlot])
 
 function viewDirection(modelId: string) {
   if (modelId === CRANK_WHALE_ID) return new THREE.Vector3(4,1.1,1.8)
   if (modelId === FOLDWING_BUTTERFLY_ID) return new THREE.Vector3(.8,3.9,4.5)
   if (modelId === SPIRAL_NAUTILUS_ID) return new THREE.Vector3(1.5,1.15,4.2)
+  if (modelId === GLIDING_MANTA_ID) return new THREE.Vector3(1.4,3.4,3.2)
+  if (modelId === PLEATED_PEACOCK_ID) return new THREE.Vector3(1.35,1.0,4.4)
+  if (modelId === MOONBRANCH_STAG_ID) return new THREE.Vector3(2.7,1.25,3.7)
+  if (modelId === STARLIGHT_DRIFTER_ID) return new THREE.Vector3(1.6,.35,4.0)
   return new THREE.Vector3(3,2,3)
 }
 
@@ -59,10 +71,68 @@ interface PaperMaterial {
   slot: string
 }
 
+export interface PaperPlacement {
+  x: number
+  y: number
+  z: number
+  rotation: number
+  baker: TextureBaker
+}
+
+function viewportColor(isLight: boolean, isCity: boolean) {
+  return isLight ? 0xf1f5f9 : isCity ? 0x18181b : 0x090d16
+}
+
+function placementCorners(root: THREE.Group, indices?: readonly number[]) {
+  const children = indices ? indices.map(index => root.children[index]) : root.children
+  return children.flatMap(child => {
+    const { min, max } = new THREE.Box3().setFromObject(child)
+    const corners: THREE.Vector3[] = []
+    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+      corners.push(new THREE.Vector3(x, y, z))
+    }
+    return corners
+  })
+}
+
+function cityFrame(corners: THREE.Vector3[], direction: THREE.Vector3, fov: number, aspect: number) {
+  const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize()
+  const up = direction.clone().cross(right)
+  const coordinates = corners.map(corner => new THREE.Vector3(corner.dot(right), corner.dot(up), corner.dot(direction)))
+  const center = new THREE.Box3().setFromPoints(coordinates).getCenter(new THREE.Vector3())
+  const slope = Math.tan(THREE.MathUtils.degToRad(fov / 2)) / 1.09
+  function fitDistanceToCenter() {
+    let distance = 1
+    for (const point of coordinates) {
+      const span = Math.max(Math.abs(point.y - center.y), Math.abs(point.x - center.x) / aspect)
+      distance = Math.max(distance, point.z - center.z + span / slope)
+    }
+    return distance
+  }
+  // Perspective enlarges the near edge. Center the projected silhouette on the tabletop.
+  for (let pass = 0; pass < 2; pass++) {
+    const distance = fitDistanceToCenter()
+    const projection = coordinates.map(point => {
+      const depth = distance + center.z - point.z
+      return new THREE.Vector3((point.x - center.x) / depth, (point.y - center.y) / depth, 0)
+    })
+    const offset = new THREE.Box3().setFromPoints(projection).getCenter(new THREE.Vector3())
+    center.x += offset.x * distance
+    center.y += offset.y * distance
+  }
+  const distance = fitDistanceToCenter()
+  return {
+    distance,
+    target: right.multiplyScalar(center.x).addScaledVector(up, center.y).addScaledVector(direction, center.z),
+  }
+}
+
 interface Scene3DProps {
   cars: ConsistCarItem[]
   focusedCarIndex: number
-  baker: TextureBaker
+  baker?: TextureBaker
+  placements?: readonly PaperPlacement[]
+  framePlacements?: readonly number[]
   bakeTick?: number
   artworkReady?: boolean
   themeMode?: 'light' | 'dark'
@@ -72,6 +142,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   cars,
   focusedCarIndex,
   baker,
+  placements,
+  framePlacements,
   bakeTick = 0,
   artworkReady = true,
   themeMode = 'dark'
@@ -85,7 +157,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   const trainRootGroupRef = useRef<THREE.Group | null>(null)
   const requestRenderRef = useRef<(() => void) | null>(null)
   const frameRadiusRef = useRef<number>()
-  const renderedModelRef = useRef<{ cars: ConsistCarItem[]; focusedCarIndex: number; artwork: PaperMaterial[] }>()
+  const frameCornersRef = useRef<THREE.Vector3[]>()
+  const renderedModelRef = useRef<{ cars: ConsistCarItem[]; focusedCarIndex: number; placements?: readonly PaperPlacement[]; artwork: PaperMaterial[] }>()
   const artworkTextures = useRef(new Map<HTMLCanvasElement, THREE.CanvasTexture>())
   const motionRef = useRef<PaperModelMotion>()
   const motionValues = useRef(new Map<string,number>())
@@ -99,6 +172,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   const [autoRotate, setAutoRotate] = useState(false)
 
   const isLight = themeMode === 'light'
+  const isCity = placements !== undefined
   const modelId = cars.length === 1 ? cars[0].schema.id : ''
   const motionControl = paperMotionControl(modelId)
 
@@ -110,9 +184,9 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     const height = container.clientHeight
 
     const scene = new THREE.Scene()
-    const bgColor = isLight ? 0xf1f5f9 : 0x090d16
+    const bgColor = viewportColor(isLight, isCity)
     scene.background = new THREE.Color(bgColor)
-    scene.fog = new THREE.FogExp2(bgColor, 0.06)
+    scene.fog = isCity ? null : new THREE.FogExp2(bgColor, 0.06)
     sceneRef.current = scene
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 60)
@@ -124,7 +198,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMapping = isCity ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = isLight ? 1.05 : 1.2
     rendererRef.current = renderer
 
@@ -154,7 +228,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     scene.add(mainLight)
     mainLightRef.current = mainLight
 
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.8)
+    if (isCity) {
+      scene.add(mainLight.target)
+      mainLight.shadow.mapSize.set(1536, 1536)
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: .20 }))
+      floor.rotation.x = -Math.PI / 2
+      floor.position.y = -.009
+      floor.receiveShadow = true
+      scene.add(floor)
+    }
+
+    const fillLight = new THREE.DirectionalLight(isCity ? 0xf8fdff : 0x93c5fd, isCity ? .50 : .8)
     fillLight.position.set(-6, 5, -6)
     scene.add(fillLight)
 
@@ -162,6 +246,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     const gridColor2 = isLight ? 0xe2e8f0 : 0x1e293b
     const grid = new THREE.GridHelper(24, 48, gridColor1, gridColor2)
     grid.position.y = -0.005
+    grid.visible = !isCity
     scene.add(grid)
     gridHelperRef.current = grid
 
@@ -207,8 +292,12 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       camera.aspect = w / h
       const radius = frameRadiusRef.current
       if (radius !== undefined && previousAspect !== camera.aspect) {
-        const previousFit = fitDistance(camera.fov, previousAspect, radius)
-        const distance = fitDistance(camera.fov, camera.aspect, radius)
+        const direction = camera.position.clone().sub(controls.target).normalize()
+        const fit = (aspect: number) => frameCornersRef.current
+          ? cityFrame(frameCornersRef.current, direction, camera.fov, aspect).distance
+          : fitDistance(camera.fov, aspect, radius)
+        const previousFit = fit(previousAspect)
+        const distance = fit(camera.aspect)
         // Retain the current orbit and user zoom relative to the fitted distance.
         camera.position.sub(controls.target).multiplyScalar(distance / previousFit).add(controls.target)
         setCameraRange(camera, controls, distance)
@@ -231,17 +320,18 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       artworkTextures.current.clear()
       renderedModelRef.current = undefined
       frameRadiusRef.current = undefined
+      frameCornersRef.current = undefined
       renderer.dispose()
       container.innerHTML = ''
     }
-  }, [])
+  }, [isCity])
 
   useEffect(() => {
     if (!sceneRef.current || !rendererRef.current) return
 
-    const bgColor = isLight ? 0xf1f5f9 : 0x090d16
+    const bgColor = viewportColor(isLight, isCity)
     sceneRef.current.background = new THREE.Color(bgColor)
-    sceneRef.current.fog = new THREE.FogExp2(bgColor, 0.06)
+    sceneRef.current.fog = isCity ? null : new THREE.FogExp2(bgColor, 0.06)
 
     rendererRef.current.toneMappingExposure = isLight ? 1.05 : 1.2
 
@@ -252,12 +342,12 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       mainLightRef.current.intensity = isLight ? 1.8 : 2.2
     }
     requestRenderRef.current?.()
-  }, [isLight])
+  }, [isLight, isCity])
 
   useEffect(() => {
     if (!artworkReady || !trainRootGroupRef.current) return
     const renderedModel = renderedModelRef.current
-    if (renderedModel?.cars === cars && renderedModel.focusedCarIndex === focusedCarIndex) return
+    if (renderedModel?.cars === cars && renderedModel.focusedCarIndex === focusedCarIndex && renderedModel.placements === placements) return
 
     const trainRoot = trainRootGroupRef.current
     disposeTree(trainRoot)
@@ -266,10 +356,12 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     const scale = 0.01
     trainRoot.position.y = 0
     const rails = railGroupRef.current
-    if (rails) {
-      rails.visible = cars.length > 0 && modelCategoryGroup(cars[0].schema.category) === 'rail'
+    if (rails && isCity) rails.visible = false
+    if (rails && !isCity) {
       const reference = focusedCarIndex === -1 ? cars[0] : cars.find(car => car.carIndex === focusedCarIndex)
       const faces = reference?.schema.parts.flatMap(part => part.faces) ?? []
+      const hasPaperTrack = faces.some(face=>face.slotName===DISTRICT_RAIL_DISPLAY.trackSlot || face.slotName===SUSPENDED_MONORAIL.beamWallSlot)
+      rails.visible = cars.length > 0 && modelCategoryGroup(cars[0].schema.category) === 'rail' && !hasPaperTrack
       const wheelVertices = faces.filter(face => bogieFaceSlots.has(face.slotName)).flatMap(face => face.vertices3D)
       let halfGauge = defaultRailHalfGauge
       if (rails.visible && wheelVertices.length > 0) {
@@ -286,66 +378,94 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     for (const car of cars) {
       if (focusedCarIndex !== -1 && focusedCarIndex !== car.carIndex) continue
       const carGroup = new THREE.Group()
-      carGroup.position.z = focusedCarIndex === -1 ? car.spacingOffsetZ : 0
-      carGroup.rotation.y = car.rotationY ?? (car.carType === 'tail' ? Math.PI : 0)
+      const placement = placements?.[car.carIndex]
+      if (placement) carGroup.position.set(placement.x * scale, placement.y * scale, placement.z * scale)
+      else carGroup.position.z = focusedCarIndex === -1 ? car.spacingOffsetZ : 0
+      carGroup.rotation.y = placement?.rotation ?? car.rotationY ?? (car.carType === 'tail' ? Math.PI : 0)
       trainRoot.add(carGroup)
       const motion = createPaperModelMotion(modelId,carGroup,scale)
       if (motion) motionRef.current = motion
+      const batches = new Map<string,{ slot: string; parent: THREE.Group; faces: PaperTriangle[]; openSheet: boolean; surfaceId: string }>()
       for (const surface of car.modelData.paperModel?.surfaces || []) {
-        const openSheet=surface.edges.some(edge=>edge.faces.length===1)
-        const batches = new Map<string,{ slot: string; parent: THREE.Group; faces: PaperTriangle[] }>()
+        const openSheet = surface.edges.some(edge => edge.faces.length === 1)
         for (const face of surface.triangles) {
-          const parent = motion?.groupFor(surface.id,face.sourceFaceId) ?? carGroup
+          // The print includes the glue wings behind the assembled roof skin.
+          if (face.textureSlot === HARBOR_CAR_INSIDE_ROOF_GLUE) continue
+          const parent = motion?.groupFor(surface.id, face.sourceFaceId) ?? carGroup
           const slot = face.textureSlot
-          const key = parent.id + '/' + slot
+          // Station roofs, rails and walls repeat slots across small paper parts.
+          const key = JSON.stringify([parent.id, slot, isCity ? openSheet : surface.id])
           const batch = batches.get(key)
           if (batch) batch.faces.push(face)
-          else batches.set(key,{ slot,parent,faces:[face] })
+          else batches.set(key, { slot, parent, faces: [face], openSheet, surfaceId: surface.id })
         }
-        for (const { slot,parent,faces } of batches.values()) {
-          const geometry = new THREE.BufferGeometry()
-          geometry.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap(f => f.vertices.flatMap(p => [p.x * scale, p.y * scale, p.z * scale])), 3))
-          geometry.setAttribute('uv', new THREE.Float32BufferAttribute(faces.flatMap(f => f.uvs.flatMap(p => [p.x, p.y])), 2))
-          geometry.computeVertexNormals()
-          const material = new THREE.MeshStandardMaterial({ side: openSheet ? THREE.FrontSide : THREE.DoubleSide, roughness: 0.65, metalness: 0 })
-          artwork.push({ material, car, slot })
-          const mesh = new THREE.Mesh(geometry, material)
-          mesh.userData = { carIndex: car.carIndex, surfaceId: surface.id, faces }
-          mesh.castShadow = true
-          mesh.receiveShadow = true
-          parent.add(mesh)
-          if(openSheet){
-            // Single-sided paper has an unprinted back; do not mirror artwork onto it.
-            const back=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#f8fafc',side:THREE.BackSide,roughness:.8}))
-            back.userData=mesh.userData;back.castShadow=true;back.receiveShadow=true;parent.add(back)
-          }
+      }
+      for (const { slot, parent, faces, openSheet, surfaceId } of batches.values()) {
+        const geometry = new THREE.BufferGeometry()
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap(f => f.vertices.flatMap(p => [p.x * scale, p.y * scale, p.z * scale])), 3))
+        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(faces.flatMap(f => f.uvs.flatMap(p => [p.x, p.y])), 2))
+        geometry.computeVertexNormals()
+        const material = new THREE.MeshStandardMaterial({ side: openSheet ? THREE.FrontSide : THREE.DoubleSide, roughness: 0.65, metalness: 0 })
+        artwork.push({ material, car, slot })
+        const mesh = new THREE.Mesh(geometry, material)
+        mesh.userData = { carIndex: car.carIndex, surfaceId, faces }
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+        parent.add(mesh)
+        if (openSheet) {
+          // Single-sided paper has an unprinted back.
+          const back = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#f8fafc', side: THREE.BackSide, roughness: .8 }))
+          back.userData = mesh.userData
+          back.castShadow = true
+          back.receiveShadow = true
+          parent.add(back)
         }
       }
     }
 
-    if (cameraRef.current && controlsRef.current) {
-      const box = new THREE.Box3().setFromObject(trainRoot)
-      const sphere = box.getBoundingSphere(new THREE.Sphere())
-      const camera = cameraRef.current
-      const controls = controlsRef.current
-      frameRadiusRef.current = sphere.radius
-      const distance = fitDistance(camera.fov, camera.aspect, sphere.radius)
-      camera.position.copy(sphere.center).add(viewDirection(modelId).normalize().multiplyScalar(distance))
-      setCameraRange(camera, controls, distance)
-      camera.updateProjectionMatrix()
-      controls.target.copy(sphere.center)
-      controls.update()
+    const light = mainLightRef.current
+    if (isCity && light) {
+      const sphere = new THREE.Box3().setFromObject(trainRoot).getBoundingSphere(new THREE.Sphere())
+      const reach = sphere.radius + 1.4
+      light.target.position.copy(sphere.center)
+      light.position.set(6, 10, 6).add(sphere.center)
+      Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 18 + reach })
+      light.shadow.camera.updateProjectionMatrix()
     }
     if (motionControl) motionRef.current?.setValue(motionValues.current.get(modelId) ?? motionControl.rest)
-    renderedModelRef.current = { cars, focusedCarIndex, artwork }
-  }, [cars, focusedCarIndex, artworkReady, modelId, motionControl])
+    renderedModelRef.current = { cars, focusedCarIndex, placements, artwork }
+  }, [cars, focusedCarIndex, artworkReady, modelId, motionControl, placements, isCity])
+
+  useEffect(() => {
+    const root = trainRootGroupRef.current
+    const camera = cameraRef.current
+    const controls = controlsRef.current
+    if (!artworkReady || !root?.children.length || !camera || !controls) return
+    const corners = isCity ? placementCorners(root, framePlacements) : undefined
+    frameCornersRef.current = corners
+    const box = corners ? new THREE.Box3().setFromPoints(corners) : new THREE.Box3().setFromObject(root)
+    const sphere = box.getBoundingSphere(new THREE.Sphere())
+    frameRadiusRef.current = sphere.radius
+    const direction = (isCity ? new THREE.Vector3(.82, 1.37, 1.08) : viewDirection(modelId)).normalize()
+    const { target, distance } = corners
+      ? cityFrame(corners, direction, camera.fov, camera.aspect)
+      : { target: sphere.center, distance: fitDistance(camera.fov, camera.aspect, sphere.radius) }
+    camera.position.copy(target).addScaledVector(direction, distance)
+    setCameraRange(camera, controls, distance)
+    camera.updateProjectionMatrix()
+    controls.target.copy(target)
+    controls.update()
+    requestRenderRef.current?.()
+  }, [cars, focusedCarIndex, artworkReady, isCity, modelId, placements, framePlacements])
 
   useEffect(() => {
     if (!artworkReady || !renderedModelRef.current) return
     const previousTextures = artworkTextures.current
     const textures = new Map<HTMLCanvasElement, THREE.CanvasTexture>()
     for (const { material, car, slot } of renderedModelRef.current.artwork) {
-      const canvas = baker.getSurfaceCanvas(slot, car.carType, car.carIndex)
+      const placement = placements?.[car.carIndex]
+      const canvas = placement ? placement.baker.getSurfaceCanvas(slot, car.carType, 0)
+        : baker?.getSurfaceCanvas(slot, car.carType, car.carIndex)
       let texture: THREE.CanvasTexture | null = null
       if (canvas) {
         texture = textures.get(canvas) ?? previousTextures.get(canvas) ?? null
@@ -364,7 +484,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     }
     artworkTextures.current = textures
     requestRenderRef.current?.()
-  }, [cars, focusedCarIndex, baker, bakeTick, artworkReady])
+  }, [cars, focusedCarIndex, baker, bakeTick, artworkReady, placements])
 
   useEffect(() => {
     if (!artworkReady) return
@@ -374,7 +494,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
     })
     requestRenderRef.current?.()
-  }, [cars, focusedCarIndex, artworkReady, isWireframe])
+  }, [cars, focusedCarIndex, artworkReady, isWireframe, placements])
 
   // 自动 360° 旋转展示
   useEffect(() => {

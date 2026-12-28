@@ -8,6 +8,10 @@ import { EXPANDED_TRANSPORT_ARTWORK } from './expandedTransportArtwork'
 import { FUTURE_DISPLAY_ARTWORK } from './futureDisplayArtwork'
 import { FICTIONAL_FLIGHT_ARTWORK } from './futureFlightArtwork'
 import { HYDROFOIL_FERRY_ARTWORK } from './hydrofoilFerryArtwork'
+import { HARBOR_CAR_ARTWORK } from './harborCarArtwork'
+import { HARBOR_BLOCK_ARTWORK } from './harborBlocksArtwork'
+import { HARBOR_DISTRICT_ARTWORK } from './harborDistrictArtwork'
+import { HARBOR_CITY_ARTWORK } from './harborCityArtwork'
 import { LARGE_SHIP_ARTWORK } from './largeShipArtwork'
 import { LAUNCH_ARTWORK } from './launchArtwork'
 import { MARS_ROTOR_SCOUT_ARTWORK } from './marsRotorScoutArtwork'
@@ -15,12 +19,22 @@ import { OBJECT_ARTWORK } from './objectArtwork'
 import { ORBITAL_STRUCTURE_ARTWORK } from './orbitalStructureArtwork'
 import { PAPER_DECOR_ARTWORK } from './paperDecorArtwork'
 import { PAPER_FORMS_ARTWORK } from './paperFormsArtwork'
+import { PAPER_WILDLIFE_ARTWORK } from './paperWildlifeArtwork'
 import { ROVER_DETAIL_ARTWORK } from './roverDetailArtwork'
 import { SPACE_EXPLORER_ARTWORK } from './spaceExplorerArtwork'
 import { STATION_DISTRICT_ARTWORK } from './stationDistrictArtwork'
 import { SUBSEA_ARTWORK } from './subseaArtwork'
+import { SUSPENDED_MONORAIL_ARTWORK } from './suspendedMonorailArtwork'
 import { TWIN_POD_FREIGHTER_ARTWORK } from './twinPodFreighterArtwork'
 import { WATERCRAFT_ARTWORK } from './watercraftArtwork'
+import { URBAN_DISTRICT_ARTWORK } from './urbanDistrictArtwork'
+import { METROPOLIS_ARTWORK } from './metropolisArtwork'
+import { JIHAI_LANDMARK_ARTWORK } from './jihaiLandmarkArtwork'
+import { JIHAI_NEIGHBORHOOD_ARTWORK } from './jihaiNeighborhoodArtwork'
+import { DESTINATION_ARTWORK } from './destinationArtwork'
+import { LANDMARK_ARTWORK } from './landmarkArtwork'
+import { LANDMARK_TERRAIN_ARTWORK } from './landmarkTerrainArtwork'
+import { WORKSHOP_VEHICLE_ARTWORK } from './workshopVehicleArtwork'
 import { WATERFRONT_AQUARIUM_ARTWORK } from './waterfrontAquariumArtwork'
 import { WHALE_LILY_ARTWORK } from './whaleLilyArtwork'
 import type { BakeOptions } from './textureBaker'
@@ -29,6 +43,7 @@ import type { TextureTheme } from './types'
 type CollectionArtwork = {
   colors: TextureTheme['colors']
   paint: (slot: string, ctx: CanvasRenderingContext2D, colors: TextureTheme['colors'], theme: TextureTheme) => void
+  pixelSize?: (slot: string) => readonly [number,number] | undefined
 }
 
 const artwork = new Map<string, CollectionArtwork>(Object.entries({
@@ -46,14 +61,28 @@ const artwork = new Map<string, CollectionArtwork>(Object.entries({
   ...SPACE_EXPLORER_ARTWORK,
   ...WATERCRAFT_ARTWORK,
   ...CITY_VEHICLE_ARTWORK,
+  ...SUSPENDED_MONORAIL_ARTWORK,
   ...SUBSEA_ARTWORK,
   ...LARGE_SHIP_ARTWORK,
   ...BUILDING_ARTWORK,
+  ...HARBOR_CITY_ARTWORK,
+  ...HARBOR_DISTRICT_ARTWORK,
+  ...HARBOR_BLOCK_ARTWORK,
+  ...HARBOR_CAR_ARTWORK,
+  ...URBAN_DISTRICT_ARTWORK,
+  ...METROPOLIS_ARTWORK,
+  ...JIHAI_LANDMARK_ARTWORK,
+  ...JIHAI_NEIGHBORHOOD_ARTWORK,
+  ...DESTINATION_ARTWORK,
+  ...LANDMARK_ARTWORK,
+  ...LANDMARK_TERRAIN_ARTWORK,
+  ...WORKSHOP_VEHICLE_ARTWORK,
   ...STATION_DISTRICT_ARTWORK,
   ...OBJECT_ARTWORK,
   ...WHALE_LILY_ARTWORK,
   ...PAPER_DECOR_ARTWORK,
   ...PAPER_FORMS_ARTWORK,
+  ...PAPER_WILDLIFE_ARTWORK,
   ...ANIMAL_ARTWORK,
 }))
 
@@ -91,8 +120,9 @@ export function bakeCollectionLivery(options: BakeOptions): Map<string, HTMLCanv
   const canvases = new Map<string, HTMLCanvasElement>()
   for (const slot of options.surfaceSlots) {
     const canvas = document.createElement('canvas')
-    canvas.width = 512
-    canvas.height = 512
+    const [width,height] = painting.pixelSize?.(slot) ?? [512,512]
+    canvas.width = width
+    canvas.height = height
     const context = canvas.getContext('2d')!
     context.scale(canvas.width, canvas.height)
     context.fillStyle = colors.primary

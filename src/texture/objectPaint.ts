@@ -40,3 +40,34 @@ export function mark(ctx: CanvasRenderingContext2D, color: string, outline: [num
 export function mountingBox(ctx: CanvasRenderingContext2D, color: string, left: number, top: number, width: number, height: number) {
   mark(ctx, color, [[left, top], [left + width, top], [left + width, top + height], [left, top + height]])
 }
+
+interface SurfaceLabel {
+  color: string
+  x: number
+  y: number
+  height: number
+  width: number
+  aspect: number
+  weight?: number
+  flipY?: boolean
+}
+
+/** Size type in the proportions of the paper face before mapping it to a square UV canvas. */
+export function surfaceLabel(ctx: CanvasRenderingContext2D, value: string, {
+  color, x, y, height, width, aspect, weight = 700, flipY = false,
+}: SurfaceLabel) {
+  const units = 100
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(1 / (aspect * units), (flipY ? -1 : 1) / units)
+  const font = (size: number) => `${weight} ${size}px system-ui, sans-serif`
+  ctx.font = font(height * units)
+  const measured = ctx.measureText(value).width
+  const limit = width * aspect * units
+  if (measured > limit) ctx.font = font(height * units * limit / measured)
+  ctx.fillStyle = color
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(value, 0, 0)
+  ctx.restore()
+}

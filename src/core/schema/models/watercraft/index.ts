@@ -194,7 +194,8 @@ const sailOutline: Footprint = [
   [-13, -52], [13, -52], [21, -35], [22, 6], [16, 34], [0, 62],
   [-16, 34], [-22, 6], [-21, -35]
 ]
-const mastFoot = rectangle(-4, 4, -4, 4)
+const mastHalfWidth = 3
+const mastFoot = rectangle(-mastHalfWidth,mastHalfWidth,-mastHalfWidth,mastHalfWidth)
 const sailCabin = rectangle(-11, 11, -38, -14)
 deckGuide('sail_deck', sailOutline, [{ label: 'MAST', outline: mastFoot }, { label: 'CABIN', outline: sailCabin }])
 
@@ -202,7 +203,7 @@ function sail(id: string, name: string, rootZ: number, lower: number, upper: num
   const rootBottom: Vertex = [0, lower, rootZ]
   const rootTop: Vertex = [0, upper, rootZ]
   const tip: Vertex = [0, tipY, tipZ]
-  const flangeX = rootZ > 0 ? -4 : 4
+  const flangeX = rootZ > 0 ? -mastHalfWidth : mastHalfWidth
   const rootU = rootZ > 0 ? 0 : 1
   return {
     id, name, isAccessory: true,
@@ -222,14 +223,14 @@ const daySailer = assembly({
   parts: [
     hull('sailboat-hull', sailOutline, 15, 'sail_deck', 0.73),
     boxPart('sailboat-hatch', '舱盖 / Cabin hatch', -11, 11, 15, 26, -38, -14, 'sail_hatch'),
-    boxPart('sailboat-mast', '方形桅杆 / Square mast', -4, 4, 15, 94, -4, 4, 'sail_mast'),
-    sail('main-sail', '后主帆 / Aft mainsail', -4, 34, 88, 34, -46),
-    sail('fore-sail', '前帆 / Jib', 4, 27, 77, 21, 48)
+    boxPart('sailboat-mast', '细方桅 / Slender mast',-mastHalfWidth,mastHalfWidth,15,94,-mastHalfWidth,mastHalfWidth,'sail_mast'),
+    sail('main-sail', '后主帆 / Aft mainsail', -mastHalfWidth,34,88,34,-46),
+    sail('fore-sail', '前帆 / Jib', mastHalfWidth,27,77,21,48)
   ],
   assemblySteps: [
     hullStep,
-    step('把舱盖贴 CABIN 框，闭合方桅后把 8×8 mm 桅脚垂直贴 MAST 框。等待固定后再装帆。',
-      'Glue the hatch at CABIN. Close the square mast and set its 8 × 8 mm foot upright at MAST. Let the joint set before mounting sails.'),
+    step('把舱盖贴 CABIN 框，闭合方桅后把 6×6 mm 桅脚垂直贴 MAST 框。等待固定后再装帆。',
+      'Glue the hatch at CABIN. Close the square mast and set its 6 × 6 mm foot upright at MAST. Let the joint set before mounting sails.'),
     step('两张帆的长条安装翼均折 90°。后主帆的安装翼贴桅杆后面左半侧，前帆贴桅杆前面右半侧。前帆粘贴上缘距桅顶 17 mm，后主帆距桅顶 6 mm。',
       'Fold the long sail flanges 90°. Mount the mainsail on the port half of the aft mast face and the jib on the starboard half of the forward face. Set their top edges 6 mm and 17 mm below the masthead, respectively.'),
     step('帆面为单面印刷。可把同形余纸贴到背面补强，让桅边折线露出。',

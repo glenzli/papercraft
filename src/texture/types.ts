@@ -32,6 +32,7 @@ export type LiveryStyle =
   | 'hk-tram-green'            // 香港叮叮车 120号经典墨绿 (传承百年木质电车)
   | 'hk-tram-retro-red'        // 香港叮叮车 怀旧红绿双拼
   | 'hk-tram-blue-ad'          // 香港叮叮车 维港蓝全车身城市广告
+  | 'hk-tram-district-blue'    // 云桥街区电车涂装的历史标识
   // 🚂 铁路重载货运与内燃机车系列 (含国铁东风系列、日系 JRF、北美 BNSF 与瑞士 SBB)
   | 'df4b-watermelon'          // 东风 4B「经典西瓜皮」: 工业墨绿+浅黄腰线
   | 'df4b-orange'              // 东风 4B「金温橘子皮」: 陶土赭橙+白色破风带

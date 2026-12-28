@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bus, Car, Check, FolderOpen, House, LayoutGrid, Package, PawPrint, Plane, Rocket, Search, Shapes, Ship, Train, X } from 'lucide-react'
+import { Bus, Car, Check, FolderOpen, House, LayoutGrid, Package, PawPrint, Plane, Rocket, Search, Shapes, Ship, Train, Map, X } from 'lucide-react'
 import type { ModelManifestItem } from '../../core/models/modelRepository'
 import { difficultyLabel, matchesCatalogQuery, modelCategoryGroup, modelCategoryLabel, modelGroupLabel, modelGroups, type ModelGroup } from '../../core/models/catalog'
 import { useI18n } from '../../i18n'
 import { ModelThumbnail } from './ModelThumbnail'
+import { cityKitPreviewUrl } from '../../core/models/cityKits'
 
 interface Props {
   open: boolean
@@ -16,7 +17,7 @@ interface Props {
 }
 
 const groupIcons = {
-  all: LayoutGrid,
+  all: LayoutGrid, 'city-kit': Map,
   rail: Train, road: Car, aircraft: Plane, watercraft: Ship, spacecraft: Rocket,
   building: House, object: Package, animal: PawPrint, custom: Shapes
 }
@@ -165,7 +166,9 @@ export function ModelLibrary({ open, onClose, models, selectedId, onSelect, onIm
                           className={`relative flex min-w-0 flex-col overflow-hidden rounded-xl border text-left transition-colors [&>:first-child]:w-full [&>:first-child]:rounded-none ${focusRing} ${
                             selected ? 'border-sky-500 ring-1 ring-sky-500/25' : `${divider} ${light ? 'hover:border-slate-400' : 'hover:border-zinc-500'}`
                           } ${light ? 'bg-white' : 'bg-zinc-900'}`}>
-                          <ModelThumbnail modelId={model.id} isCustom={model.isCustom} open={open} scrollRoot={results} icon={Icon} />
+                          {model.category === 'city-kit'
+                            ? <img loading="lazy" decoding="async" className="aspect-video bg-slate-100 object-cover" src={cityKitPreviewUrl(model.id)} alt="" />
+                            : <ModelThumbnail modelId={model.id} isCustom={model.isCustom} open={open} scrollRoot={results} icon={Icon} />}
                           <span className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">
                             <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{isZh ? model.name : model.nameEn || model.name}</span>
                             <span className={`mt-1 line-clamp-2 text-xs leading-relaxed ${muted}`}>{isZh ? model.description : model.descriptionEn || model.description}</span>

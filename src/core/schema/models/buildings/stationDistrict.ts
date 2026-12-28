@@ -57,18 +57,24 @@ export const districtBookshop = building({
 })
 
 export const PLAZA_TREES = [{x:-12,z:-4,size:1,code:'T1'},{x:13,z:2,size:.84,code:'T2'}]
+const treeStem = 3.2
 
-function foldedTree({x,z,size,code}: (typeof PLAZA_TREES)[number]): SchemaPart {
+export function plazaTreeFootprint({x,z,size}: (typeof PLAZA_TREES)[number]): CutPoint[] {
+  const edgeX = x-.91*treeStem*size
+  const edgeZ = z+.42*treeStem*size
+  return [[x,z],[edgeX,edgeZ],[edgeX,edgeZ-7],[x,z-7]]
+}
+
+function foldedTree(tree: (typeof PLAZA_TREES)[number]): SchemaPart {
+  const {x,z,size,code} = tree
   const y0=10
-  const stem=3.2
-  const outline: CutPoint[]=[[0,0],[stem,0],[stem,9],[8,9],[12,14],[13,21],[8,28],[0,31]]
+  const outline: CutPoint[]=[[0,0],[treeStem,0],[treeStem,9],[8,9],[12,14],[13,21],[8,28],[0,31]]
   const holes: CutPoint[][]=[[[3.5,11],[5.8,18],[3.5,21],[2.2,14]]]
   const faces=[-1,1].map((side,index)=>{
     const point=([u,y]: CutPoint): Vertex => [x+side*.91*u*size,y0+y*size,z+.42*u*size]
     return cutPanel(`leaf-${index}`,'district-plaza-tree',outline,holes,point,([u,y])=>[u/13,y/31],side<0)
   })
-  const outerFoot: Vertex=[x-.91*stem*size,y0,z+.42*stem*size]
-  faces.push(mappedPanel('foot','district-ground',[[x,y0,z],outerFoot,[outerFoot[0],y0,outerFoot[2]-7],[x,y0,z-7]]))
+  faces.push(mappedPanel('foot','district-ground',plazaTreeFootprint(tree).map(([x,z])=>[x,y0,z])))
   return {id:`district-plaza-tree-${code}`,name:`${code} 折冠树 / Folded tree`,isAccessory:true,faces}
 }
 

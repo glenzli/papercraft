@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { CITY_KITS, cityKitCounts, cityKitFromSearch } from '../src/core/models/cityKits'
 import { CONSIST_REGISTRY } from '../src/core/models/consistManager'
 import { PRESET_THEMES } from '../src/texture/presetThemes'
 import { COLLECTION_LIVERY_PRESETS } from '../src/texture/collectionLiveryPresets'
@@ -15,6 +16,8 @@ assert.ok(!matchesCatalogQuery('飞机',['Haruka 281']))
 assert.equal(modelCategoryLabel('unlisted-future-category',true),'unlisted-future-category','Future imported categories remain visible')
 assert.equal(modelCategoryGroup('unlisted-future-category'),'custom')
 assert.equal(modelCategoryGroup('steam'),'rail')
+assert.equal(modelCategoryGroup('city-kit'),'city-kit')
+assert.equal(modelCategoryLabel('city-kit', true), '组合场景')
 assert.equal(modelCategoryGroup('truck'),'road')
 assert.equal(modelCategoryLabel('spacecraft',true),'航天')
 assert.equal(modelCategoryLabel('animal',false),'Animals')
@@ -67,4 +70,51 @@ const watchPackage = await buildPapercraftZipPackage(retiredWatch)
 const watchImport = await repo.loadFromFile({ arrayBuffer: () => watchPackage.arrayBuffer() } as File)
 assert.ok(watchImport.success, watchImport.error)
 assert.equal(repo.getManifest().find(model => model.id === retiredWatchId)?.isCustom, true)
+const legacyRailcar = repo.getConsist('district-commuter-railcar-consist')
+assert.ok(legacyRailcar, 'Existing street-scale railcar links still resolve')
+assert.ok(repo.getManifest().some(model=>model.id==='district-commuter-railcar-display-consist'))
+assert.ok(!repo.getManifest().some(model=>model.id===legacyRailcar.id), 'Only the full-size Yunqiao model is listed')
+assert.ok(repo.getManifest().some(model=>model.id==='lanwan-suspended-monorail-consist'))
+const cityReplacements = [
+  'district-shuttle-minibus', 'district-corner-bookshop', 'district-pocket-park',
+  'city-elevated-station', 'city-rail-viaduct', 'city-bus-stop', 'city-footbridge',
+]
+for (const id of cityReplacements) {
+  assert.ok(repo.getConsist(`${id}-consist`), 'Existing 1:160 links still resolve')
+  assert.ok(!repo.getManifest().some(model => model.id === `${id}-consist`), 'One visible entry per city module')
+  assert.ok(repo.getManifest().some(model => model.id === `${id}-district-consist`))
+}
+const cityFinishes=['city-elevated-station-district','city-rail-viaduct-district','city-bus-stop-district',
+  'city-footbridge-district','city-rail-straight','city-rail-curve','city-rail-riser','city-inset-track-street',
+  'district-shuttle-minibus-district','district-corner-bookshop-district','district-pocket-park-district',
+  'district-commuter-railcar-display','hk-tram'].map(id=>createModelDraft(repo.getConsist(`${id}-consist`)!).theme.colors)
+assert.equal(new Set(cityFinishes.map(colors => colors.accent)).size, 3, 'Rail, architecture and street vehicles have separate accents')
+assert.equal(cityFinishes[8].accent, cityFinishes[12].accent, 'Bus and tram share the blue-gray street accent')
+assert.equal(new Set(cityFinishes.map(colors=>colors.frame)).size,1,'Window frames and structural trim share the district charcoal')
+assert.ok(repo.getAllLiveriesForConsist('hk-tram-consist').some(theme=>theme.id==='hk-tram-green'))
+for (const kit of CITY_KITS) {
+  assert.equal(cityKitFromSearch(`?lang=en&kit=${kit.id}`), kit)
+  const manifest = new Set(repo.getManifest().map(model => model.id))
+  assert.ok(kit.placements.every(({ modelId }) => manifest.has(modelId)))
+  assert.equal([...cityKitCounts(kit).values()].reduce((sum, count) => sum + count, 0), kit.placements.length)
+}
+const publicSpaces = ['district-pocket-park-district-consist', 'city-harbor-canopy-square-consist', 'city-harbor-terrace-garden-consist']
+for (const id of publicSpaces) assert.equal(cityKitCounts(CITY_KITS[0]).get(id), 1)
+for (const id of ['city-harbor-primary-school','city-harbor-school-grounds','city-harbor-north-grove',
+  'city-harbor-station-plaza','city-harbor-rain-garden','city-harbor-parking-court']) {
+  assert.equal(cityKitCounts(CITY_KITS[0]).get(`${id}-consist`), 1)
+}
+for (const id of ['harbor-city-hatch','harbor-city-estate','harbor-city-taxi','harbor-city-van',
+  'compact-hatchback','utility-pickup','city-box-truck']) {
+  const themes = repo.getAllLiveriesForConsist(`${id}-consist`)
+  assert.ok(themes.length >= 3, `${id}: finishes must be selectable from the library`)
+  assert.equal(new Set(themes.map(theme => theme.colors.primary)).size, themes.length)
+}
+for (const id of ['district-corner-bookshop-district', 'city-harbor-office', 'city-harbor-market', 'city-harbor-cafe',
+  'city-harbor-hotel', 'city-harbor-post-office', 'city-harbor-rowhouses', 'city-harbor-workshops', 'city-harbor-sports-hall',
+  'city-harbor-apartments', 'city-harbor-fire-station', 'city-harbor-food-court']) {
+  assert.equal(cityKitCounts(CITY_KITS[0]).get(`${id}-consist`), 1)
+}
+assert.ok(CITY_KITS[0].placements.length >= CITY_KITS[1].placements.length * 2)
+assert.equal(cityKitFromSearch('?kit=missing'), undefined)
 console.log('PASS catalog: search, future categories, explicit livery bindings, replacement imports, retired presets and model defaults')

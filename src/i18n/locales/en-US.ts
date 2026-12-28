@@ -148,6 +148,7 @@ export const enUS: TranslationSchema = {
     legendCut: 'Cut',
     legendMountain: 'Mountain',
     legendValley: 'Valley',
+    legendSeamStrip: 'Numbered strips fold inside matching seams',
     statusCutAligned: 'Cut lines precision aligned',
     statusTabsChamfered: '45° Chamfered glue tabs',
     statusNavHint: 'Scroll to Zoom / Drag to Pan',
@@ -185,7 +186,7 @@ export const enUS: TranslationSchema = {
     step2: 'Step 2: Score & Fold',
     step2Desc: 'Score creases along dashed/dotted lines and pre-fold.',
     step3: 'Step 3: Glue & Form',
-    step3Desc: 'Turn on Numbers in the sheet viewer or download the seam reference. Match the two edges with the same number and glue the tab inside.',
+    step3Desc: 'Turn on Numbers or download the seam reference. Match the edges with the same number and glue the attached tab inside. Fold each separate white strip along its score and glue it inside the matching seam.',
     exportSeamReference: 'Download seam reference'
   },
   exportPdf: {

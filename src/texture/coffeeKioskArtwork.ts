@@ -172,17 +172,16 @@ function paintLegacy(slot: string, ctx: CanvasRenderingContext2D, colors: Palett
       chalkboard(ctx, colors, .22, .19, .56, .51)
     } else if (slot === 'k-street') {
       rect(ctx, colors.window, .11, .20, .78, .39)
-      const reflection = ctx.createLinearGradient(0, .22, 0, .57)
-      reflection.addColorStop(0, colors.frame)
-      reflection.addColorStop(1, colors.primary)
-      ctx.fillStyle = reflection
-      ctx.fillRect(.135, .227, .73, .334)
+      rect(ctx, colors.frame, .135, .227, .73, .334)
+      ctx.save()
+      ctx.globalAlpha = .28
+      rect(ctx, colors.roof, .135, .227, .73, .152)
+      ctx.restore()
       rect(ctx, colors.window, .484, .20, .025, .39)
       rect(ctx, colors.secondary, .09, .591, .82, .023)
       ctx.save()
-      ctx.globalAlpha = .37
-      line(ctx, colors.secondary, .046, [[.25, .28], [.38, .50]])
-      line(ctx, colors.secondary, .046, [[.59, .28], [.72, .50]])
+      ctx.globalAlpha = .48
+      for (const x of [.173, .533]) rect(ctx, colors.secondary, x, .267, .276, .012)
       ctx.restore()
     } else if (slot === 'k-back') {
       rect(ctx, colors.frame, .28, .20, .43, .734)
@@ -210,15 +209,12 @@ function plaster(ctx: CanvasRenderingContext2D, colors: Palette) {
 }
 
 function windowGlass(ctx: CanvasRenderingContext2D, colors: Palette) {
-  const reflection = ctx.createLinearGradient(.18, .15, .78, .88)
-  reflection.addColorStop(0, colors.frame)
-  reflection.addColorStop(.60, colors.roof)
-  reflection.addColorStop(1, colors.frame)
-  ctx.fillStyle = reflection
-  ctx.fillRect(.175, .142, .661, .673)
+  rect(ctx, colors.frame, .175, .142, .661, .673)
   ctx.save()
-  ctx.globalAlpha = .19
-  for (const x of [.19, .50]) line(ctx, colors.secondary, .030, [[x, .23], [x + .22, .73]])
+  ctx.globalAlpha = .28
+  rect(ctx, colors.roof, .175, .142, .661, .35)
+  ctx.globalAlpha = .48
+  rect(ctx, colors.secondary, .20, .192, .61, .014)
   ctx.restore()
 }
 

@@ -1,8 +1,42 @@
 // 香港双层叮叮车 (Hong Kong Double-Decker Ding Ding Tram)
 // 包含高耸双层复古车身、车顶集电杆与香港特色全车身广告/经典墨绿
 import { TrainModelConsist } from '../consistSchema'
-import { PapercraftModelSchema } from '../papercraftSchema'
+import { PapercraftModelSchema, type SchemaPart } from '../papercraftSchema'
 import { mappedPanel } from './transport/physicalParts'
+import { CITY_RAIL } from './transport/expanded/cityRail'
+import { foldedStrip } from './transport/expanded/paperTrack'
+import type { Vertex } from './transport/paperShapes'
+
+export const HK_TRAM_DISTRICT_LIVERY = 'hk-tram-district-blue'
+
+export const HK_TRAM_AXLES = {
+  positions:[-16,16],halfLength:23,radius:4.1,drop:8.2,
+  wheelSlot:'city-tram-wheel-side',frameSlot:'city-tram-underframe',
+} as const
+
+function underframe(): SchemaPart[] {
+  const {positions,halfLength,radius,drop,wheelSlot,frameSlot}=HK_TRAM_AXLES
+  const x=CITY_RAIL.centers/2
+  const arc=(z:number):[number,number][]=>Array.from({length:9},(_,i)=>{
+    const theta=Math.PI+i*Math.PI/8
+    return [z+radius*Math.cos(theta),radius*(Math.sin(theta)-1)]
+  })
+  const outline:[number,number][]=[[-halfLength,0],[-halfLength,-3.7],...arc(positions[0]),
+    [-5,-3.4],[5,-3.4],...arc(positions[1]),[halfLength,-3.7],[halfLength,0]]
+  const bridge=mappedPanel('mount',frameSlot,[[-x,0,halfLength],[x,0,halfLength],[x,0,-halfLength],[-x,0,-halfLength]])
+  const faces=[bridge,...[-1,1].map(side=>{
+    const vertices=outline.map(([z,y]):Vertex=>[side*x,y,z])
+    if (side>0) vertices.reverse()
+    const face=mappedPanel(`wheel-${side}`,wheelSlot,vertices)
+    face.uvCoords=vertices.map(([,y,z])=>[.5+z/(2*halfLength),1+y/drop])
+    return face
+  })]
+  const cheek=(CITY_RAIL.centers-CITY_RAIL.headWidth)/2-.65
+  const guide=foldedStrip('hk-tram-rail-guide','K 轨内导片 / Rail guide',-5,5,
+    [[-cheek,-drop-1.7],[-cheek,0],[cheek,0],[cheek,-drop-1.7]],[frameSlot,frameSlot,frameSlot])
+  guide.faces[1].id='mount'
+  return [{id:'hk-tram-axle-frame',name:'W 双轴轮架 / Two-axle frame',isAccessory:true,faces},guide]
+}
 
 const hkTramBodySchema: PapercraftModelSchema = {
   version: '2.0',
@@ -18,7 +52,7 @@ const hkTramBodySchema: PapercraftModelSchema = {
   dimensions: {
     length: 88,
     width: 28,
-    height: 68
+    height: 68+HK_TRAM_AXLES.drop+1.7
   },
   parts: [
     {
@@ -216,8 +250,14 @@ const hkTramBodySchema: PapercraftModelSchema = {
         mappedPanel('pole_top', 'ac_unit', [[-6,58,-6],[-6,68,6],[6,68,6],[6,58,-6]]),
         mappedPanel('mount', 'ac_unit_side', [[-6,58,-6],[6,58,-6],[6,58,-11],[-6,58,-11]], '安装翼 / Mounting flange')
       ]
-    }
-  ]
+    },
+    ...underframe(),
+  ],
+  assemblySteps:[
+    {text:'沿折线闭合双层车身，车顶贴集电杆的平胶翼，斜面朝上。',textEn:'Close the double-deck body and glue the flat flange of the trolley pole to its roof with the angled face up.'},
+    {text:'把 W 的两侧圆弧轮片向下折直角。W 平面从车底前后居中贴牢。把 K 的两片导片也向下折，平面贴在 W 两轮轴的中间。',textEn:'Fold both rounded wheel panels down from W and center the bridge under the body. Fold the K cheeks down and glue its bridge midway between the two axles.'},
+    {text:'按 100% 原尺寸打印。把导片放进云桥纸轨的两轨之间，四个车轮承在轨头上。',textEn:'Print at 100%. Lower the guide between the Yunqiao rails so all four wheels rest on the rail heads.'},
+  ],
 }
 
 export const consistHKTram: TrainModelConsist = {
@@ -225,12 +265,12 @@ export const consistHKTram: TrainModelConsist = {
   name: "香港双层电车",
   nameEn: "Hong Kong double-decker tram",
   category: 'commuter',
-  description: "窄体双层有轨电车，可选绿、红绿或蓝色涂装。",
-  descriptionEn: "Narrow double-deck tram with green, red/green or blue liveries.",
+  description: '窄体双层有轨电车，与云桥通勤电车共用纸轨。可选港城灰青、经典墨绿、红绿双拼和维港蓝。',
+  descriptionEn: 'Narrow double-deck tram for the shared Yunqiao rails in Harbor teal, heritage green, red/green or Harbour blue.',
   difficulty: 'easy',
   recommendedAge: '6-12 岁',
   estimatedTimePerCar: '15 分钟',
-  defaultThemeId: 'hk-tram-green',
+  defaultThemeId: HK_TRAM_DISTRICT_LIVERY,
   assembly: {
     type: 'single',
     allowConsistCount: false,

@@ -156,22 +156,36 @@ export function buildNets(surface:PaperSurface,partNumber:number,diagnostics:Pap
     const lb=location.get(b.faceIndex)!,number=seams.length+1,label=`${partNumber}.${number}`,seamId=`${surface.id}/seam/${edge.id}`
     const seam:PaperSeam={id:seamId,label,surfaceId:surface.id,edgeId:edge.id,length:edge.length,attachment:'strip',sides:[{partId:la.part.id,faceId:la.face.id,edgeIndex:a.edgeIndex},{partId:lb.part.id,faceId:lb.face.id,edgeIndex:b.edgeIndex}]}
     const refs=[a,b]
-    let tabOwner:typeof a|undefined
-    // Prefer authored tab width, then shrink, then swap sides; never just flip into another face.
-    for(const width of [...new Set([Math.min(tabWidth,edge.length/3),4,3,2].filter(v=>v<=tabWidth&&v<=edge.length/2&&v>=2))].sort((x,y)=>y-x)) {
+    let tabOwner:{ref:typeof a;p1:Point2D;p2:Point2D}|undefined
+    const widths=[...new Set([Math.min(tabWidth,edge.length/3),4,3,2].filter(v=>v<=tabWidth&&v<=edge.length/2&&v>=2))].sort((x,y)=>y-x)
+    const candidates=widths.map(width=>({start:0,end:1,width,angle:tabAngle}))
+    // A long seam can still carry a wing when one or both end corners are occupied.
+    for(const [start,end] of [[0,.8],[.2,1],[.14,.86],[.25,.75],[0,.64],[.36,1],[.08,.58],[.42,.92]]) {
+      const base=(end-start)*edge.length
+      if(base<4.8)continue
+      for(const width of [3,2]) if(width<=tabWidth&&width<=base/2)candidates.push({start,end,width,angle:Math.min(36,tabAngle)})
+    }
+    for(const {start,end,width,angle} of candidates) {
       for(const ref of refs) {
-        const local=location.get(ref.faceIndex)!,other=ref===a?lb:la,[p1,p2]=segment(ref)
-        const polygon=makeTab(p1,p2,local.face.polygon2D,width,tabAngle)
+        const local=location.get(ref.faceIndex)!,other=ref===a?lb:la,[from,to]=segment(ref)
+        const at=(t:number)=>t===0?from:t===1?to:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t}
+        const p1=at(start),p2=at(end)
+        const polygon=makeTab(p1,p2,local.face.polygon2D,width,angle)
         const occupied=local.part.faces.flatMap(f=>[f.polygon2D,...f.glueTabs.map(t=>t.polygon2D!)])
         if(occupied.some(p=>overlaps(polygon,p))||!fit([...occupied,polygon],190,263))continue
-        local.face.glueTabs.push({id:`${seamId}/tab`,label,edgeIndex:ref.edgeIndex,p1,p2,tabWidth:width,angle:tabAngle,targetPartId:other.part.id,targetFaceId:other.face.id,targetEdgeIndex:ref===a?b.edgeIndex:a.edgeIndex,seamId,polygon2D:polygon})
-        tabOwner=ref;seam.attachment='tab';break
+        local.face.glueTabs.push({id:`${seamId}/tab`,label,edgeIndex:ref.edgeIndex,p1,p2,tabWidth:width,angle,targetPartId:other.part.id,targetFaceId:other.face.id,targetEdgeIndex:ref===a?b.edgeIndex:a.edgeIndex,seamId,polygon2D:polygon})
+        tabOwner={ref,p1,p2};seam.attachment='tab';break
       }
       if(tabOwner)break
     }
     for(const ref of refs) {
       const [p1,p2]=segment(ref)
-      location.get(ref.faceIndex)!.face.creases.push({type:ref===tabOwner?(edge.foldAngle<0?'valley':'mountain'):'cut',p1,p2,label:ref===tabOwner?undefined:label,seamId,edgeId:edge.id})
+      const creases=location.get(ref.faceIndex)!.face.creases
+      if(ref===tabOwner?.ref) {
+        if(dist2(p1,tabOwner.p1)>LENGTH_EPS)creases.push({type:'cut',p1,p2:tabOwner.p1,seamId,edgeId:edge.id})
+        creases.push({type:edge.foldAngle<0?'valley':'mountain',p1:tabOwner.p1,p2:tabOwner.p2,seamId,edgeId:edge.id})
+        if(dist2(tabOwner.p2,p2)>LENGTH_EPS)creases.push({type:'cut',p1:tabOwner.p2,p2,seamId,edgeId:edge.id})
+      } else creases.push({type:'cut',p1,p2,label,seamId,edgeId:edge.id})
     }
     if(!tabOwner) {
       // A narrow concave corner may leave no usable tab on either side. Supply a separate

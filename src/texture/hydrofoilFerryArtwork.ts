@@ -23,14 +23,9 @@ function mountingGuides(slot: string, ctx: CanvasRenderingContext2D, color: stri
 
 function glass(ctx: CanvasRenderingContext2D, c: Colors, pillars: number[]) {
   rect(ctx, c.primary)
-  const tint = ctx.createLinearGradient(0, .18, 0, .72)
-  tint.addColorStop(0, '#253958')
-  tint.addColorStop(.57, c.window)
-  tint.addColorStop(1, '#5d80b6')
-  ctx.fillStyle = tint
-  ctx.fillRect(0, .17, 1, .50)
-  rect(ctx, '#a9bdd9', 0, .264, 1, .039)
-  rect(ctx, '#2a4168', 0, .591, 1, .055)
+  rect(ctx, c.window, 0, .17, 1, .50)
+  rect(ctx, '#a9bdd9', 0, .235, 1, .022)
+  rect(ctx, '#2a4168', 0, .558, 1, .112)
   for (const x of pillars) rect(ctx, c.frame, x - .007, .17, .014, .50)
   rect(ctx, c.secondary, 0, .738, 1, .167)
   rect(ctx, c.accent, 0, .740, 1, .019)

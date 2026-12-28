@@ -275,6 +275,9 @@ export const NetViewer2D: React.FC<NetViewer2DProps> = ({
               <line x1="0" y1="0" x2="7" y2="0" stroke={style.color} strokeWidth={style.width} strokeDasharray={style.dash.join(' ')}/>
               <text x="9" y=".7" fontSize="2" fill={style.color}>{t(type==='cut'?'viewer2D.legendCut':type==='mountain'?'viewer2D.legendMountain':'viewer2D.legendValley')}</text>
             </g>})}
+            {activePage?.placements.some(({part})=>part.kind==='join-strip') && (
+              <text x="106" y="12.7" fontSize="2" fill="#475569">{t('viewer2D.legendSeamStrip')}</text>
+            )}
 
             {/* 2. 渲染当前页的所有零件 (车身独立或配件专页) */}
             {activePage?.placements.map((placement: ConsistPartPlacement, pIdx: number) => {

@@ -29,15 +29,14 @@ function letter(ctx: CanvasRenderingContext2D, text: string, x: number, y: numbe
 
 function glass(ctx: CanvasRenderingContext2D, c: Colors, points: Point[]) {
   ctx.save()
-  solid(ctx, c.frame, points)
+  solid(ctx, c.window, points)
   ctx.clip()
-  const y = Math.min(...points.map(point => point[1]))
-  const pane = ctx.createLinearGradient(.12, y, .53, y + .45)
-  pane.addColorStop(0, c.roof)
-  pane.addColorStop(.18, c.window)
-  pane.addColorStop(1, c.frame)
-  ctx.fillStyle = pane
-  ctx.fillRect(0, 0, 1, 1)
+  const ys = points.map(([, y]) => y)
+  const y = Math.min(...ys)
+  const height = Math.max(...ys) - y
+  rect(ctx, c.frame, 0, y + height * .73, 1, height * .27)
+  ctx.globalAlpha = .6
+  rect(ctx, c.roof, 0, y + height * .13, 1, height * .047)
   ctx.restore()
   line(ctx, c.frame, .023, [...points, points[0]])
 }

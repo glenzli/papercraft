@@ -312,6 +312,20 @@ const firstTab=simple.parts.flatMap(p=>p.faces).flatMap(f=>f.glueTabs)[0]
 assert.ok(firstTab)
 const owningPart=simple.parts.find(p=>p.faces.some(f=>f.glueTabs.includes(firstTab)))!
 assert.ok(!getPrintMarks(owningPart).lines.some(l=>l.type==='cut'&&dist2(l.p1,firstTab.p1)<1e-5&&dist2(l.p2,firstTab.p2)<1e-5),'Do not cut the tab base')
+const printHeadPaper=buildTrainConsistCars(CONSIST_REGISTRY.find(model=>model.id==='desktop-3d-printer-consist')!)[0].modelData.paperModel!
+const headPart=printHeadPaper.parts.find(part=>part.id==='printer-printhead:island:1')!
+const headTab=headPart.faces.flatMap(face=>face.glueTabs).find(tab=>{
+  const seam=printHeadPaper.seams.find(entry=>entry.id===tab.seamId)
+  return seam && dist2(tab.p1,tab.p2)<seam.length-1e-5
+})!
+assert.ok(headTab,'The occupied printer corner accepts a shorter integral wing')
+const headFace=headPart.faces.find(face=>face.glueTabs.includes(headTab))!
+const headFold=headFace.creases.find(crease=>crease.seamId===headTab.seamId)!
+assert.ok(headFold.type!=='cut'&&headFold.edgeId)
+const outlineRemainder=headFace.creases.filter(crease=>crease.type==='cut'&&crease.edgeId===headFold.edgeId)
+assert.ok(outlineRemainder.length>0,'The exposed ends of the same edge remain external cuts')
+near(dist2(headFold.p1,headFold.p2)+outlineRemainder.reduce((total,crease)=>total+dist2(crease.p1,crease.p2),0),
+  printHeadPaper.seams.find(seam=>seam.id===headTab.seamId)!.length)
 schema.parts[0].faces[0].indices[0]=99999
 assert.throws(()=>compilePaperModel(schema),/outside/)
 console.log(`PASS contracts: ${CONSIST_REGISTRY.length} families, ${totalTriangles} triangles, ${totalParts} pieces, ${totalPages} pages`)

@@ -248,7 +248,9 @@ const barn: Paint = (slot, ctx, c) => {
 
 const cabin: Paint = (slot, ctx, c) => {
   if (slot === 'aframe-metal-roof') {
-    metalRoof(ctx, c, 8)
+    metalRoof(ctx, c, 11)
+    fill(ctx,c.frame,0,.94,1,.06)
+    fill(ctx,c.secondary,0,.939,1,.008)
   } else if (slot === 'roof-bed' || slot === 'roof-eave' || slot === 'aframe-jamb') {
     fill(ctx, c.frame)
     fill(ctx, c.accent, 0, .08, 1, .58)
@@ -467,7 +469,7 @@ export const BUILDING_ARTWORK: Record<string, { colors: Palette; paint: Paint }>
     paint: barn
   },
   'a-frame-cabin-consist': {
-    colors: { primary: '#bb8e63', secondary: '#f0cca0', accent: '#754d39', roof: '#415650', window: '#4c6672', frame: '#292f33' },
+    colors: { primary: '#c89972', secondary: '#f3dcc0', accent: '#895b46', roof: '#506881', window: '#7895a4', frame: '#344459' },
     paint: cabin
   },
   'harbor-lighthouse-consist': {

@@ -22,7 +22,9 @@ const scaleBoxLabel = `${PRINT_SCALE_BOX.width} × ${PRINT_SCALE_BOX.height} mm`
 /** Raster art/captions at 300 DPI. PDF adds the same construction marks as vectors. */
 export function renderConsistPageToCanvas(page:ConsistPageLayout,consistName:string,totalPages:number,baker:TextureBaker,isBlankTemplate=false,locale:'zh-CN'|'en-US'='zh-CN',includeMarks=true,seamReference=false):HTMLCanvasElement {
   const canvas=document.createElement('canvas')
-  canvas.width=2480;canvas.height=3508
+  // The numbered PDF draws the geometry and seam labels as vectors.
+  const vectorReference=seamReference&&!includeMarks
+  canvas.width=vectorReference?1240:2480;canvas.height=vectorReference?1754:3508
   const ctx=canvas.getContext('2d',{alpha:false})!,scale=canvas.width/A4_WIDTH_MM,isEn=locale==='en-US'
   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
   ctx.scale(scale,canvas.height/A4_HEIGHT_MM)

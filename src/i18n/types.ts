@@ -148,6 +148,7 @@ export interface TranslationSchema {
     legendCut: string
     legendMountain: string
     legendValley: string
+    legendSeamStrip: string
     statusCutAligned: string
     statusTabsChamfered: string
     statusNavHint: string

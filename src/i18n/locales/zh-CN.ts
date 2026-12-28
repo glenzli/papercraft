@@ -148,6 +148,7 @@ export const zhCN: TranslationSchema = {
     legendCut: '剪切',
     legendMountain: '山折',
     legendValley: '谷折',
+    legendSeamStrip: '编号白条 · 折后贴在同号接缝内侧',
     statusCutAligned: '裁剪线已对齐',
     statusTabsChamfered: '45° 倒角粘合舌片',
     statusNavHint: '滚轮缩放 / 拖拽平移',
@@ -185,7 +186,7 @@ export const zhCN: TranslationSchema = {
     step2: '第 2 步（压）',
     step2Desc: '沿虚线和点线划痕并预折一遍。',
     step3: '第 3 步（粘）',
-    step3Desc: '在图纸上打开「编号」，或下载装配编号参考。对齐两处相同编号的边，再将胶舌粘入内侧。',
+    step3Desc: '在图纸上打开「编号」，或下载装配编号参考。对齐同号边，把连体粘贴翼贴在内侧。独立白条沿虚线折，再贴到同号接缝内侧。',
     exportSeamReference: '下载装配编号参考'
   },
   exportPdf: {

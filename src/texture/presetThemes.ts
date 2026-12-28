@@ -2,6 +2,8 @@
 import { TRANSPORT_THEMES } from './transportLivery'
 import { COLLECTION_THEMES } from './collectionLivery'
 import { TextureTheme } from './types'
+import { HK_TRAM_DISTRICT_LIVERY } from '../core/schema/models/consistHKTram'
+import { DISTRICT_STREET_VEHICLES } from './cityDistrictColors'
 
 export const PRESET_THEMES: TextureTheme[] = [
   // ================= 0. 城市公交与客车专属涂装 (Buses & Coaches) =================
@@ -321,6 +323,13 @@ export const PRESET_THEMES: TextureTheme[] = [
     badgeText: 'MELBOURNE TRAMWAYS'
   },
   // ================= 0.65 香港双层叮叮车专属涂装 (Hong Kong Ding Ding Tram) =================
+  {
+    id:HK_TRAM_DISTRICT_LIVERY,name:'港城灰青',nameEn:'Harbor teal',category:'railway',
+    liveryStyle:HK_TRAM_DISTRICT_LIVERY,compatibleCategories:['commuter'],targetConsistIds:['hk-tram-consist'],
+    description:'浅石灰色车身、灰青饰带和深炭色窗框，搭配港城街景。',
+    descriptionEn:'Limestone, slate teal and charcoal for the Harbor City streets.',
+    colors:DISTRICT_STREET_VEHICLES,stripes:{style:'single',width:10},
+  },
   {
     id: 'hk-tram-green',
     name: "经典墨绿",

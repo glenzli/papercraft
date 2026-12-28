@@ -3,6 +3,7 @@ import { buildTrainConsistCars } from '../../core/models/consistManager'
 import type { PaperSurface, PaperTriangle } from '../../core/paper/types'
 import type { TrainModelConsist } from '../../core/schema/consistSchema'
 import { loadPapercraftFromSchema } from '../../core/schema/modelLoader'
+import { HARBOR_CAR_INSIDE_ROOF_GLUE } from '../../core/schema/models/transport/expanded/harborCars'
 import { TextureBaker, type BakeOptions } from '../../texture/textureBaker'
 import type { TextureTheme } from '../../texture/types'
 
@@ -10,6 +11,14 @@ export const MODEL_THUMBNAIL_WIDTH = 960
 export const MODEL_THUMBNAIL_HEIGHT = 540
 const background = 0xedf2f6
 const modelScale = 0.01
+const thumbnailAngles: Partial<Record<string, [number, number, number]>> = {
+  'corner-coffee-kiosk-consist': [1.18, 0.36, 0.68],
+  'rapit-50000-pro-consist': [1.10, 0.41, 0.63],
+  'gliding-manta-consist': [.38, 1.02, 1],
+  'pleated-peacock-consist': [.31, .26, 1],
+  'moonbranch-stag-consist': [.78, .30, 1.05],
+  'starlight-drifter-consist': [.45, .14, 1],
+}
 
 interface PreviewCar {
   surfaces: PaperSurface[]
@@ -93,14 +102,14 @@ function getStage() {
   return stage
 }
 
-function frameModel({ camera, shadow }: PreviewStage, model: THREE.Group) {
+function frameModel({ camera, shadow }: PreviewStage, model: THREE.Group, modelId: string) {
   const bounds = new THREE.Box3().setFromObject(model, true)
   if (bounds.isEmpty()) return false
 
   const size = bounds.getSize(new THREE.Vector3())
   const center = bounds.getCenter(new THREE.Vector3())
   const distance = Math.max(1, size.length() * 2)
-  const view = new THREE.Vector3(0.94, 0.73, 1).normalize()
+  const view = new THREE.Vector3(...(thumbnailAngles[modelId] ?? [0.94, 0.73, 1])).normalize()
   camera.position.copy(center).addScaledVector(view, distance)
   camera.lookAt(center)
   camera.updateMatrixWorld()
@@ -176,6 +185,7 @@ async function renderThumbnail(consist: TrainModelConsist, theme: TextureTheme, 
         const printedOnOneSide = surface.edges.some(edge => edge.faces.length === 1)
         const facesBySlot = new Map<string, PaperTriangle[]>()
         for (const face of surface.triangles) {
+          if (face.textureSlot === HARBOR_CAR_INSIDE_ROOF_GLUE) continue
           const faces = facesBySlot.get(face.textureSlot)
           if (faces) faces.push(face)
           else facesBySlot.set(face.textureSlot, [face])
@@ -212,7 +222,7 @@ async function renderThumbnail(consist: TrainModelConsist, theme: TextureTheme, 
       }
     }
 
-    if (!frameModel(stage, model)) return null
+    if (!frameModel(stage, model, consist.id)) return null
     stage.scene.add(model)
     stage.renderer.render(stage.scene, stage.camera)
     const image = stage.renderer.domElement.toDataURL('image/webp', 0.94)

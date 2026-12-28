@@ -24,7 +24,12 @@ export interface ModelManifestItem {
 }
 
 // Keep these presets addressable by existing links and projects.
-const unlistedPresetIds = new Set(['sport-smartwatch-dock-consist'])
+const unlistedPresetIds = new Set([
+  'sport-smartwatch-dock-consist', 'district-commuter-railcar-consist',
+  // The matching 1:100 editions are the library entries and fit the city kits.
+  'district-shuttle-minibus-consist', 'district-corner-bookshop-consist', 'district-pocket-park-consist',
+  'city-elevated-station-consist', 'city-rail-viaduct-consist', 'city-bus-stop-consist', 'city-footbridge-consist',
+])
 
 export class ModelRepository {
   private loadedConsists: Map<string, TrainModelConsist> = new Map()

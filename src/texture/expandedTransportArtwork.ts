@@ -1,7 +1,12 @@
 import type { TextureTheme } from './types'
+import { surfaceLabel } from './objectPaint'
 
 type Colors = TextureTheme['colors']
-type Artwork = { colors: Colors; paint: (slot: string, ctx: CanvasRenderingContext2D, colors: Colors) => void }
+type Artwork = {
+  colors: Colors
+  paint: (slot: string, ctx: CanvasRenderingContext2D, colors: Colors, theme?: TextureTheme) => void
+  pixelSize?: (slot: string) => readonly [number,number] | undefined
+}
 type Point = [x: number, y: number]
 
 function fill(ctx: CanvasRenderingContext2D, color: string, x = 0, y = 0, width = 1, height = 1) {
@@ -54,10 +59,19 @@ function pad(ctx: CanvasRenderingContext2D, c: Colors, x: number, y: number, w: 
   if (label) text(ctx, label, c.frame, x+w/2, y+h/2, textSize, w*.86)
 }
 
-function windowGlass(ctx: CanvasRenderingContext2D, c: Colors, x: number, y: number, w: number, h: number) {
+function windowGlass(ctx: CanvasRenderingContext2D, c: Colors, x: number, y: number, w: number, h: number, aspect = 1) {
+  ctx.save()
+  ctx.scale(1/aspect,1)
+  x*=aspect
+  w*=aspect
   rounded(ctx,c.frame,x,y,w,h)
   rounded(ctx,c.window,x+.017,y+.021,w-.034,h-.042,.022)
-  shape(ctx,'#ffffff38',[[x+.028,y+.05],[x+w-.045,y+.05],[x+w*.5,y+h*.43],[x+.028,y+h*.43]])
+  ctx.beginPath()
+  ctx.roundRect(x+.017,y+.021,w-.034,h-.042,.022)
+  ctx.clip()
+  fill(ctx,'#0d182d36',x,y+h*.70,w,h*.30)
+  fill(ctx,'#f8fbff68',x+.033,y+.055,w-.066,.011)
+  ctx.restore()
 }
 
 function frontLights(ctx: CanvasRenderingContext2D, c: Colors, y: number) {
@@ -107,15 +121,26 @@ function axlePad(ctx: CanvasRenderingContext2D, c: Colors, centre: number, span:
   pad(ctx,c,.02,centre-span/2,.96,span,tag,span*.7)
 }
 
-function truck(slot: string, ctx: CanvasRenderingContext2D, c: Colors) {
+function truck(slot: string, ctx: CanvasRenderingContext2D, c: Colors, theme?: TextureTheme) {
   if (wheelArtwork(slot,ctx,c)) return
   switch (slot) {
     case 'side_left':
     case 'side_right': {
       const left=slot==='side_left'
-      windowGlass(ctx,c,left ? .37 : .09,.23,.54,.35)
+      fill(ctx,c.primary)
+      fill(ctx,c.roof,0,0,1,.117)
+      fill(ctx,c.secondary,0,.117,1,.012)
+      windowGlass(ctx,c,left ? .37 : .09,.205,.54,.368,43/30)
+      const door=left ? .345 : .064
+      ctx.lineWidth=.0065
+      ctx.strokeStyle='#212a396e'
+      ctx.strokeRect(door,.179,.595,.68)
       fill(ctx,c.accent,0,.72,1,.07)
-      rounded(ctx,c.frame,left ? .4 : .51,.63,.1,.026,.012)
+      rounded(ctx,c.frame,left ? .408 : .50,.625,.093,.03,.010)
+      fill(ctx,c.secondary,left ? .425 : .514,.629,.064,.010)
+      fill(ctx,c.secondary,0,.790,1,.010)
+      rounded(ctx,c.window,left ? .081 : .821,.781,.12,.118,.013)
+      for (const y of [.805,.834,.863]) fill(ctx,c.frame,left ? .101 : .841,y,.079,.009)
       fill(ctx,c.frame,0,.91,1,.09)
       break
     }
@@ -132,15 +157,38 @@ function truck(slot: string, ctx: CanvasRenderingContext2D, c: Colors) {
     case 'truck_visor':
       fill(ctx,c.roof)
       break
-    case 'truck_box_side':
+    case 'truck_box_side': {
+      const aspect = 91/41
       fill(ctx,c.secondary)
-      fill(ctx,c.roof,.02,.07,.96,.86)
-      fill(ctx,c.accent,0,.69,1,.1)
-      for (const x of [.13,.19,.25]) {
-        shape(ctx,c.primary,[[x,.3],[x+.035,.3],[x+.13,.59],[x+.095,.59]])
+      fill(ctx,c.roof,.029,.054,.942,.878)
+      fill(ctx,c.frame,.024,.066,.952,.012)
+      fill(ctx,c.frame,.024,.899,.952,.022)
+      fill(ctx,c.primary,.026,.662,.948,.087)
+      fill(ctx,c.accent,.026,.749,.948,.025)
+      for (const x of [.061,.939]) {
+        fill(ctx,c.frame,x-.002,.08,.004,.58)
+        for (const y of [.118,.24,.362,.484,.606,.841]) disc(ctx,c.frame,x,y,.005)
       }
-      text(ctx,'CITY PARCEL',c.frame,.61,.43,.16,.61)
+      const books = theme?.id === 'city-truck-bookmobile'
+      const produce = theme?.id === 'city-truck-farm-fresh'
+      if (books) {
+        for (const [i, ink] of [c.primary,c.accent,'#829c9b','#b196a8'].entries()) {
+          fill(ctx,ink,.135+i*.029,.32+(i%3)*.042,.023,.173-(i%3)*.042)
+        }
+        fill(ctx,c.frame,.125,.496,.136,.008)
+      } else if (produce) {
+        fill(ctx,c.accent,.111,.389,.145,.112)
+        for (const x of [.139,.172,.207]) disc(ctx,c.primary,x,.377,.018)
+        fill(ctx,c.frame,.102,.484,.158,.019)
+      } else {
+        shape(ctx,c.primary,[[.132,.315],[.206,.315],[.254,.444],[.185,.444]])
+        shape(ctx,c.accent,[[.167,.408],[.236,.408],[.207,.502],[.141,.502]])
+      }
+      surfaceLabel(ctx,books?'云桥流动图书馆':produce?'晨市青果':'CITY PARCEL',{color:c.frame,x:.57,y:.388,height:.147,width:.58,aspect})
+      surfaceLabel(ctx,books?'MOBILE LIBRARY':produce?'PRODUCE ROUTE':'URBAN DELIVERY',{color:c.frame,x:.57,y:.530,height:.083,width:.47,aspect,weight:600})
+      surfaceLabel(ctx,'47',{color:c.frame,x:.891,y:.832,height:.088,width:.082,aspect})
       break
+    }
     case 'truck_box_doors':
       fill(ctx,c.secondary)
       fill(ctx,c.roof,.055,.05,.89,.85)
@@ -181,12 +229,27 @@ function camper(slot: string, ctx: CanvasRenderingContext2D, c: Colors) {
     case 'side_left':
     case 'side_right': {
       const left = slot==='side_left'
-      fill(ctx,c.secondary,0,0,1,.68)
-      shape(ctx,c.accent,[[0,.72],[.57,.64],[1,.73],[1,.81],[.55,.72],[0,.8]])
-      windowGlass(ctx,c,left ? .62 : .12,.29,.24,.31)
-      windowGlass(ctx,c,left ? .13 : .48,.28,.39,.29)
-      fill(ctx,c.frame,left ? .65 : .28,.68,.066,.027)
-      fill(ctx,c.window,left ? .36 : .38,.48,.006,.13)
+      const cab=left ? .62 : .12
+      const room=left ? .13 : .48
+      const aspect=124/46
+      fill(ctx,c.primary)
+      fill(ctx,c.secondary,0,0,1,.642)
+      fill(ctx,c.frame,0,.94,1,.06)
+      fill(ctx,c.roof,0,.121,1,.011)
+      shape(ctx,c.accent,[[0,.737],[.57,.679],[1,.737],[1,.769],[.57,.713],[0,.771]])
+      windowGlass(ctx,c,cab,.276,.24,.310,aspect)
+      windowGlass(ctx,c,room,.261,.39,.309,aspect)
+      fill(ctx,c.roof,room+.213,.29,.005,.242)
+      ctx.lineWidth=.005
+      ctx.strokeStyle='#25304477'
+      ctx.strokeRect(cab-.012,.237,.268,.576)
+      rounded(ctx,c.frame,cab+.04,.636,.048,.028,.008)
+      fill(ctx,c.secondary,cab+.049,.639,.031,.007)
+      const hatch=left ? .229 : .675
+      rounded(ctx,c.frame,hatch,.774,.138,.117,.015)
+      rounded(ctx,c.primary,hatch+.004,.786,.130,.095,.011)
+      for (const y of [.806,.835,.863]) fill(ctx,c.frame,hatch+.018,y,.101,.006)
+      surfaceLabel(ctx,'COAST / 12',{color:c.frame,x:room+.198,y:.616,height:.060,width:.27,aspect,weight:650})
       break
     }
     case 'camper_windshield':
@@ -419,15 +482,25 @@ function rocket(slot: string, ctx: CanvasRenderingContext2D, c: Colors) {
   }
 }
 
+function vanPixelSize(onCamper: boolean, slot: string): readonly [number,number] | undefined {
+  if (slot === 'side_left' || slot === 'side_right') return onCamper ? [1984,736] : [688,480]
+  if (slot === 'truck_box_side') return [1456,656]
+  if (slot.startsWith('wheel_inner_') || slot === 'wheel_hub') return [288,288]
+  if (slot.startsWith('wheel_tread') || slot.startsWith('wheel_mount_')) return [160,160]
+  if (['camper_floor','camper_header','camper_frame','pop_base','truck_frame','truck_box_base','truck_cab_base'].includes(slot)) return [128,128]
+}
+
 export const EXPANDED_TRANSPORT_ARTWORK: Record<string, Artwork> = {
   'city-box-truck-consist': {
-    colors: { primary:'#b3482b',secondary:'#fdf2d9',accent:'#eeac48',roof:'#e9e5d8',window:'#1b303d',frame:'#263032' }, paint: truck
+    colors: { primary:'#b3482b',secondary:'#fdf2d9',accent:'#eeac48',roof:'#e9e5d8',window:'#1b303d',frame:'#263032' },
+    paint: truck, pixelSize: slot=>vanPixelSize(false,slot),
   },
   'farm-tractor-consist': {
     colors: { primary:'#4a783f',secondary:'#e9e5c6',accent:'#edbf47',roof:'#efeade',window:'#253f43',frame:'#292e2d' }, paint: tractor
   },
   'pop-top-camper-consist': {
-    colors: { primary:'#b76c7c',secondary:'#fff2e1',accent:'#eeae7f',roof:'#f6ebdc',window:'#475773',frame:'#564856' }, paint: camper
+    colors: { primary:'#b76c7c',secondary:'#fff2e1',accent:'#eeae7f',roof:'#f6ebdc',window:'#475773',frame:'#564856' },
+    paint: camper, pixelSize: slot=>vanPixelSize(true,slot),
   },
   'lunar-survey-rover-consist': {
     colors: { primary:'#e3d9c4',secondary:'#f4eee2',accent:'#dc8734',roof:'#c5cbd0',window:'#254784',frame:'#292d3b' }, paint: rover

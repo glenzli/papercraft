@@ -1,5 +1,8 @@
 import { bakeTransportLivery, jointLivery } from './transportLivery'
 import { bakeCollectionLivery } from './collectionLivery'
+import { bakeCityTramRunningGear } from './cityVehiclesArtwork'
+import { HK_TRAM_AXLES, HK_TRAM_DISTRICT_LIVERY } from '../core/schema/models/consistHKTram'
+import { DISTRICT_FINISH } from './cityDistrictColors'
 import { addTrainBogieArtwork } from './trainBogieArtwork'
 import { bakeBusWheelArt, bakeD51DriverArt, drawBusWheelLocators } from './transitWheelArtwork'
 import { BUS_WHEEL_FACE_SLOT, busWheelLayout } from '../core/schema/models/transport/busWheelReliefs'
@@ -7,6 +10,16 @@ import { D51_DRIVER_FACE_SLOT } from '../core/schema/models/pro/d51DriverReliefs
 // 纹理烘焙器 (支持通勤电车、新干线高速、大正复古蒸汽全车型真实拟真贴图)
 import { bakeProfessionalTrainLivery } from './professionalTrainLivery'
 import { TextureTheme, CustomTextConfig, LiveryStyle } from './types'
+
+function paintDistrictTramBody(ctx: CanvasRenderingContext2D, w: number, h: number, body: string, stripe: string, frame: string) {
+  ctx.fillStyle=body
+  ctx.fillRect(0,0,w,h)
+  ctx.fillStyle=stripe
+  ctx.fillRect(0,h*.418,w,h*.070)
+  ctx.fillRect(0,h*.868,w,h*.038)
+  ctx.fillStyle=frame
+  ctx.fillRect(0,h*.935,w,h*.065)
+}
 
 export interface BakeOptions {
   theme: TextureTheme
@@ -198,6 +211,9 @@ export class TextureBaker {
     if (hasD51DriverReliefs) {
       bakeD51DriverArt(accentColor).forEach((canvas, slot) => this.slotCanvases.set(slot, canvas))
     }
+    if (options.surfaceSlots?.has(HK_TRAM_AXLES.wheelSlot)) {
+      bakeCityTramRunningGear().forEach((canvas,slot)=>this.slotCanvases.set(slot,canvas))
+    }
   }
 
   /**
@@ -290,6 +306,7 @@ export class TextureBaker {
       theme?.id === 'hk-tram-green' ? 'hk-tram-green' :
       theme?.id === 'hk-tram-retro-red' ? 'hk-tram-retro-red' :
       theme?.id === 'hk-tram-blue-ad' ? 'hk-tram-blue-ad' :
+      theme?.id === HK_TRAM_DISTRICT_LIVERY ? HK_TRAM_DISTRICT_LIVERY :
       theme?.id === 'df4b-watermelon' ? 'df4b-watermelon' :
       theme?.id === 'df4b-orange' ? 'df4b-orange' :
       theme?.id === 'df4b-blue' ? 'df4b-blue' :
@@ -314,7 +331,7 @@ export class TextureBaker {
       if (declaredStyle && declaredStyle.startsWith('hk-tram-')) {
         return declaredStyle
       }
-      return 'hk-tram-green'
+      return HK_TRAM_DISTRICT_LIVERY
     }
     if (consistId === 'articulated-bus-consist') {
       if (declaredStyle && declaredStyle.startsWith('bus-articulated-')) {
@@ -378,6 +395,36 @@ export class TextureBaker {
 
     const isMiddle = params.carType === 'middle'
     const busWheels = params.hasBusWheelReliefs ? busWheelLayout(consistId, params.carType === 'tail') : undefined
+
+    const passengerGlass = (x: number, y: number, width: number, height: number, radius: number, color = windowColor || '#13283d') => {
+      ctx.save()
+      ctx.beginPath()
+      ctx.roundRect(x,y,width,height,radius)
+      ctx.clip()
+      ctx.fillStyle = color
+      ctx.fillRect(x,y,width,height)
+      ctx.fillStyle = 'rgba(166,201,219,.26)'
+      ctx.fillRect(x,y,width,height*.18)
+      ctx.fillStyle = 'rgba(213,231,239,.34)'
+      ctx.fillRect(x+width*.08,y+height*.10,width*.83,Math.max(1,height*.018))
+      ctx.fillStyle = 'rgba(10,23,39,.24)'
+      ctx.fillRect(x,y+height*.71,width,height*.29)
+      ctx.restore()
+    }
+
+    const maintenancePanel = (x: number, y: number, width: number, height: number) => {
+      ctx.save()
+      ctx.strokeStyle='rgba(33,46,62,.52)'
+      ctx.lineWidth=1
+      ctx.beginPath()
+      ctx.roundRect(x,y,width,height,2)
+      ctx.stroke()
+      ctx.fillStyle='rgba(235,240,244,.36)'
+      ctx.fillRect(x+3,y+2,width-6,1)
+      ctx.fillStyle='rgba(33,46,62,.61)'
+      ctx.fillRect(x+width*.73,y+height*.56,width*.16,1.8)
+      ctx.restore()
+    }
 
     // ==========================================
     // 0.45 经典双层客车系列 (Double-Decker Bus - 真实双层完整排窗)
@@ -475,10 +522,7 @@ export class TextureBaker {
         ctx.beginPath()
         ctx.roundRect(wx - 2, uWinTop - 2, uWinStep - 4, uWinH + 4, 3)
         ctx.fill()
-        ctx.fillStyle = windowColor || '#020617'
-        ctx.beginPath()
-        ctx.roundRect(wx, uWinTop, uWinStep - 8, uWinH, 2)
-        ctx.fill()
+        passengerGlass(wx, uWinTop, uWinStep - 8, uWinH, 2)
         // 玻璃高光反光线
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'
         ctx.lineWidth = 1
@@ -544,10 +588,7 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, lWinTop - 2, midStep - 4, lWinH + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor || '#020617'
-          ctx.beginPath()
-          ctx.roundRect(wx, lWinTop, midStep - 8, lWinH, 2)
-          ctx.fill()
+          passengerGlass(wx, lWinTop, midStep - 8, lWinH, 2)
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'
           ctx.lineWidth = 1
           ctx.beginPath()
@@ -567,10 +608,7 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, lWinTop - 2, rearStep - 4, lWinH + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor || '#020617'
-          ctx.beginPath()
-          ctx.roundRect(wx, lWinTop, rearStep - 8, lWinH, 2)
-          ctx.fill()
+          passengerGlass(wx, lWinTop, rearStep - 8, lWinH, 2)
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'
           ctx.lineWidth = 1
           ctx.beginPath()
@@ -585,10 +623,7 @@ export class TextureBaker {
         ctx.beginPath()
         ctx.roundRect(w * 0.05, lWinTop - 2, w * 0.10, lWinH + 4, 3)
         ctx.fill()
-        ctx.fillStyle = windowColor || '#020617'
-        ctx.beginPath()
-        ctx.roundRect(w * 0.05 + 2, lWinTop, w * 0.10 - 4, lWinH, 2)
-        ctx.fill()
+        passengerGlass(w * 0.05 + 2, lWinTop, w * 0.10 - 4, lWinH, 2)
 
         // 2. 连续 6 扇宽阔客窗 (从前到后完整贯通，覆盖整个 1 楼)
         const lCount = 6
@@ -599,10 +634,7 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, lWinTop - 2, lStep - 4, lWinH + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor || '#020617'
-          ctx.beginPath()
-          ctx.roundRect(wx, lWinTop, lStep - 8, lWinH, 2)
-          ctx.fill()
+          passengerGlass(wx, lWinTop, lStep - 8, lWinH, 2)
           // 玻璃高光反光线
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'
           ctx.lineWidth = 1
@@ -612,6 +644,13 @@ export class TextureBaker {
           ctx.stroke()
         }
       }
+
+      ctx.fillStyle='rgba(249,235,211,.52)'
+      ctx.fillRect(0,h*.791,w,1.25)
+      maintenancePanel(w*.338,h*.817,w*.085,h*.067)
+      maintenancePanel(w*.654,h*.816,w*.054,h*.066)
+      ctx.fillStyle='#e8ac64'
+      for(const x of [w*.125,w*.506,w*.857]) ctx.fillRect(x,h*.872,4.5,2.4)
 
       return canvas
     }
@@ -891,9 +930,8 @@ export class TextureBaker {
           ctx.fillRect(dx, doorY, doorW, doorH)
 
           // 双开门玻璃 (两扇细长玻璃)
-          ctx.fillStyle = windowColor || '#020617'
-          ctx.fillRect(dx + 3, doorY + 6, doorW / 2 - 5, doorH * 0.55)
-          ctx.fillRect(dx + doorW / 2 + 2, doorY + 6, doorW / 2 - 5, doorH * 0.55)
+          passengerGlass(dx + 3, doorY + 6, doorW / 2 - 5, doorH * 0.55, 2)
+          passengerGlass(dx + doorW / 2 + 2, doorY + 6, doorW / 2 - 5, doorH * 0.55, 2)
 
           // 中间防夹胶条
           ctx.fillStyle = '#0f172a'
@@ -920,10 +958,7 @@ export class TextureBaker {
             ctx.beginPath()
             ctx.roundRect(wx - 2, winTop - 2, step - 3, winH + 4, 3)
             ctx.fill()
-            ctx.fillStyle = windowColor || '#020617'
-            ctx.beginPath()
-            ctx.roundRect(wx, winTop, step - 7, winH, 2)
-            ctx.fill()
+            passengerGlass(wx, winTop, step - 7, winH, 2)
           }
         })
       } else {
@@ -931,8 +966,7 @@ export class TextureBaker {
         // 司机窗
         ctx.fillStyle = frameColor || '#334155'
         ctx.fillRect(w * 0.06, winTop - 2, w * 0.12, winH + 4)
-        ctx.fillStyle = windowColor || '#020617'
-        ctx.fillRect(w * 0.06 + 3, winTop, w * 0.12 - 6, winH)
+        passengerGlass(w * 0.06 + 3, winTop, w * 0.12 - 6, winH, 2)
 
         // 4 扇大客窗
         const startX = w * 0.21
@@ -945,12 +979,16 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, winTop - 2, step - 4, winH + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor || '#020617'
-          ctx.beginPath()
-          ctx.roundRect(wx, winTop, step - 8, winH, 2)
-          ctx.fill()
+          passengerGlass(wx, winTop, step - 8, winH, 2)
         }
       }
+
+      ctx.fillStyle='rgba(231,237,241,.58)'
+      ctx.fillRect(0,h*.536,w,1.3)
+      maintenancePanel(w*.325,h*.689,w*.074,h*.085)
+      maintenancePanel(w*.865,h*.688,w*.048,h*.088)
+      ctx.fillStyle='#edba69'
+      for (const x of [w*.104,w*.452,w*.896]) ctx.fillRect(x,h*.865,5,2.5)
 
       // 4. 车身专属 LED 侧牌与运营标识 (仅在用户开启自定义文字时绘制，绝不默认写死/Bake In)
       ctx.fillStyle = '#0f172a'
@@ -989,7 +1027,12 @@ export class TextureBaker {
     // 0.48 香港双层叮叮车系列 (Hong Kong Ding Ding Tram - 窄格木质复古窗)
     // ==========================================
     if (style.startsWith('hk-tram-')) {
-      if (style === 'hk-tram-green') {
+      const district = style===HK_TRAM_DISTRICT_LIVERY
+      const trim=district ? frameColor : '#3d2817'
+      const hardware=district ? DISTRICT_FINISH.amber : '#c89635'
+      if (district) {
+        paintDistrictTramBody(ctx,w,h,primaryColor,accentColor,frameColor)
+      } else if (style === 'hk-tram-green') {
         // 120 号老电车：沉稳深绿
         ctx.fillStyle = '#1d3e2b'
         ctx.fillRect(0, 0, w, h)
@@ -1022,20 +1065,24 @@ export class TextureBaker {
       for (let i = 0; i < uCount; i++) {
         const wx = w * 0.06 + i * uStep + 2
         // 木质外框
-        ctx.fillStyle = '#3d2817'
+        ctx.fillStyle = trim
         ctx.fillRect(wx - 1, uTop - 1, uStep - 3, uH + 2)
         // 玻璃
-        ctx.fillStyle = '#0f172a'
-        ctx.fillRect(wx + 1, uTop + 1, uStep - 7, uH - 2)
+        passengerGlass(wx + 1, uTop + 1, uStep - 7, uH - 2, 2, district ? windowColor : '#182f3d')
         // 细木横隔与下推拉扇
-        ctx.strokeStyle = '#5a3d24'
+        ctx.strokeStyle = district ? frameColor : '#5a3d24'
         ctx.lineWidth = 1
         ctx.strokeRect(wx + 2, uTop + uH * 0.48, uStep - 9, uH * 0.48)
       }
 
       // 2 楼与 1 楼之间的黄铜/深绿贯通腰线
-      ctx.fillStyle = '#c89635'
-      ctx.fillRect(0, h * 0.46, w, 2)
+      if (!district) {
+        ctx.fillStyle = hardware
+        ctx.fillRect(0, h * 0.46, w, 2)
+        ctx.fillStyle = 'rgba(237,222,187,.45)'
+        ctx.fillRect(0, h * .40, w, 1)
+        ctx.fillRect(0, h * .81, w, 1)
+      }
 
       // 1 楼客窗 (Lower Deck: 紧凑客窗，留出宽大的下车裙广告/木饰板)
       const lTop = h * 0.54
@@ -1044,23 +1091,28 @@ export class TextureBaker {
       const lStep = (w * 0.56) / lCount
       for (let i = 0; i < lCount; i++) {
         const wx = w * 0.22 + i * lStep + 2
-        ctx.fillStyle = '#3d2817'
+        ctx.fillStyle = trim
         ctx.fillRect(wx - 1, lTop - 1, lStep - 3, lH + 2)
-        ctx.fillStyle = '#0f172a'
-        ctx.fillRect(wx + 1, lTop + 1, lStep - 7, lH - 2)
+        passengerGlass(wx + 1, lTop + 1, lStep - 7, lH - 2, 2, district ? windowColor : '#182f3d')
       }
 
       // 前端折叠上车门与后端下车旋转栅栏
       ctx.fillStyle = '#111827'
       ctx.fillRect(w * 0.05, lTop - 2, w * 0.12, lH + 16)
       ctx.fillRect(w * 0.83, lTop - 2, w * 0.12, lH + 16)
-      ctx.strokeStyle = '#c89635'
+      ctx.strokeStyle = hardware
       ctx.lineWidth = 1
       ctx.strokeRect(w * 0.05, lTop - 2, w * 0.12, lH + 16)
+      for (const x of [w*.066,w*.847]) {
+        passengerGlass(x,lTop+3,w*.084,lH-9,2,district ? windowColor : '#172b38')
+        ctx.fillStyle=district ? trim : '#9c7341'
+        ctx.fillRect(x+w*.04,lTop+3,1.9,lH-9)
+      }
+      maintenancePanel(w*.377,h*.767,w*.228,h*.066)
 
       // 底部黑色窄轨两轴转向架轮罩
-      ctx.fillStyle = '#111827'
-      ctx.fillRect(0, h * 0.90, w, h * 0.10)
+      ctx.fillStyle = district ? frameColor : '#111827'
+      ctx.fillRect(0, h * (district ? .935 : .90), w, h * (district ? .065 : .10))
       ctx.fillStyle = '#334155'
       ctx.fillRect(w * 0.25, h * 0.91, w * 0.15, 5)
       ctx.fillRect(w * 0.60, h * 0.91, w * 0.15, 5)
@@ -1140,24 +1192,25 @@ export class TextureBaker {
         ctx.beginPath()
         ctx.roundRect(wx - 2, winTop - 2, winStep - 4, winH + 4, 3)
         ctx.fill()
-        ctx.fillStyle = windowColor || '#020617'
-        ctx.beginPath()
-        ctx.roundRect(wx, winTop, winStep - 8, winH, 2)
-        ctx.fill()
+        passengerGlass(wx, winTop, winStep - 8, winH, 3)
+        ctx.fillStyle = 'rgba(233,220,187,.61)'
+        ctx.fillRect(wx+(winStep-8)*.62,winTop+3,1.4,winH-6)
       }
 
       // 双开乘客折叠门 (两端各一组)
       const drawTramDoor = (dx: number) => {
         ctx.fillStyle = frameColor || '#334155'
         ctx.fillRect(dx, h * 0.14, w * 0.10, h * 0.72)
-        ctx.fillStyle = windowColor || '#020617'
-        ctx.fillRect(dx + 2, h * 0.18, w * 0.045, h * 0.30)
-        ctx.fillRect(dx + w * 0.05 + 1, h * 0.18, w * 0.045, h * 0.30)
+        passengerGlass(dx+2,h*.18,w*.045,h*.3,2)
+        passengerGlass(dx+w*.05+1,h*.18,w*.045,h*.3,2)
+        ctx.fillStyle='rgba(234,223,193,.67)'
+        ctx.fillRect(dx+6,h*.70,w*.10-11,2)
         ctx.fillStyle = '#0f172a'
         ctx.fillRect(dx + w * 0.05 - 0.5, h * 0.14, 1.5, h * 0.72)
       }
       drawTramDoor(w * 0.03)
       drawTramDoor(w * 0.87)
+      maintenancePanel(w*.414,h*.718,w*.178,h*.091)
 
       return canvas
     }
@@ -1974,10 +2027,7 @@ export class TextureBaker {
           const step = (cabinEndX - cabinStartX) / winCount
           for (let i = 0; i < winCount; i++) {
             const wx = cabinStartX + i * step + 4
-            ctx.fillStyle = '#020617'
-            ctx.beginPath()
-            ctx.roundRect(wx, winTop, step - 8, winH * 1.3, 4)
-            ctx.fill()
+            passengerGlass(wx, winTop, step - 8, winH * 1.3, 4)
           }
         } else {
           // 先头车 / 尾车：车头斜面鼻锥 (x < 0.24) 无窗保持朱红流线与金腰线，客舱平直区均布 5 扇超大落地全景侧窗，车尾 1 扇门
@@ -1989,10 +2039,7 @@ export class TextureBaker {
           const step = (endX - startX) / winCount
           for (let i = 0; i < winCount; i++) {
             const wx = startX + i * step + 4
-            ctx.fillStyle = '#020617'
-            ctx.beginPath()
-            ctx.roundRect(wx, winTop, step - 8, winH * 1.3, 4)
-            ctx.fill()
+            passengerGlass(wx, winTop, step - 8, winH * 1.3, 4)
           }
         }
 
@@ -2024,10 +2071,7 @@ export class TextureBaker {
             ctx.beginPath()
             ctx.roundRect(wx - 2, winTop - 2, step - 2, winH + 4, 3)
             ctx.fill()
-            ctx.fillStyle = windowColor || '#020617'
-            ctx.beginPath()
-            ctx.roundRect(wx, winTop, step - 6, winH, 2)
-            ctx.fill()
+            passengerGlass(wx, winTop, step - 6, winH, 2)
           }
         } else {
           // 先头车 / 尾车：双段长鼻流线锥体 (x < 0.28) 彻底不设侧窗，完整展现气动红神龙/金凤凰/和谐蓝飘带，客舱平直区 6 扇车窗，车尾 1 扇门
@@ -2043,10 +2087,7 @@ export class TextureBaker {
             ctx.beginPath()
             ctx.roundRect(wx - 2, winTop - 2, step - 2, winH + 4, 3)
             ctx.fill()
-            ctx.fillStyle = windowColor || '#020617'
-            ctx.beginPath()
-            ctx.roundRect(wx, winTop, step - 6, winH, 2)
-            ctx.fill()
+            passengerGlass(wx, winTop, step - 6, winH, 2)
           }
         }
 
@@ -2059,8 +2100,7 @@ export class TextureBaker {
         const draw300Door = (dx: number) => {
           ctx.fillStyle = frameColor || '#334155'
           ctx.fillRect(dx, doorY, doorW, doorH)
-          ctx.fillStyle = windowColor || '#0f172a'
-          ctx.fillRect(dx + 3, doorY + 6, doorW - 6, doorH * 0.28)
+          passengerGlass(dx + 3, doorY + 6, doorW - 6, doorH * 0.28,2)
         }
 
         if (isMiddle) {
@@ -2071,8 +2111,7 @@ export class TextureBaker {
             const wx = startX + i * (w * 0.11)
             ctx.fillStyle = frameColor || '#334155'
             ctx.fillRect(wx - 2, winTop - 2, winW + 4, winH + 4)
-            ctx.fillStyle = windowColor || '#0f172a'
-            ctx.fillRect(wx, winTop, winW, winH)
+            passengerGlass(wx, winTop, winW, winH,2)
           }
         } else {
           // 先头车 / 尾车：梯形斜面鼻尖 (x < 0.26) 不设假窗，保持纯净东海道双蓝腰线，客舱平直区 5 扇窗，车尾 1 扇门
@@ -2081,8 +2120,7 @@ export class TextureBaker {
             const wx = startX + i * (w * 0.118)
             ctx.fillStyle = frameColor || '#334155'
             ctx.fillRect(wx - 2, winTop - 2, winW + 4, winH + 4)
-            ctx.fillStyle = windowColor || '#0f172a'
-            ctx.fillRect(wx, winTop, winW, winH)
+            passengerGlass(wx, winTop, winW, winH,2)
           }
           draw300Door(w * 0.89)
         }
@@ -2103,10 +2141,7 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, winTop - 2, winW + 4, winH + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor
-          ctx.beginPath()
-          ctx.roundRect(wx, winTop, winW, winH, 2)
-          ctx.fill()
+          passengerGlass(wx, winTop, winW, winH, 2)
         }
       } else {
         // 先头车 / 尾车：通用新干线 / E5 (超长气动鸭嘴鼻锥 x < 0.30 彻底不设侧窗，保持纯净流线双色车身，客舱平直区均布 6 扇客舱窗，车尾 1 扇乘降门)
@@ -2126,10 +2161,7 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, winTop - 2, cabinWinW + 4, winH + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor
-          ctx.beginPath()
-          ctx.roundRect(wx, winTop, cabinWinW, winH, 2)
-          ctx.fill()
+          passengerGlass(wx, winTop, cabinWinW, winH, 2)
         }
       }
 
@@ -2413,9 +2445,18 @@ export class TextureBaker {
         const dwWinH = h * 0.26
         const dwWinTop = doorTop + 8
 
-        ctx.fillStyle = windowColor
-        ctx.fillRect(dx + 3, dwWinTop, dwWinW, dwWinH)
-        ctx.fillRect(dx + doorW / 2 + 1, dwWinTop, dwWinW, dwWinH)
+        passengerGlass(dx+3,dwWinTop,dwWinW,dwWinH,3)
+        passengerGlass(dx+doorW/2+1,dwWinTop,dwWinW,dwWinH,3)
+        ctx.fillStyle='rgba(240,246,248,.73)'
+        ctx.fillRect(dx+doorW*.35,doorTop+doorH*.68,2.8,6.2)
+        ctx.fillRect(dx+doorW*.60,doorTop+doorH*.68,2.8,6.2)
+      }
+
+      if (style === 'commuter-yamanote') {
+        ctx.fillStyle='rgba(236,243,247,.58)'
+        ctx.fillRect(0,h*.791,w,1.4)
+        maintenancePanel(w*.31,h*.686,w*.068,h*.069)
+        maintenancePanel(w*.704,h*.686,w*.090,h*.069)
       }
 
       // 客舱窗户排布 (左右侧统一位置)
@@ -2441,10 +2482,11 @@ export class TextureBaker {
           ctx.beginPath()
           ctx.roundRect(wx - 2, winTop - 2, winW + 4, winHeight + 4, 3)
           ctx.fill()
-          ctx.fillStyle = windowColor
-          ctx.beginPath()
-          ctx.roundRect(wx, winTop, winW, winHeight, 2)
-          ctx.fill()
+          passengerGlass(wx, winTop, winW, winHeight, 2)
+          if (style === 'commuter-yamanote') {
+            ctx.fillStyle = 'rgba(243,251,254,.58)'
+            ctx.fillRect(wx + winW * .12, winTop + winHeight + 1, winW * .76, 1.5)
+          }
         }
       }
     }
@@ -2887,13 +2929,14 @@ export class TextureBaker {
       }
     } else if (style.startsWith('hk-tram-')) {
       // === 🚊 香港双层叮叮车车顶 (集电杆转轴 + 绝缘木格栅) ===
-      ctx.fillStyle = '#f3ede2'
+      const district=style===HK_TRAM_DISTRICT_LIVERY
+      ctx.fillStyle = district ? roofColor : '#f3ede2'
       ctx.fillRect(0, 0, w, h)
-      ctx.fillStyle = '#3d2817'
+      ctx.fillStyle = district ? DISTRICT_FINISH.frame : '#3d2817'
       ctx.fillRect(w * 0.35, h * 0.35, w * 0.30, h * 0.30)
       ctx.strokeStyle = '#18222d'
       ctx.strokeRect(w * 0.35, h * 0.35, w * 0.30, h * 0.30)
-      ctx.fillStyle = '#c89635'
+      ctx.fillStyle = district ? DISTRICT_FINISH.amber : '#c89635'
       ctx.fillRect(w * 0.45, h * 0.45, w * 0.10, h * 0.10)
     } else if (category === 'vehicle' || style.startsWith('tram-')) {
       // === 🚊 有轨电车车顶 (受电弓绝缘子基座 + 顶置逆变空调舱) ===
@@ -3260,7 +3303,12 @@ export class TextureBaker {
 
     // 1.8 香港双层叮叮车前脸 (Hong Kong Ding Ding Tram Front - 窄格复古比例)
     if (style.startsWith('hk-tram-')) {
-      if (style === 'hk-tram-green') {
+      const district=style===HK_TRAM_DISTRICT_LIVERY
+      const trim=district ? frameColor : '#3d2817'
+      const glass=district ? windowColor : '#0f172a'
+      if (district) {
+        paintDistrictTramBody(ctx,w,h,primaryColor,accentColor,frameColor)
+      } else if (style === 'hk-tram-green') {
         ctx.fillStyle = '#1d3e2b'
         ctx.fillRect(0, 0, w, h)
       } else if (style === 'hk-tram-retro-red') {
@@ -3276,11 +3324,11 @@ export class TextureBaker {
       // 顶部行先指示木牌
       ctx.fillStyle = '#fdfbf7'
       ctx.fillRect(w * 0.18, h * 0.03, w * 0.64, h * 0.08)
-      ctx.strokeStyle = '#3d2817'
+      ctx.strokeStyle = trim
       ctx.lineWidth = 1.5
       ctx.strokeRect(w * 0.18, h * 0.03, w * 0.64, h * 0.08)
       const dest = (customText && customText.enabled) ? (customText.slots?.destination || '堅尼地城 ⇋ 跑馬地') : '堅尼地城 ⇋ 跑馬地'
-      ctx.fillStyle = '#7e2229'
+      ctx.fillStyle = district ? frameColor : '#7e2229'
       ctx.font = 'bold 9px sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText(dest, w * 0.50, h * 0.09)
@@ -3289,28 +3337,28 @@ export class TextureBaker {
       const uFrontTop = h * 0.14
       const uFrontH = h * 0.22
       // 左窄窗
-      ctx.fillStyle = '#3d2817'
+      ctx.fillStyle = trim
       ctx.fillRect(w * 0.14, uFrontTop, w * 0.33, uFrontH)
-      ctx.fillStyle = '#0f172a'
+      ctx.fillStyle = glass
       ctx.fillRect(w * 0.16, uFrontTop + 2, w * 0.29, uFrontH - 4)
       // 右窄窗
-      ctx.fillStyle = '#3d2817'
+      ctx.fillStyle = trim
       ctx.fillRect(w * 0.53, uFrontTop, w * 0.33, uFrontH)
-      ctx.fillStyle = '#0f172a'
+      ctx.fillStyle = glass
       ctx.fillRect(w * 0.55, uFrontTop + 2, w * 0.29, uFrontH - 4)
 
       // 1 楼驾驶室前窗 (Lower Deck Front Window)
       const lFrontTop = h * 0.50
       const lFrontH = h * 0.24
-      ctx.fillStyle = '#3d2817'
+      ctx.fillStyle = trim
       ctx.fillRect(w * 0.14, lFrontTop, w * 0.72, lFrontH)
-      ctx.fillStyle = '#0f172a'
+      ctx.fillStyle = glass
       ctx.fillRect(w * 0.16, lFrontTop + 2, w * 0.68, lFrontH - 4)
-      ctx.fillStyle = '#5a3d24'
+      ctx.fillStyle = district ? trim : '#5a3d24'
       ctx.fillRect(w * 0.50 - 1, lFrontTop + 2, 2, lFrontH - 4)
 
       // 下部经典单盏居中黄铜大圆灯 (Central Headlight)
-      ctx.fillStyle = '#c89635'
+      ctx.fillStyle = district ? DISTRICT_FINISH.amber : '#c89635'
       ctx.beginPath()
       ctx.arc(w * 0.50, h * 0.84, 8, 0, Math.PI * 2)
       ctx.fill()
@@ -4396,8 +4444,14 @@ export class TextureBaker {
 
     // 0.48 香港双层叮叮车车尾 (HK Tram Rear - 窄格木质复古比例)
     if (style.startsWith('hk-tram-')) {
-      ctx.fillStyle = primaryColor || (style === 'hk-tram-green' ? '#1d3e2b' : (style === 'hk-tram-retro-red' ? '#1d3e2b' : '#294867'))
-      ctx.fillRect(0, 0, w, h)
+      const district=style===HK_TRAM_DISTRICT_LIVERY
+      const glass=district ? windowColor : '#0f172a'
+      const trim=district ? frameColor : '#3d2817'
+      if (district) paintDistrictTramBody(ctx,w,h,primaryColor,accentColor,frameColor)
+      else {
+        ctx.fillStyle = primaryColor || (style === 'hk-tram-blue-ad' ? '#294867' : '#1d3e2b')
+        ctx.fillRect(0, 0, w, h)
+      }
       if (style === 'hk-tram-retro-red') {
         ctx.fillStyle = '#7e2229'
         ctx.fillRect(0, 0, w, h * 0.45)
@@ -4406,25 +4460,25 @@ export class TextureBaker {
       // 2 楼后部双窄木窗 (Upper Deck: 2 Narrow Panes)
       const uBackTop = h * 0.14
       const uBackH = h * 0.22
-      ctx.fillStyle = '#3d2817'
+      ctx.fillStyle = trim
       ctx.fillRect(w * 0.14, uBackTop, w * 0.33, uBackH)
-      ctx.fillStyle = '#0f172a'
+      ctx.fillStyle = glass
       ctx.fillRect(w * 0.16, uBackTop + 2, w * 0.29, uBackH - 4)
-      ctx.fillStyle = '#3d2817'
+      ctx.fillStyle = trim
       ctx.fillRect(w * 0.53, uBackTop, w * 0.33, uBackH)
-      ctx.fillStyle = '#0f172a'
+      ctx.fillStyle = glass
       ctx.fillRect(w * 0.55, uBackTop + 2, w * 0.29, uBackH - 4)
 
       // 1 楼后登车栏杆门与旋转栅栏
       ctx.fillStyle = '#111827'
       ctx.fillRect(w * 0.10, h * 0.50, w * 0.80, h * 0.38)
-      ctx.strokeStyle = '#c89635'
+      ctx.strokeStyle = district ? DISTRICT_FINISH.amber : '#c89635'
       ctx.lineWidth = 1.5
       ctx.strokeRect(w * 0.15, h * 0.54, w * 0.30, h * 0.30)
       ctx.strokeRect(w * 0.55, h * 0.54, w * 0.30, h * 0.30)
 
       // 尾部单红尾灯
-      ctx.fillStyle = '#c89635'
+      ctx.fillStyle = district ? DISTRICT_FINISH.amber : '#c89635'
       ctx.beginPath()
       ctx.arc(w * 0.50, h * 0.90, 6, 0, Math.PI * 2)
       ctx.fill()
